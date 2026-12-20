@@ -53,7 +53,12 @@
 #define END_EXTERNC() };
 
 #ifdef __LINUX
+#ifndef NOLF2SRC_VITA
+	// Vita: _MAX_PATH is 260 (MSVC's) for every translation unit, from
+	// vita/compat/vita_compat.h: it sizes arrays in structs the engine and
+	// the game modules share, so it must never differ between them.
 	#define _MAX_PATH 256
+#endif
 	#include <ctype.h>
 	inline int stricmp(const char* string1, const char* string2)
 	{ return strcasecmp(string1, string2); }

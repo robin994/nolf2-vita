@@ -1,0 +1,11 @@
+/* STLport's <hash_set> (the Windows build used STLport 4.0): std::hash_set on
+ * libstdc++'s SGI-derived __gnu_cxx::hash_set, the same design STLport has.
+ * FIDELITY: the bucket layout, so the iteration order, can differ from
+ * STLport's; code that iterates and depends on order is listed in
+ * docs/PORT_PLAN.md (risk R6). */
+#pragma once
+#include <backward/hash_set>
+namespace std {
+using __gnu_cxx::hash_set;
+using __gnu_cxx::hash; using __gnu_cxx::hash_multiset;
+}

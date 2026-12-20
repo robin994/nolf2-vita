@@ -527,7 +527,12 @@ inline bool CButeMgr::Parse(void* pData, unsigned long size, const char* cryptKe
 
 inline bool CButeMgr::Parse(CString sAttributeFilename, int decryptCode)
 {
+#ifdef NOLF2SRC_VITA
+	// ios::nocreate is VC6's pre-standard iostream; a standard ifstream never creates.
+	ifstream* pIStream = new ifstream(sAttributeFilename, ios::in);
+#else
 	ifstream* pIStream = new ifstream(sAttributeFilename, ios::in | ios::nocreate);
+#endif
 	if( !pIStream )
 		return false;
 	if (pIStream->fail())
@@ -550,7 +555,11 @@ inline bool CButeMgr::Parse(CString sAttributeFilename, int decryptCode)
 
 inline bool CButeMgr::Parse(CString sAttributeFilename, const char* cryptKey)
 {
+#ifdef NOLF2SRC_VITA
+	ifstream* pIs = new ifstream(sAttributeFilename, ios::in | ios::binary);
+#else
 	ifstream* pIs = new ifstream(sAttributeFilename, ios::nocreate | ios::binary);
+#endif
 	if (!pIs)
 		return false;
 	if (pIs->fail())

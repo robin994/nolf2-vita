@@ -1,21 +1,22 @@
+# NOLF 2 for PS Vita: the nolf2src tree (src/, see src/UPSTREAM) built for
+# arm-vita-eabi. Configure with the VitaSDK toolchain:
+#
+#   cmake -S . -B build/vita -G Ninja \
+#     -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake
+#
+# The platform layer, compatibility headers and build helpers live in vita/.
+# Changes to src/ go inside #ifdef NOLF2SRC_VITA blocks, the retail/modern code
+# kept in the #else, as upstream does for NOLF2SRC_MODERN (docs/PORT_PLAN.md).
 cmake_minimum_required(VERSION 3.16)
-project(probe C)
-include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
-set(ID NOLF20001)
-option(PROFILE "psp2-tooling build" OFF)
-add_executable(probe main.c)
-target_compile_definitions(probe PRIVATE TITLE_ID="${ID}")
-target_compile_options(probe PRIVATE -O2 -Wall -Wextra -Werror)
-if(PROFILE)
-  target_compile_options(probe PRIVATE -g -gdwarf-4 -funwind-tables -fno-omit-frame-pointer)
-  set(self_flags NOASLR)
+
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE AND DEFINED ENV{VITASDK})
+  set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE PATH "")
 endif()
-target_link_libraries(probe PRIVATE vitaGL vitashark mathneon SceShaccCgExt taihen_stub
-  SceShaccCg_stub SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceAppMgr_stub
-  SceKernelDmacMgr_stub SceSysmem_stub SceRtc_stub SceLibKernel_stub
-  SceKernelThreadMgr_stub SceIofilemgr_stub SceCtrl_stub SceProcessmgr_stub
-  SceSysmodule_stub SceAppUtil_stub SceIme_stub SceTouch_stub SceMotion_stub
-  ScePower_stub stdc++ m z c)
-vita_create_self(eboot.bin probe ${self_flags})
-set(VITA_MKSFOEX_FLAGS "-d ATTRIBUTE2=12")
-vita_create_vpk(${ID}.vpk ${ID} eboot.bin VERSION "00.01" NAME "${ID} GL probe")
+
+project(nolf2vita C CXX)
+include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
+
+set(NOLF2_SRC ${CMAKE_SOURCE_DIR}/src)
+set(NOLF2_VITA ${CMAKE_SOURCE_DIR}/vita)
+
+add_subdirectory(vita)

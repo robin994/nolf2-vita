@@ -1,0 +1,11 @@
+/* STLport's <hash_map> (the Windows build used STLport 4.0): std::hash_map on
+ * libstdc++'s SGI-derived __gnu_cxx::hash_map, the same design STLport has.
+ * FIDELITY: the bucket layout, so the iteration order, can differ from
+ * STLport's; code that iterates and depends on order is listed in
+ * docs/PORT_PLAN.md (risk R6). */
+#pragma once
+#include <backward/hash_map>
+namespace std {
+using __gnu_cxx::hash_map;
+using __gnu_cxx::hash; using __gnu_cxx::hash_multimap;
+}

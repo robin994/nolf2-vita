@@ -135,7 +135,12 @@ void CString::FormatV(LPCTSTR pFormat, va_list args)
 			case 'c':
 			case 'C':
 				nItemLen = 2;
+#ifdef NOLF2SRC_VITA
+				// A char argument arrives promoted to int; GCC traps on va_arg(char).
+				va_arg(args, int);
+#else
 				va_arg(args, char);
+#endif
 				break;
 
 			case 's':

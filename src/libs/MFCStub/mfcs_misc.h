@@ -21,7 +21,12 @@ inline void MFCStubTrace(const char *pFormat, ...)
 #ifdef _DEBUG
 #define TRACE MFCStubTrace
 #else
+#ifdef NOLF2SRC_VITA
+// GCC rejects `(void)0(args)`, which VC6 accepted.
+#define TRACE(...) ((void)0)
+#else
 #define TRACE (void)0
+#endif
 #endif
 
 #define DEBUG_NEW new

@@ -4,6 +4,7 @@
 #include <psp2/display.h>
 #include <psp2/ctrl.h>
 #include <psp2/io/stat.h>
+#include <psp2/power.h>
 #include <vitaGL.h>
 #include <stdio.h>
 #include <stdint.h>
@@ -29,6 +30,11 @@ static int probe_core(void) {
 }
 
 int main(void) {
+    /* Fixed clocks for every measurement: the game will run at these. */
+    scePowerSetArmClockFrequency(444);
+    scePowerSetBusClockFrequency(222);
+    scePowerSetGpuClockFrequency(222);
+    scePowerSetGpuXbarClockFrequency(166);
     int mask = probe_core();
     sceIoMkdir(DIR, 0777);
     vglInitExtended(0, 960, 544, 0, SCE_GXM_MULTISAMPLE_NONE);

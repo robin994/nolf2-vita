@@ -1,22 +1,89 @@
 # NOLF 2 · LithTech Jupiter — PS Vita
 
-Riferimento [upstream](https://github.com/nolffan/nolf2src). Questo repository contiene solo un diagnostico di piattaforma autonomo. Nessun codice o dato di gioco incluso.
+Port per PS Vita di *No One Lives Forever 2* 1.3 dal sorgente di
+[nolf2src](https://github.com/nolffan/nolf2src) (variante modern), su vitaGL,
+ATTRIBUTE2=12, quattro core con CapUnlocker, 960×544. Decisioni, fasi,
+rischi e stato sono in [docs/PORT_PLAN.md](docs/PORT_PLAN.md). Il punto di
+compilazione attuale è in [docs/census.md](docs/census.md).
 
-## Piano e criteri di verifica
+**Nessun dato di gioco nel repository.** `src/` contiene il codice importato da
+nolf2src (`src/UPSTREAM`, `src/LICENSE_NOTES.md`): codice Monolith senza una
+licenza dichiarata per il motore. Il repository resta privato e nessun
+binario viene distribuito finché i termini non sono chiari.
 
-1. **Build ARM completata.** VitaSDK, vitaGL, CMake e Ninja. Eseguire `./build.sh release` e `./build.sh profile`. Output in build/release e build/profile. Conservare ogni coppia ELF e VPK con SHA256SUMS prima di ricompilare.
-2. **Test hardware da eseguire.** Installare NOLF20001.vpk su una Vita predisposta per vitaGL con libshacccg.suprx. Risoluzione iniziale 960×544, senza MSAA. La barra verde indica che un thread ha ottenuto la maschera del quarto core, gialla indica fallback. Il test non installa CapUnlocker. Dopo 180 frame di riscaldamento registra 3600 iterazioni in RAM. START termina prima. Copiare ux0:data/NOLF20001/frames.csv prima della prova successiva e usare `python3 report.py frames.csv`. Il file viene sovrascritto.
-3. **Baseline del motore in attesa dei sorgenti forniti dall'utente.** Fissare la baseline 1.3. Verificare separatamente il costo di animazioni, materiali multipass e decodifica video. Non assumere compatibilità con LithTech 2.2. Documentare revisione e dati locali di test. Verificare accessi non allineati, tipi serializzati e dipendenze Win32 su ARM.
-4. **Primo avvio.** Integrare file, tempo, input e audio. Verificare caricamento, menu e ritorno al sistema. Portare una scena su vitaGL e confrontare geometria, profondità e trasparenze con la baseline PC.
-5. **Sessione giocabile.** Verificare controlli analogici, collisioni, IA, audio, salvataggio e ripresa. Misurare memoria di picco ai cambi di livello. Valutare worker sul quarto core solo dopo profiling e conservare un percorso a tre core.
-6. **Obiettivo 60 FPS.** Ripetere tre volte percorsi di 60 secondi in esplorazione, combattimento e scene con effetti a clock fissi documentati. Misurare p50/p95/p99, frame nuovi e refresh persi, con caricamenti separati. Puntare a un frame nuovo per refresh senza frameskip (circa 16,7 ms). Confermare in release senza profiler. Il CSV del diagnostico misura il ciclo CPU e l'attesa di swap, non il tempo GPU né i frame effettivamente presentati.
+## Struttura
 
-## Profilazione
+| Percorso | Contenuto |
+|---|---|
+| `src/` | sorgente nolf2src importato; le modifiche del port stanno in blocchi `#ifdef NOLF2SRC_VITA` |
+| `vita/` | build CMake per arm-vita-eabi, header di compatibilità MSVC/Win32 (`vita/compat`) |
+| `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
+| `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
+| `tools/fix_token_paste.py` | correzione meccanica applicata all'import |
+| `tools/probe/` | diagnostico vitaGL / core / tempi di frame (NOLF20001) |
 
-Usare [psp2-tooling](https://github.com/Grarak/psp2-tooling) su Linux con DECI4P già configurato. Copiare la directory build/profile dal Mac insieme agli script. Installare esattamente il VPK corrispondente e avviarlo nella sessione attiva. Durante il test eseguire
+## Build
+
+Serve VitaSDK con vitaGL, CMake e Ninja, su un filesystem case-insensitive
+(APFS di default sul Mac): il codice di Monolith include file con il case
+sbagliato.
 
 ```sh
-./capture.sh /path/to/psp2-tooling /path/to/session build/run-001
+cmake -S . -B build/vita -G Ninja -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake
 ```
 
-Serve shasum. Lo script controlla gli hash locali, conserva l'ELF e richiede 30 s di campionamento CPU. Verificare PID e simboli nel report. Usare Razor in una prova separata per i carichi GPU. La build profile usa DWARF 4 e NOASLR. Nessuna cattura hardware eseguita finora.
+```sh
+cmake --build build/vita
+```
+
+Per ora produce le librerie base del motore (fase F0). Per misurare lo stato
+della compilazione di tutto il resto:
+
+```sh
+python3 -I tools/census.py
+```
+
+Per aggiornare il codice upstream (su un albero pulito, poi riapplicare le
+modifiche del port):
+
+```sh
+tools/import_upstream.sh /path/to/nolf2src
+```
+
+## Diagnostico di piattaforma (tools/probe)
+
+Eseguire `tools/probe/build.sh release` e `tools/probe/build.sh profile`.
+L'output va in `tools/probe/build/release` e `tools/probe/build/profile`.
+Prima di ricompilare conservare ogni coppia ELF e VPK con SHA256SUMS.
+
+Installare NOLF20001.vpk su una Vita predisposta per vitaGL con
+libshacccg.suprx. Il test gira a 960×544 senza MSAA, con clock fissi
+444/222/222/166. Una barra verde indica che un thread ha ottenuto la maschera
+del quarto core, una gialla indica il fallback. Il test non installa
+CapUnlocker. Dopo 180 frame di riscaldamento registra 3600 iterazioni in RAM,
+e START lo termina prima. Il file `ux0:data/NOLF20001/frames.csv` viene
+sovrascritto a ogni prova, quindi va copiato prima della successiva. Per
+leggerlo:
+
+```sh
+python3 tools/probe/report.py frames.csv
+```
+
+Il CSV misura il ciclo CPU e l'attesa dello swap, non il tempo GPU né i frame
+effettivamente presentati.
+
+### Profilazione
+
+Usare [psp2-tooling](https://github.com/Grarak/psp2-tooling) su Linux con
+DECI4P già configurato. Copiare dal Mac la directory
+`tools/probe/build/profile` insieme agli script. Installare esattamente il VPK
+corrispondente e avviarlo nella sessione attiva. Durante il test eseguire:
+
+```sh
+tools/probe/capture.sh /path/to/psp2-tooling /path/to/session build/run-001
+```
+
+Serve shasum. Lo script controlla gli hash locali, conserva l'ELF e richiede
+30 s di campionamento CPU. Verificare PID e simboli nel report. Per i carichi
+GPU usare Razor in una prova separata. La build profile usa DWARF 4 e NOASLR.
+Finora nessuna cattura su hardware è stata eseguita.

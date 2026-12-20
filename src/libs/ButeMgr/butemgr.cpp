@@ -1077,7 +1077,11 @@ bool CButeMgr::Save(const char* szNewFileName)
 
 	char buf[4096];
 
+#ifdef NOLF2SRC_VITA
+	ifstream is(m_sAttributeFilename, ios::in | ios::binary);
+#else
 	ifstream is(m_sAttributeFilename, ios::nocreate | ios::binary);	
+#endif
 
 	long nFileLength=0;
 	if (is.is_open())
@@ -1144,10 +1148,16 @@ bool CButeMgr::Save(const char* szNewFileName)
 	m_pSaveData->clear();
 	if (m_bCrypt)
 	{
+#ifdef NOLF2SRC_VITA
+		// VC6 bound the temporary ofstream to ostream&; standard C++ does not.
+		ofstream os(szNewFileName ? szNewFileName : (const char*)m_sAttributeFilename, ios::binary);
+		m_cryptMgr.Encrypt(*m_pSaveData, os);
+#else
 		if (szNewFileName)
 			m_cryptMgr.Encrypt(*m_pSaveData, ofstream(szNewFileName, ios::binary));
 		else
 			m_cryptMgr.Encrypt(*m_pSaveData, ofstream(m_sAttributeFilename, ios::binary));
+#endif
 	}
 
 	delete ss.str();

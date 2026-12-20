@@ -1,0 +1,5 @@
+/* STLport's <slist> (SGI singly-linked list): libstdc++ keeps the same SGI
+ * class as __gnu_cxx::slist. */
+#pragma once
+#include <ext/slist>
+namespace std { using __gnu_cxx::slist; }

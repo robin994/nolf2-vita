@@ -1,0 +1,166 @@
+# Piano di port: NOLF 2 su PS Vita
+
+Stato al 2026-12-20. Questo file è il riferimento per decisioni, convenzioni,
+fasi e rischi. Ogni fase aggiunge in fondo le note per chi riprende il lavoro.
+
+## Obiettivo e definizione di "fedele"
+
+- **Gioco:** *No One Lives Forever 2* 1.3 dal sorgente di
+  [nolf2src](https://github.com/nolffan/nolf2src), **variante modern
+  completa** (`NOLF2SRC_MODERN`: i bug fix e le funzioni di `docs/MODERN.md`
+  di upstream). Decisione dell'utente, 2026-12-20.
+- **Fedele** vuol dire stessa logica di gioco, stessi contenuti e stesso
+  comportamento della build modern su PC. Le differenze ammesse sono quelle
+  imposte dalla piattaforma: controlli su pad, 960×544, nessun multiplayer
+  via Internet. Non vuol dire risultati in virgola mobile identici al bit:
+  x87/SSE contro VFP/NEON. Niente `-ffast-math`, e dove l'ordine delle
+  operazioni conta si segue il codice originale.
+- **Prestazioni:** 60 fps stabili a 960×544 nativi, clock fissi
+  444/222/222/166 MHz (CPU/bus/GPU/xbar), ATTRIBUTE2=12, quattro core con
+  CapUnlocker. **Il traguardo dei 60 fps non è ancora verificato:** il primo
+  dato reale arriva dalla fase F2 (tempo di simulazione per frame su un
+  Cortex-A9). Prima di quel dato non si promette nulla.
+
+## Fonti
+
+| Fonte | Ruolo |
+|---|---|
+| nolf2src `564936a` (`src/UPSTREAM`) | **Base del codice.** Gioco 1.3 con le ricostruzioni `RETAIL:`, motore Jupiter riportato al 2002, variante modern. Win32/D3D8/VC6. |
+| [MatzeLoCal/NOLF2](https://github.com/MatzeLoCal/NOLF2) | **Riferimento, non codice.** Port arm64 di Jupiter EX build 69 (motore più recente, Metal). Utile come elenco dei problemi di porting già trovati: ABI di `_MAX_PATH`, isolamento dei moduli, NaN, i bug #17–#32 del suo tracker. Non dichiara una licenza: come per la regola di upstream sul Modernizer, si reimplementa, non si copia. |
+| Il gioco retail dell'utente | Dati (`.rez`, video) copiati su `ux0:data/nolf2/`. Mai nel repository. |
+
+## Struttura del repository
+
+```
+src/            sorgente nolf2src importato (tools/import_upstream.sh) + blocchi NOLF2SRC_VITA
+vita/           build CMake, header di compatibilità (vita/compat), layer di piattaforma Vita
+tools/probe/    diagnostico vitaGL/core/frame-time (NOLF20001)
+tools/          import da upstream, census, fix meccanici
+docs/           questo piano, census.md
+```
+
+## Convenzioni
+
+1. **Le modifiche a `src/` stanno in blocchi `#ifdef NOLF2SRC_VITA`** con il
+   codice originale nel ramo `#else`, come fa upstream per
+   `NOLF2SRC_MODERN`. Così ogni modifica del port resta visibile e
+   reversibile e la risincronizzazione con upstream resta meccanica.
+2. **Import riproducibile.** `tools/import_upstream.sh <checkout>` ricrea
+   `src/` dal commit di upstream con due sole trasformazioni meccaniche, che
+   danno lo stesso programma con MSVC e con GCC: include con backslash portati
+   a slash, e token paste che non formano un token (`kGoal_##label##,`) senza
+   `##`. Per aggiornare upstream: reimport in un commit a sé, poi le modifiche
+   del port riapplicate sopra.
+3. **Compatibilità come header, comportamento nel layer.** `vita/compat/`
+   contiene solo tipi e nomi della CRT di MSVC e di Win32. Tutto ciò che ha
+   un comportamento proprio (file, tempo, thread, finestra, input, suono,
+   rendering) sta nel layer di piattaforma, al posto dei file `sys/win` del
+   motore, e non viene emulato in `windows.h`.
+4. **Misurare.** `python3 -I tools/census.py` scrive `docs/census.md`: quanti
+   file di ogni progetto compilano per Vita. Ogni sessione lo rilancia.
+5. **Flag** (in `vita/CMakeLists.txt`): `__LINUX` (lo switch "non Windows"
+   di Monolith), `NOLF2SRC_VITA`, `NOLF2SRC_MODERN`, `_FINAL`; `-fsigned-char`
+   (`int8` è `char`), `-fno-strict-aliasing`, RTTI attivo (il gioco usa
+   `dynamic_cast`), eccezioni attive (VC6 `/GX`).
+6. **Maiuscole e minuscole.** Il codice include file con il case sbagliato
+   (`"ButeMgr.h"` per `butemgr.h`, `../mfcstub/`). Il build funziona solo su
+   un filesystem case-insensitive, come l'APFS di default del Mac. Su Linux
+   serve un passo che corregga il case degli include.
+
+## Architettura su Vita
+
+- **Un solo eboot.** Su Vita non c'è `dlopen`, quindi `CShell`, `Object` e
+  `ClientFx` vanno linkati staticamente con il motore. I primi due compilano
+  gli stessi `Game/Shared/*`, ognuno con i propri singleton `g_p…`. Ogni
+  modulo viene linkato parzialmente (`ld -r`) e poi chiuso con
+  `objcopy --localize-hidden`/`--keep-global-symbols`, esportando solo i
+  simboli che il motore cerca (`GetClientShellFunctions`, `ObjectDLLSetup`,
+  …). `LTLibraryLoader` (`kernel/src/sys/win/ltlibraryloader.cpp`) diventa una
+  tabella statica nome→funzione. Con `nm` si verifica che nessun simbolo sia
+  definito due volte.
+- **Renderer.** `render_a` è il renderer D3D8 originale (~40k righe con
+  `render_b`). Per fedeltà resta la logica di `render_a` (render block,
+  pezzi dei modelli, lightmap, effetti, ordinamento) e sotto si mette uno
+  strato `IDirect3DDevice8` ridotto su vitaGL, limitato a ciò che
+  `render_a` chiama davvero: SetRenderState, SetTextureStageState,
+  DrawPrimitiveUP, i vertex shader di skinning, le texture. Le texture DXT
+  restano compresse, perché la GXM le campiona nativamente. Gli stati dei
+  texture stage diventano una cache di shader GXM precompilati, per evitare
+  la compilazione a runtime di vitaGL che causa scatti. Il backend GL
+  rimosso da MatzeLoCal (commit `7c4c935`) serve solo come mappa di cosa
+  serve, perché riscrive il renderer invece di portarlo.
+- **Suono.** `snddrv` (ricostruzione di SndDrv.dll, DirectSound 3D) diventa un
+  mixer software su `sceAudioOut`, che gira su un core dedicato.
+- **Musica.** La musica dinamica di NOLF2 usa **DirectMusic** (segmenti,
+  motivi, DLS: `ltdirectmusic_impl.cpp`, 3.7k righe; `Game/.../Music.cpp`).
+  Su Vita non esiste: serve un player di segmenti DirectMusic reimplementato.
+  È il singolo lavoro più rischioso dopo il renderer (rischio R2).
+- **Video.** Bink su FFmpeg, come fa la build modern (`src/modern/binkw32`),
+  con FFmpeg cross-compilato per arm-vita-eabi e la decodifica su un core
+  dedicato.
+- **Input.** Il layer XInput della build modern (`src/modern/xinput`,
+  `##gamepad`) su `sceCtrl`: stick analogici, trigger su L/R, touch per i
+  menu solo se serve.
+- **File.** Archivi `.rez` in `ux0:data/nolf2/`. Ricerca dei file senza
+  distinzione tra maiuscole e minuscole nel layer, come su Windows.
+- **Core.** Simulazione e submit del rendering su un core, nello stesso
+  ordine dell'originale (il motore è single-thread e ci resta, per fedeltà).
+  Mixer audio su un secondo core; streaming e decodifica (Bink, MP3, rez) sul
+  terzo; worker opzionali sul quarto (CapUnlocker). Deve sempre restare un
+  percorso funzionante a tre core.
+- **Memoria.** ATTRIBUTE2=12. Heap newlib (`_newlib_heap_size_user`) e pool di
+  vitaGL dimensionati esplicitamente, mai lasciati ai default. Si misura il
+  picco di memoria a ogni cambio livello.
+
+## Fasi
+
+| # | Fase | Criterio di uscita | Stato |
+|---|---|---|---|
+| F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
+| F1 | Compilazione | census 100% sui file portabili; layer `sys/vita` al posto di `sys/win` per kernel/client/shared | da fare |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
+| F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
+| F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
+| F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
+| F6 | QA | Partita completa, tutti i capitoli, confronto con la build modern su PC | da fare |
+
+## Rischi
+
+| # | Rischio | Mitigazione |
+|---|---|---|
+| R1 | **CPU:** la logica di gioco (IA, fisica, animazioni) su un A9 a 444 MHz potrebbe non stare in 16,7 ms | Misura in F2 prima di scrivere il renderer; profiling con psp2-tooling; ottimizzazioni che non cambiano il comportamento (NEON nei punti caldi della matematica, cache) |
+| R2 | **DirectMusic** non esiste su Vita | Player di segmenti reimplementato; formato `.sgt`/DLS documentato dai file del gioco |
+| R3 | **Accessi non allineati:** ARMv7 va in fault su LDRD/VFP non allineati, arm64 no (quindi MatzeLoCal non li ha trovati) | Audit dei lettori di formati packed (`.dat`, `.ltb`, `.dtx`) e dei cast `char*`→struct; test su hardware dalla F2 |
+| R4 | **Memoria:** il budget utente con ATTRIBUTE2=12 è da misurare (512 MB è il totale della console, non quanto riceve l'app); texture e mesh vivono in RAM e CDRAM | Pool espliciti, DXT compresse, lettura di heap e pool in F2, misura per livello |
+| R5 | **ODR tra moduli** linkati nello stesso eboot | Link parziale + localizzazione dei simboli; verifica con `nm` |
+| R6 | **Ordine di iterazione di `hash_map`:** STLport contro libstdc++ | Elencare il codice che itera e dipende dall'ordine (ButeMgr); se serve, portare l'hashtable di STLport 4.0 |
+| R7 | **Virgola mobile:** x87 a 80 bit contro VFP a 32/64 bit | Niente fast-math; per i casi di divergenza (NaN) seguire la lista di MatzeLoCal (`af0d11f`) e verificarli qui |
+| R8 | **Termini d'uso:** codice Monolith, nessuna licenza dichiarata per il motore (`src/LICENSE_NOTES.md`) | Repository privato, nessun binario distribuito finché i termini non sono chiari |
+| R9 | **Scatti** dalla compilazione degli shader ffp di vitaGL | Shader GXM precompilati per le combinazioni di stati di `render_a` |
+
+## Note di avanzamento
+
+### F0, 2026-12-20
+
+- Il sorgente di nolf2src `564936a` è importato in `src/`: 2203 file,
+  26 MB, solo testo. Restano fuori launcher, autorun, la GUI del server e
+  STLport.
+- Le librerie base compilano per arm-vita-eabi: zlib, stdlith, lith,
+  rezmgr, ltmem, ButeMgr, CryptMgr, MFCStub. Le modifiche a `src/`, tutte in
+  blocchi `NOLF2SRC_VITA`, sono cinque: `ButeMgr.h` e `butemgr.cpp`
+  (iostream pre-standard di VC6), `mfcs_misc.h` (`TRACE`), `mfcs_string.cpp`
+  (`va_arg(char)`, con GCC un abort a runtime) e `ltbasedefs.h` (`_MAX_PATH`
+  a 256 nel ramo `__LINUX`, mentre l'ABI condiviso con i moduli vuole 260).
+- `-fpermissive` è attivo e trasforma in warning alcuni errori nei corpi dei
+  template (`lith`, `ltbasetypes`). Vanno corretti uno per uno in F1, e poi
+  il flag va tolto.
+- Lasciati fuori dal build: `lith/dprintf.cpp` (debug DOS su seriale e
+  schermo mono, mai chiamato) e `rezmgr/rezutils.cpp` (comandi del tool di
+  archivio).
+- Census iniziale: 73/1027 file. Le correzioni di `slist` e dei token paste
+  non lo hanno spostato: hanno solo cambiato il primo errore dei file
+  coinvolti. I blocchi principali sono
+  `sys/linux/linuxdsys.h` (il layer di piattaforma del motore, 211 file),
+  `winreg.h` (220), `afxwin.h` (104, lo `stdafx.h` del gioco). Sono il
+  lavoro della F1.
+- Probe: aggiunti i clock fissi. Il test su hardware va ancora fatto.

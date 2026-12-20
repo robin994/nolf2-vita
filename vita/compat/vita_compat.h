@@ -1,0 +1,117 @@
+/*
+ * vita_compat.h -- force-included into every translation unit of the Vita
+ * build (vita/CMakeLists.txt). It supplies what MSVC 6 and its CRT gave the
+ * 2002 code for free: underscore CRT names, case-insensitive compares, path
+ * limits, __int64 and the calling-convention keywords. Windows types and APIs
+ * live in compat/windows.h, which the code includes itself.
+ *
+ * Written for this port; C and C++ safe. Keep it small: anything with
+ * behaviour (files, time, threads) belongs in the platform layer, not here.
+ */
+#ifndef NOLF2_VITA_COMPAT_H
+#define NOLF2_VITA_COMPAT_H
+
+#include <stddef.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+#include <ctype.h>
+#include <stdarg.h>
+
+#ifdef __cplusplus
+#include <new>
+/* newlib's <ctype.h> defines the class bits _U _L _N _S _P _C _X _B as
+ * macros, and the code uses _X as a parameter name (LTGUID::operator<). In
+ * C++ <cctype> has replaced the classification macros with functions, so the
+ * bits can go once libstdc++'s ctype_base (which reads them, through
+ * <locale>) has been seen. C files keep them. */
+#include <cctype>
+#include <locale>
+#undef _U
+#undef _L
+#undef _N
+#undef _S
+#undef _P
+#undef _C
+#undef _X
+#undef _B
+#endif
+
+/* One value everywhere: _MAX_PATH sizes arrays inside structs the engine and
+ * the game modules share (PlaySoundInfo, NetHost, ...). MSVC's value. The
+ * __LINUX branch of sdk/inc/ltbasedefs.h defines 256; that definition is
+ * guarded by NOLF2SRC_VITA in the port. */
+#define _MAX_PATH  260
+#define MAX_PATH   260
+
+/* MSVC keywords and types. */
+#define __int64     long long
+#define __int32     int
+#define __int16     short
+#define __int8      char
+#ifndef __cdecl
+#define __cdecl
+#endif
+#ifndef __stdcall
+#define __stdcall
+#endif
+#ifndef __fastcall
+#define __fastcall
+#endif
+#ifndef _cdecl
+#define _cdecl
+#endif
+#ifndef _stdcall
+#define _stdcall
+#endif
+#define __forceinline inline __attribute__((always_inline))
+#ifndef __declspec
+#define __declspec(x)
+#endif
+
+/* CRT names MSVC spells with an underscore, or not at all. */
+#define _snprintf   snprintf
+#define _vsnprintf  vsnprintf
+#define stricmp     strcasecmp
+#define _stricmp    strcasecmp
+#define strcmpi     strcasecmp
+#define _strcmpi    strcasecmp
+#define strnicmp    strncasecmp
+#define _strnicmp   strncasecmp
+#define _strdup     strdup
+#define _isnan      __builtin_isnan
+#define _finite     __builtin_isfinite
+#define _alloca     __builtin_alloca
+
+static inline char *nolf2_strupr(char *s)
+{ char *p; for (p = s; p && *p; ++p) *p = (char)toupper((unsigned char)*p); return s; }
+static inline char *nolf2_strlwr(char *s)
+{ char *p; for (p = s; p && *p; ++p) *p = (char)tolower((unsigned char)*p); return s; }
+static inline char *nolf2_strrev(char *s)
+{ size_t i, n = s ? strlen(s) : 0; for (i = 0; i < n / 2; ++i) { char t = s[i]; s[i] = s[n - 1 - i]; s[n - 1 - i] = t; } return s; }
+#define _strrev nolf2_strrev
+#define _strupr nolf2_strupr
+#define _strlwr nolf2_strlwr
+#define strlwr  nolf2_strlwr
+
+static inline char *nolf2_itoa(long v, char *buf, int radix)
+{
+	if (radix == 16) sprintf(buf, "%lx", (unsigned long)v);
+	else if (radix == 10) sprintf(buf, "%ld", v);
+	else {
+		/* general radix, as MSVC: negative only in base 10 */
+		char tmp[40]; int n = 0; unsigned long u = (unsigned long)v; char *o = buf;
+		do { int d = (int)(u % (unsigned)radix); tmp[n++] = (char)(d < 10 ? '0' + d : 'a' + d - 10); u /= (unsigned)radix; } while (u);
+		while (n) *o++ = tmp[--n];
+		*o = 0;
+	}
+	return buf;
+}
+#define itoa(v, b, r)   nolf2_itoa((long)(v), b, r)
+#define _itoa(v, b, r)  nolf2_itoa((long)(v), b, r)
+#define ltoa(v, b, r)   nolf2_itoa((long)(v), b, r)
+#define _ltoa(v, b, r)  nolf2_itoa((long)(v), b, r)
+
+
+#endif /* NOLF2_VITA_COMPAT_H */
