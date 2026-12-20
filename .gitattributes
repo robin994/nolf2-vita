@@ -1,0 +1,4 @@
+# src/ is nolf2src's source as tools/import_upstream.sh writes it: kept byte
+# for byte, line endings included. credits.txt and intro.txt are embedded in
+# the game with their CRLF endings, and a few .dsp files are CRLF upstream.
+src/** -text
