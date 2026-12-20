@@ -17,14 +17,29 @@
 
 class CAIStimulusRecord;
 class CAISenseRecorderAbstract;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStimulusID : int;
+#else
 enum  EnumAIStimulusID;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAITargetMatchID : int;
+#else
 enum  EnumAITargetMatchID;
+#endif
 
 
 //
 // ENUM: Types of senses exclusive bitflags.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAISenseType : int
+#else
 enum EnumAISenseType
+#endif
 {
 	kSense_InvalidType	= 0,
 	kSense_None			= 0,
@@ -33,7 +48,12 @@ enum EnumAISenseType
 	#include "AISenseTypeEnums.h"
 	#undef SENSE_TYPE_AS_ENUM
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the enum is int (as in VC6), where 0xffffffff is -1: all bits set, as on Windows
+	kSense_All			= (int)0xffffffff,
+#else
 	kSense_All			= 0xffffffff,
+#endif
 };
 
 

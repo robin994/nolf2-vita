@@ -25,7 +25,12 @@
 
 // [KLS 6/28/02] - Make sure you update the CC_XXX_FLAGs below if you add
 // a new container code!!!!
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum ContainerCode : int 
+#else
 enum ContainerCode 
+#endif
 {
 	CC_NO_CONTAINER=0,
 	CC_WATER=1,

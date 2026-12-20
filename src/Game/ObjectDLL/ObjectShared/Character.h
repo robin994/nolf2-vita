@@ -49,9 +49,24 @@ class RelationSet;
 class CObjectRelationMgr;
 class CSearchable;
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStateType : int;
+#else
 enum  EnumAIStateType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStimulusID : int;
+#else
 enum  EnumAIStimulusID;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum CharacterClass : int;
+#else
 enum CharacterClass;
+#endif
 
 struct CHARCREATESTRUCT;
 

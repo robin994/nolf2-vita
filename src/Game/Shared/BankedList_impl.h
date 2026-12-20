@@ -24,7 +24,12 @@ private:
     friend class t_Parent::t_Iter;
 #else
     friend t_Parent;
+#ifdef NOLF2SRC_VITA
+    // Vita: a nested type of a dependent base needs typename
+    friend typename t_Parent::t_Iter;
+#else
     friend t_Parent::t_Iter;
+#endif
 #endif
 
 	// Is this bank currently full?
@@ -645,7 +650,12 @@ uint32 CBankedList<T>::GetFootprint()
 	}
 
 	// Add in the empty banks
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 took a second declaration of pFinger in the same scope; it is the same variable, assigned again
+	pFinger = m_pEmptyHead;
+#else
 	t_Bank *pFinger = m_pEmptyHead;
+#endif
 	while (pFinger)
 	{
 		nSize += sizeof(*pFinger);

@@ -25,13 +25,23 @@ struct AISenseRecord;
 struct UnblockNode;
 struct BlockNode;
 struct DamageStruct;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum   EnumAISoundType : int;
+#else
 enum   EnumAISoundType;
+#endif
 
 
 //
 // ENUM: Types of goals.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIGoalType : int
+#else
 enum EnumAIGoalType
+#endif
 {
 	kGoal_InvalidType= -1,
 	#define GOAL_TYPE_AS_ENUM 1

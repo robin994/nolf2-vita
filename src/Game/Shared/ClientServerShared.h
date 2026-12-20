@@ -25,7 +25,12 @@
 
 enum PlayerState { PS_UNKNOWN=0, PS_ALIVE, PS_DEAD, PS_DYING, PS_GHOST };
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum PlayerSoundId : int
+#else
 enum PlayerSoundId
+#endif
 {
 	PSI_INVALID=0,
 	PSI_RELOAD=1,

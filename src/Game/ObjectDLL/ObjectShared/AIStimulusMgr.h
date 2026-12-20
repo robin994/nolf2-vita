@@ -35,7 +35,12 @@ extern CAIStimulusMgr *g_pAIStimulusMgr;
 //
 // ENUM: Types of stimulus exclusive bitflags.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStimulusType : int
+#else
 enum EnumAIStimulusType
+#endif
 {
 	kStim_InvalidType = 0,
 
@@ -44,13 +49,23 @@ enum EnumAIStimulusType
 	#undef STIMULUS_TYPE_AS_ENUM
 };
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStimulusID : int
+#else
 enum EnumAIStimulusID
+#endif
 {
 	kStimID_Invalid = -1,
 	kStimID_Unset = 0,
 };
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAITargetMatchID : int
+#else
 enum EnumAITargetMatchID
+#endif
 {
 	kTMID_Invalid = -1,
 };

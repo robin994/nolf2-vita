@@ -5,7 +5,12 @@
 
 // Groups of tracking nodes exist for different purposes.
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumTrackedNodeGroup : int
+#else
 enum EnumTrackedNodeGroup
+#endif
 {
 	kTrack_None = -1,
 	kTrack_LookAt,

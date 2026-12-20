@@ -2,10 +2,14 @@
  * libstdc++'s SGI-derived __gnu_cxx::hash_set, the same design STLport has.
  * FIDELITY: the bucket layout, so the iteration order, can differ from
  * STLport's; code that iterates and depends on order is listed in
- * docs/PORT_PLAN.md (risk R6). */
+ * docs/PORT_PLAN.md (risk R6).
+ * std::hash is NOT made an alias of __gnu_cxx::hash: in C++11 std::hash is
+ * the standard one, and std::hash<const char*> hashes the pointer, where
+ * STLport's hashed the string. Code that names std::hash<const char*> is
+ * changed to __gnu_cxx::hash in a NOLF2SRC_VITA block (libs/ButeMgr). */
 #pragma once
 #include <backward/hash_set>
 namespace std {
 using __gnu_cxx::hash_set;
-using __gnu_cxx::hash; using __gnu_cxx::hash_multiset;
+using __gnu_cxx::hash_multiset;
 }

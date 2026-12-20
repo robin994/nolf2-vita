@@ -306,6 +306,12 @@ T* g_IntersectRay( T *pRoot, TVector3<F> &pt, TVector3<F> &dir, F &t, TVector3<F
 	return LTNULL;
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: g_LocatePointInTree and g_DistToClosestEdge are used nowhere and name CNode, which nolf2src does not have (the Linux server's node.h). VC6 never instantiated them, so never checked them; GCC checks the non-dependent names, so they are left out
+// The block's two #undefs stay: they apply to whoever includes this.
+#undef NODE_IN
+#undef NODE_OUT
+#else
 #ifndef _MSC_VER
 #define PVector LTVector
 #define PReal float
@@ -373,6 +379,7 @@ inline F g_DistToClosestEdge( M *pModel, P *pRoot, TVector3<F> &pos )
 	
 	return minDist;
 }
+#endif
 
 // FindClosestPointOnVector
 //

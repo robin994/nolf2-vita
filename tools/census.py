@@ -43,18 +43,35 @@ PROJECTS = {
 DROP_DEFINES = {"WIN32", "_WIN32", "_WINDOWS", "_WINDLL", "_USRDLL", "_AFXDLL",
                 "_MBCS", "_DEBUG", "_CONSOLE", "__D3D", "__D3DREND", "_LIB"}
 
-FLAGS = [
-    "-std=gnu++98", "-fsyntax-only", "-mcpu=cortex-a9", "-mfpu=neon",
-    "-mfloat-abi=hard", "-fsigned-char", "-fno-strict-aliasing",
-    "-fms-extensions", "-fpermissive", "-w",
-    "-D__LINUX", "-D_LINUX", "-DNOLF2SRC_VITA", "-DNOLF2SRC_MODERN",
-    "-D_FINAL", "-DNDEBUG",
-    "-include", os.path.join(VITA, "compat", "vita_compat.h"),
-    "-I", os.path.join(VITA, "compat"),
-    "-I", os.path.join(SRC, "Engine", "sdk", "inc"),
-    "-I", os.path.join(SRC, "libs", "stdlith"),
-    "-I", os.path.join(SRC, "libs", "lith"),
-]
+
+def read_flags():
+    """Flags from vita/flags.txt, the file vita/CMakeLists.txt reads too.
+
+    Returns (common, c++ only, c only)."""
+    common, cxx, c = ["-fsyntax-only", "-w"], [], []
+    for line in open(os.path.join(VITA, "flags.txt")):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        kind, value = line.split(None, 1)
+        if kind == "define":
+            common.append("-D" + value)
+        elif kind == "option":
+            common.append(value)
+        elif kind == "cxx":
+            cxx.append(value)
+        elif kind == "c":
+            c.append(value)
+        elif kind == "include":
+            common += ["-I", os.path.join(ROOT, value)]
+        elif kind == "force":
+            common += ["-include", os.path.join(ROOT, value)]
+        elif kind != "build":
+            raise SystemExit(f"vita/flags.txt: unknown kind {kind!r}")
+    return common, cxx, c
+
+
+FLAGS, CXX_FLAGS, C_FLAGS = read_flags()
 
 
 def winpath(base, p):
@@ -102,26 +119,39 @@ def platform_file(path):
     return "/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")
 
 
-def compile_one(job):
+def compile_one(job, show=False):
     src, includes, defines, forced = job
-    cmd = ["arm-vita-eabi-g++"] + FLAGS
+    is_cxx = src.lower().endswith(".cpp")
+    # The project's own include paths come first, as in the CMake build (a
+    # target's include directories precede those of nolf2_flags): the game's
+    # "stdafx.h" must be the project's, not libs/stdlith's.
+    cmd = ["arm-vita-eabi-g++"]
     for i in includes:
         cmd += ["-I", i]
     cmd += ["-I", os.path.dirname(src)]
+    cmd += FLAGS + (CXX_FLAGS if is_cxx else C_FLAGS)
     for d in defines:
         cmd.append("-D" + d)
     for f in forced:
         cmd += ["-include", f]
-    cmd += ["-x", "c++" if src.endswith(".cpp") else "c", src]
+    cmd += ["-x", "c++" if is_cxx else "c", src]
     if not os.path.exists(src):
         return src, False, "missing source file"
+    if show:
+        cmd = [c for c in cmd if c != "-w"]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        return r.stderr.replace(SRC + "/", "")
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-    first = ""
+    first, context = "", []
     for line in r.stderr.splitlines():
         if " error: " in line or "fatal error:" in line:
             first = line
             break
-    return src, r.returncode == 0, first
+        if line.startswith(("In file included from", "                 from")):
+            context.append(line)
+        elif not line.startswith(" "):
+            context = []
+    return src, r.returncode == 0, first, context
 
 
 def normalize(err):
@@ -135,7 +165,26 @@ def main():
     ap.add_argument("--project", help="substring of a project name")
     ap.add_argument("-j", type=int, default=os.cpu_count())
     ap.add_argument("--out", default=os.path.join(ROOT, "docs", "census.md"))
+    ap.add_argument("--log", help="also write every failing file's first error, "
+                    "with its include chain, to this file")
+    ap.add_argument("--show", metavar="SUBSTR",
+                    help="compile only the sources whose path contains SUBSTR, with "
+                    "warnings on, and print the compiler's output (the census uses -w, "
+                    "which hides the cause of 'instantiating erroneous template')")
     args = ap.parse_args()
+
+    if args.show:
+        for name, dsp in PROJECTS.items():
+            if args.project and args.project.lower() not in name.lower():
+                continue
+            sources, inc, defs, forced = parse_dsp(os.path.join(SRC, dsp))
+            for s in sources:
+                if args.show in s:
+                    out = compile_one((s, inc, defs, forced.get(s, [])), show=True)
+                    print(f"== {name}: {os.path.relpath(s, SRC)}")
+                    print(out)
+                    return
+        sys.exit(f"no source matches {args.show!r}")
 
     results = {}
     errors = collections.Counter()
@@ -149,16 +198,16 @@ def main():
             jobs = [(s, inc, defs, forced.get(s, [])) for s in sources]
             res = list(pool.map(compile_one, jobs))
             results[name] = res
-            for src, ok, first in res:
+            for src, ok, first, context in res:
                 if not ok:
-                    failures[src] = first
+                    failures[src] = (first, context)
                     if not platform_file(src):
                         m = re.search(r"fatal error: (\S+): No such file", first)
                         if m:
                             headers[m.group(1)] += 1
                         else:
                             errors[normalize(first)] += 1
-            done = sum(ok for _, ok, _ in res)
+            done = sum(r[1] for r in res)
             print(f"{name}: {done}/{len(res)}", file=sys.stderr)
 
     out = ["# Compile census", "",
@@ -168,8 +217,8 @@ def main():
            "| Project | Portable OK | Platform OK | Total OK |", "|---|---|---|---|"]
     tot = [0, 0, 0, 0]
     for name, res in results.items():
-        port = [ok for s, ok, _ in res if not platform_file(s)]
-        plat = [ok for s, ok, _ in res if platform_file(s)]
+        port = [r[1] for r in res if not platform_file(r[0])]
+        plat = [r[1] for r in res if platform_file(r[0])]
         tot[0] += sum(port); tot[1] += len(port); tot[2] += sum(plat); tot[3] += len(plat)
         out.append(f"| {name} | {sum(port)}/{len(port)} | {sum(plat)}/{len(plat)} | "
                    f"{sum(port) + sum(plat)}/{len(res)} |")
@@ -182,6 +231,14 @@ def main():
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     open(args.out, "w").write("\n".join(out) + "\n")
     print(f"wrote {os.path.relpath(args.out, ROOT)}", file=sys.stderr)
+    if args.log:
+        with open(args.log, "w") as f:
+            for src in sorted(failures):
+                first, context = failures[src]
+                f.write(f"== {os.path.relpath(src, SRC)}\n")
+                for line in context + [first]:
+                    f.write(line.replace(SRC + "/", "") + "\n")
+        print(f"wrote {args.log}", file=sys.stderr)
 
 
 if __name__ == "__main__":

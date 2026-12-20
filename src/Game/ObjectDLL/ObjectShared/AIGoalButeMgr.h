@@ -20,9 +20,24 @@
 class  CAIGoalButeMgr;
 struct AIGBM_GoalSet;
 struct AIGBM_SmartObjectTemplate;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIGoalType : int;
+#else
 enum EnumAIGoalType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAINodeType : int;
+#else
 enum EnumAINodeType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStateType : int;
+#else
 enum EnumAIStateType;
+#endif
 
 // Globals.
 extern CAIGoalButeMgr* g_pAIGoalButeMgr;

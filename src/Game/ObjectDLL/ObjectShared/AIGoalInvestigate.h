@@ -17,10 +17,30 @@
 
 // Forward declarations.
 class AINodeUseObject;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAISoundType : int;
+#else
 enum  EnumAISoundType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStimulusID : int;
+#else
 enum  EnumAIStimulusID;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAITargetMatchID : int;
+#else
 enum  EnumAITargetMatchID;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStimulusType : int;
+#else
 enum  EnumAIStimulusType;
+#endif
 
 typedef std::multimap< EnumAITargetMatchID, EnumAISenseType > AI_INVESTIGATION_MEMORY_MAP;
 

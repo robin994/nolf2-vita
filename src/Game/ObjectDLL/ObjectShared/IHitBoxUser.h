@@ -21,8 +21,18 @@
 
 class CAttachments;
 class CAnimator;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum ModelNode : int;
+#else
 enum ModelNode;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum ModelSkeleton : int;
+#else
 enum ModelSkeleton;
+#endif
 
 //----------------------------------------------------------------------------
 //              

@@ -56,7 +56,12 @@ public:
 	// This pure virtual destructor maintains this class
 	// as an abstract class.  It should not be instantiated,
 	// but all public functions can have default behaviours.
+#ifdef NOLF2SRC_VITA
+	// Vita: a pure virtual function cannot have its body in the class; it follows the class
+	virtual       ~IClientWeaponBase() = 0;
+#else
 	virtual       ~IClientWeaponBase() = 0 {}
+#endif
 	IClientWeaponBase() {}
 
 	// handle messages
@@ -167,7 +172,14 @@ public:
 	virtual void		SetPaused( bool bPaused ) {}
 	
 	virtual void		ClearFiring() {}
+#ifdef NOLF2SRC_VITA
+// Vita: the pure virtual destructor's body, which VC6 took inside the class (line 59)
 };
+
+inline IClientWeaponBase::~IClientWeaponBase() {}
+#else
+};
+#endif
 
 
 

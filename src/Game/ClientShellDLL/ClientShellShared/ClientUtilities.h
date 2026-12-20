@@ -94,7 +94,12 @@ inline LTBOOL GetAttachmentSocketTransform(HOBJECT hObj, char* pSocketName,
 }
 
 struct WEAPON;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum PlayerSoundId : int;
+#else
 enum PlayerSoundId;
+#endif
 
 void PlayWeaponSound(WEAPON const *pWeapon, const LTVector &vPos, PlayerSoundId eSoundId,
 					 LTBOOL bLocal=LTFALSE);

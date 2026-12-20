@@ -18,7 +18,12 @@
 
 // Forward Declarations.
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIWeaponType : int;
+#else
 enum EnumAIWeaponType;
+#endif
 
 
 class CAIGoalAttack : public CAIGoalAbstractStimulated

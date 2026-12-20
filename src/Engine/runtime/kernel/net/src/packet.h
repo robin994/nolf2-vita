@@ -364,7 +364,13 @@ public:
 	// what kept VC6 from expanding them in line; Jupiter moved it into Init.
 	CPacket_Read()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 bound a temporary to a non-const reference; a named one is the same writer, empty and destroyed at the end of the constructor
+		CPacket_Write cEmpty;
+		new (this) CPacket_Read(cEmpty);
+#else
 		new (this) CPacket_Read(CPacket_Write());
+#endif
 	}
 	
 	// Create a packet reader based on the data in a packet writer.

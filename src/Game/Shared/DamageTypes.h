@@ -27,7 +27,12 @@ extern DTINFO DTInfoArray[];
 // IMPORTANT NOTE:  If you add a new DamageType, make sure you update
 // the DTInfoArray in DamageTypes.cpp!!!
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum DamageType : int
+#else
 enum DamageType
+#endif
 {
 	DT_INVALID = -1,
 #define INCLUDE_AS_ENUM

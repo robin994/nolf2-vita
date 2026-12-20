@@ -29,7 +29,12 @@ class CCheatMgr
 		void	Init();
 
         LTBOOL  Check( CParsedMsg &cMsg );
+#ifdef NOLF2SRC_VITA
+        // Vita: VC6 bound a temporary to a non-const reference; a named message is the same object, alive for the call
+        LTBOOL  Check( const char* pMsg ) { if (!(pMsg && pMsg[0])) return LTFALSE; CParsedMsg cMsg(1, (const char * const *)&pMsg); return Check(cMsg); }
+#else
         LTBOOL  Check( const char* pMsg ) { return (pMsg && pMsg[0] ? Check(CParsedMsg(1, (const char * const *)&pMsg)) : LTFALSE); }
+#endif
         void	ClearCheater() { m_bPlayerCheated = LTFALSE; }
         LTBOOL	IsCheater() { return m_bPlayerCheated; }
 

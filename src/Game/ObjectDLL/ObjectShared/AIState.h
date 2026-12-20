@@ -18,7 +18,12 @@ class CParsedMsg;
 //
 // ENUM: Types of states.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStateType : int
+#else
 enum EnumAIStateType
+#endif
 {
 	#define STATE_TYPE_AS_ENUM 1
 	#include "AIStateTypeEnums.h"
@@ -40,7 +45,12 @@ static const char* s_aszStateTypes[] =
 //
 // ENUM: State Status.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStateStatus : int
+#else
 enum EnumAIStateStatus
+#endif
 {
 	kSStat_Invalid,
 	kSStat_Asleep,

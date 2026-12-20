@@ -53,10 +53,11 @@
 #define END_EXTERNC() };
 
 #ifdef __LINUX
-#ifndef NOLF2SRC_VITA
+#ifdef NOLF2SRC_VITA
 	// Vita: _MAX_PATH is 260 (MSVC's) for every translation unit, from
 	// vita/compat/vita_compat.h: it sizes arrays in structs the engine and
 	// the game modules share, so it must never differ between them.
+#else
 	#define _MAX_PATH 256
 #endif
 	#include <ctype.h>
@@ -119,7 +120,11 @@ inline void LTVSNPrintF(char *buffer, size_t count, const char *format, va_list 
 {
 	if(count)
 	{
-#ifdef __LINUX
+#if defined(NOLF2SRC_VITA)
+		// Vita: bounded, as _vsnprintf on Windows (the Linux server branch
+		// below had no bound).
+		vsnprintf(buffer, count, format, argptr);
+#elif defined(__LINUX)
 		//!!!NOTE: There is no buffer checking on this linux version, potential buffer overruns
 		//could ensue.
 		vsprintf(buffer, format, argptr);
@@ -1337,8 +1342,15 @@ template<class T, int size>
 class ObjArray : public BaseObjArray<T> {
 public:
     ObjArray() {
+#ifdef NOLF2SRC_VITA
+        // Vita: members of a dependent base need this-> (two-phase lookup;
+        // VC6 did not have it).
+        this->m_pArray = m_Array;
+        this->m_MaxListSize = size;
+#else
         m_pArray = m_Array;
         m_MaxListSize = size;
+#endif
     }
 
 private:

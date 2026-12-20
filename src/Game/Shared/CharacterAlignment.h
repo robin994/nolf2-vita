@@ -21,7 +21,12 @@
 // TODO: May want to convert CharacterAlignment to Jeffs macro expansion?
 enum CharacterAlignment { LIKE=0, TOLERATE, HATE, UNDETERMINED, INVALID };
 enum CharacterSide { CS_ENEMY = 0, CS_FRIEND, CS_NEUTRAL };
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum CharacterClass : int   	{ UNKNOWN=0, GOOD, BAD, NEUTRAL };
+#else
 enum CharacterClass   	{ UNKNOWN=0, GOOD, BAD, NEUTRAL };
+#endif
 
 class RelationData;
 class RelationSet;

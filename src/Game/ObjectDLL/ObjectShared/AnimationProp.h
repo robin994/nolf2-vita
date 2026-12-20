@@ -27,7 +27,12 @@ enum EnumAnimPropGroup {
 //
 // ENUM: Animation Properties.
 //
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAnimProp : int {
+#else
 enum EnumAnimProp {
+#endif
 	kAP_Invalid = -1,
 	#define ANIM_PROP_AS_ENUM 1
 	#include "AnimationPropEnums.h"

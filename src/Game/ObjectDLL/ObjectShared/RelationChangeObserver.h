@@ -15,7 +15,12 @@
 //----------------------------------------------------------------------------
 
 #ifndef __RELATIONCHANGEOBSERVER_H__
+#ifdef NOLF2SRC_VITA
+// Vita: the guard's #define misses the trailing __, so only MSVC's #pragma once (below, _MSC_VER only) kept the header from being read twice
+#define __RELATIONCHANGEOBSERVER_H__
+#else
 #define __RELATIONCHANGEOBSERVER_H
+#endif
 
 #if _MSC_VER >= 1000
 #pragma once

@@ -375,7 +375,13 @@ inline void	CCommandMgr::Clear()
 {
 	// Clear all our commands...
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope, i is used by the next loop
+	int i;
+	for (i=0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#else
 	for (int i=0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#endif
 	{
 		m_PendingCmds[i].Clear();
 	}

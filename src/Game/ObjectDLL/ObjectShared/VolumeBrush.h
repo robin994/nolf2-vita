@@ -24,7 +24,12 @@ LINKTO_MODULE( VolumeBrush );
 
 class CSoundFilterMgrPlugin;
 class CSurfaceMgrPlugin;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum SurfaceType : int;
+#else
 enum SurfaceType;
+#endif
 
 class VolumeBrush : public GameBase
 {

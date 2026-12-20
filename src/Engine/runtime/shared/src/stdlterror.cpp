@@ -25,7 +25,12 @@
 // ------------------------------------------------------------------------- //
 
 // choose the correct type for the error class
-#ifdef __WIN32
+#if defined(NOLF2SRC_VITA)
+// Vita: the Windows build tests __WIN32, which neither MSVC nor its .dsp
+// files define, so it gets CNULLError (CRITICAL_ERROR and RECOVERABLE_ERROR
+// do nothing). The Vita build does the same.
+CNULLError  STDLTError;
+#elif defined(__WIN32)
 #include "sys/win/winstdlterror.h"
 CWINError STDLTError;
 #elif __LINUX

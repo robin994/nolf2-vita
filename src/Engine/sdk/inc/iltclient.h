@@ -831,7 +831,17 @@ Clear the Z-Buffer and Backbuffer. In most cases you will want to clear the scre
 
 Used for: Rendering.
 */
+#ifdef NOLF2SRC_VITA
+    // Vita: default arguments on a function pointer are an MSVC extension. A one-pointer wrapper keeps the layout, the engine's assignment and the callers' two-argument calls unchanged
+    struct LTClearScreenFn {
+        typedef LTRESULT (*Fn)(LTRect *pClearRect, uint32 flags, LTRGB* pClearColor);
+        Fn m_pFn;
+        LTClearScreenFn& operator=(Fn pFn) { m_pFn = pFn; return *this; }
+        LTRESULT operator()(LTRect *pClearRect, uint32 flags, LTRGB* pClearColor = 0) const { return m_pFn(pClearRect, flags, pClearColor); }
+    } ClearScreen;
+#else
     LTRESULT (*ClearScreen)(LTRect *pClearRect, uint32 flags, LTRGB* pClearColor = 0);
+#endif
 
 /*!
 \param  hCamera     The camera to render.
@@ -941,7 +951,17 @@ through any cameras.
 
 Used for: Rendering.
 */
+#ifdef NOLF2SRC_VITA
+    // Vita: default arguments on a function pointer are an MSVC extension. A one-pointer wrapper keeps the layout, the engine's assignment and the callers' End3D() unchanged
+    struct LTEnd3DFn {
+        typedef LTRESULT (*Fn)(uint32 flags);
+        Fn m_pFn;
+        LTEnd3DFn& operator=(Fn pFn) { m_pFn = pFn; return *this; }
+        LTRESULT operator()(uint32 flags = END3D_CANDRAWCONSOLE) const { return m_pFn(flags); }
+    } End3D;
+#else
     LTRESULT (*End3D)(uint32 flags = END3D_CANDRAWCONSOLE);
+#endif
 
 /*!
 \param  hColor      (return) The current color.

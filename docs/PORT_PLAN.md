@@ -33,9 +33,10 @@ fasi e rischi. Ogni fase aggiunge in fondo le note per chi riprende il lavoro.
 
 ```
 src/            sorgente nolf2src importato (tools/import_upstream.sh) + blocchi NOLF2SRC_VITA
-vita/           build CMake, header di compatibilità (vita/compat), layer di piattaforma Vita
+vita/           build CMake, flag (vita/flags.txt), header di compatibilità (vita/compat),
+                layer di piattaforma Vita (vita/platform: sys/linux, d3d8, ...)
 tools/probe/    diagnostico vitaGL/core/frame-time (NOLF20001)
-tools/          import da upstream, census, fix meccanici
+tools/          import da upstream, census, fix meccanici, blocchi NOLF2SRC_VITA
 docs/           questo piano, census.md
 ```
 
@@ -58,14 +59,35 @@ docs/           questo piano, census.md
    motore, e non viene emulato in `windows.h`.
 4. **Misurare.** `python3 -I tools/census.py` scrive `docs/census.md`: quanti
    file di ogni progetto compilano per Vita. Ogni sessione lo rilancia.
-5. **Flag** (in `vita/CMakeLists.txt`): `__LINUX` (lo switch "non Windows"
-   di Monolith), `NOLF2SRC_VITA`, `NOLF2SRC_MODERN`, `_FINAL`; `-fsigned-char`
-   (`int8` è `char`), `-fno-strict-aliasing`, RTTI attivo (il gioco usa
-   `dynamic_cast`), eccezioni attive (VC6 `/GX`).
+5. **Flag**, in `vita/flags.txt`: un solo file, letto sia da
+   `vita/CMakeLists.txt` sia da `tools/census.py`, così il census misura lo
+   stesso codice del build. `__LINUX` (lo switch "non Windows" di Monolith),
+   `NOLF2SRC_VITA`, `NOLF2SRC_MODERN`, `_FINAL`; `-fsigned-char` (`int8` è
+   `char`); **`-fno-short-enums`**, perché arm-vita-eabi di default fa gli
+   enum piccoli di un byte, mentre MSVC li fa sempre di 4 e le struct del
+   gioco sono disposte così; `-fno-strict-aliasing`; RTTI attivo (il gioco usa
+   `dynamic_cast`), eccezioni attive (VC6 `/GX`). **`-std=gnu++11`**: accetta
+   due idiomi di VC6 che C++98 rifiuta (`Enum::Valore`, enum dichiarati in
+   anticipo con il tipo `: int`). Cosa è stato misurato: sul census,
+   l'unico file che C++11 rompe in più è l'header di compatibilità
+   `hash_map`. Ma il census vede solo ciò che non compila, e i cambi di
+   significato di C++11 compilano in silenzio, quindi sono stati controllati
+   a parte. (1) `std::hash<const char*>`: in STLport faceva l'hash della
+   stringa, in C++11 fa l'hash del puntatore (vedi R6, corretto). (2)
+   `pow(x, int)`: C++11 ha tolto l'overload a potenza intera, ma nel codice
+   tutti gli esponenti sono `float`, quindi nessun risultato cambia. (3)
+   Distruttori implicitamente `noexcept`: nel codice ci sono due soli `throw`
+   (`lithexception.h`, `abstractio.cpp`), nessuno dentro un distruttore.
 6. **Maiuscole e minuscole.** Il codice include file con il case sbagliato
    (`"ButeMgr.h"` per `butemgr.h`, `../mfcstub/`). Il build funziona solo su
    un filesystem case-insensitive, come l'APFS di default del Mac. Su Linux
    serve un passo che corregga il case degli include.
+7. **Strumenti per i blocchi.** `tools/vitablock.py` avvolge righe di `src/`
+   in un blocco `NOLF2SRC_VITA` con l'originale nel `#else` (rifiuta
+   intervalli con `#if` sbilanciati e blocchi annidati).
+   `tools/check_vita_blocks.py` verifica la convenzione 1 su tutto `src/`:
+   togliendo i blocchi si deve riottenere il file dell'import. Va lanciato
+   prima di ogni commit.
 
 ## Architettura su Vita
 
@@ -101,8 +123,19 @@ docs/           questo piano, census.md
 - **Input.** Il layer XInput della build modern (`src/modern/xinput`,
   `##gamepad`) su `sceCtrl`: stick analogici, trigger su L/R, touch per i
   menu solo se serve.
-- **File.** Archivi `.rez` in `ux0:data/nolf2/`. Ricerca dei file senza
-  distinzione tra maiuscole e minuscole nel layer, come su Windows.
+- **Layer di sistema del motore.** Sotto `__LINUX` il motore include
+  `sys/linux/*.h` (`dsys.h`, `systhread.h`, `syscounter.h`, …). Quei nomi
+  sono l'aggancio: i file in `vita/platform/sys/linux/` sono scritti per la
+  Vita, non sono codice Linux. Dove l'interfaccia di `sys/win` non ha nulla
+  di Win32 (contatori, timer, stream, file, input, video, console),
+  l'header Vita include quello di Windows, così le dichiarazioni sono
+  identiche per costruzione. Dove ce l'ha (`linuxdsys.h`, `ltthread.h`) è
+  riscritto con gli stessi membri nello stesso ordine. Le implementazioni
+  (`.cpp`) sono del layer Vita e arrivano in F2.
+- **File.** Archivi `.rez` in `ux0:data/nolf2/`. Il codice usa percorsi
+  Win32 (`\`, relativi alla cartella del gioco, senza distinzione tra
+  maiuscole e minuscole): un solo punto di traduzione nel layer per
+  `fopen`/`open`/`stat`/`_findfirst`, non correzioni sparse.
 - **Core.** Simulazione e submit del rendering su un core, nello stesso
   ordine dell'originale (il motore è single-thread e ci resta, per fedeltà).
   Mixer audio su un secondo core; streaming e decodifica (Bink, MP3, rez) sul
@@ -117,7 +150,7 @@ docs/           questo piano, census.md
 | # | Fase | Criterio di uscita | Stato |
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
-| F1 | Compilazione | census 100% sui file portabili; layer `sys/vita` al posto di `sys/win` per kernel/client/shared | da fare |
+| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 800/1027 (portabili 788/915) |
 | F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
@@ -133,10 +166,12 @@ docs/           questo piano, census.md
 | R3 | **Accessi non allineati:** ARMv7 va in fault su LDRD/VFP non allineati, arm64 no (quindi MatzeLoCal non li ha trovati) | Audit dei lettori di formati packed (`.dat`, `.ltb`, `.dtx`) e dei cast `char*`→struct; test su hardware dalla F2 |
 | R4 | **Memoria:** il budget utente con ATTRIBUTE2=12 è da misurare (512 MB è il totale della console, non quanto riceve l'app); texture e mesh vivono in RAM e CDRAM | Pool espliciti, DXT compresse, lettura di heap e pool in F2, misura per livello |
 | R5 | **ODR tra moduli** linkati nello stesso eboot | Link parziale + localizzazione dei simboli; verifica con `nm` |
-| R6 | **Ordine di iterazione di `hash_map`:** STLport contro libstdc++ | Elencare il codice che itera e dipende dall'ordine (ButeMgr); se serve, portare l'hashtable di STLport 4.0 |
+| R6 | **Ordine di iterazione di `hash_map`:** STLport contro libstdc++. E `std::hash<const char*>`: stringa in STLport, puntatore in C++11 | Elencare il codice che itera e dipende dall'ordine (ButeMgr); se serve, portare l'hashtable di STLport 4.0. Ogni `std::hash` esplicito va su `__gnu_cxx::hash` (fatto in `butemgr.h`, l'unico) |
 | R7 | **Virgola mobile:** x87 a 80 bit contro VFP a 32/64 bit | Niente fast-math; per i casi di divergenza (NaN) seguire la lista di MatzeLoCal (`af0d11f`) e verificarli qui |
 | R8 | **Termini d'uso:** codice Monolith, nessuna licenza dichiarata per il motore (`src/LICENSE_NOTES.md`) | Repository privato, nessun binario distribuito finché i termini non sono chiari |
 | R9 | **Scatti** dalla compilazione degli shader ffp di vitaGL | Shader GXM precompilati per le combinazioni di stati di `render_a` |
+| R10 | **Enum di 4 byte contro le librerie VitaSDK**, compilate con enum piccoli | Il port usa `-fno-short-enums` ovunque. Al confine con l'SDK si passano interi, mai struct con campi enum dell'SDK; il linker avverte delle dimensioni diverse (`--no-enum-size-warning` solo dopo averle controllate) |
+| R11 | **I rami `__LINUX` sono del server dedicato Linux**, non di un client: alcuni tolgono suono o rendering, altri sono stub | Ogni sito `__LINUX` è classificato (note F1). Mai fidarsi di uno stub Linux: si confronta con il ramo Windows |
 
 ## Note di avanzamento
 
@@ -164,3 +199,61 @@ docs/           questo piano, census.md
   `winreg.h` (220), `afxwin.h` (104, lo `stdafx.h` del gioco). Sono il
   lavoro della F1.
 - Probe: aggiunti i clock fissi. Il test su hardware va ancora fatto.
+
+### F1, 2026-12-20 (prima parte)
+
+- Census: da 73 a 800/1027 (portabili da 71 a 788/915). Restano: `render_a`
+  (piattaforma, F3), suono e musica (`dsound.h`, `dmusici.h`: F4), rete
+  (`sys/linux/socket.h`), il pad della build modern (`clientpad.h`), il
+  parser delle animazioni (`AnimationLex.o`/`AnimationParse.o`: generati
+  da flex/bison nel build Windows) e una coda di correzioni puntuali, quasi
+  tutte in un solo file ciascuna: scope del `for` di VC6, temporanei passati
+  per riferimento non const, `wsprintf`, `_CRT_REPORT_HOOK`,
+  `std::mem_fun1`, macro `ADD_*PROP_FLAG` chiamate con 4 argomenti, `?:` tra
+  `LTObjRef` e `HOBJECT`. Ogni file mostra solo il primo errore, quindi la
+  coda è più lunga del conteggio. `tools/census.py --show FILE` compila un
+  file con i warning attivi.
+- Correzioni di questo giro, oltre alle scoperte sotto: `ltproperty.h`
+  (`static const` senza tipo), `ObjArray` e `BankedList` (lookup nei template
+  a due fasi), 53 enum dichiarati in anticipo (`: int` su dichiarazione e
+  definizione) e `kSense_All` (-1 come in VC6), `ToString<>` senza
+  `template<>`, `ILTClient::ClearScreen`/`End3D` (argomenti di default su
+  puntatori a funzione, ora un wrapper grande quanto un puntatore),
+  `IClientWeaponBase` (distruttore puro con corpo nella classe), la guardia
+  sbagliata di `RelationChangeObserver.h` (la salvava solo `#pragma once`),
+  un `typedef` doppio in `iserverdir.h`, temporanei in `packet.h` e
+  `CheatMgr.h`, due template mai usati in `geomroutines.h` che nominano un
+  `CNode` inesistente.
+- **Scoperte di fedeltà:**
+  - Il build Windows sceglie `CNULLError` per `CRITICAL_ERROR`, perché
+    testa `__WIN32`, che non è mai definito. La Vita fa lo stesso
+    (`stdlterror.cpp`).
+  - Gli stub `!_WIN32` di `rezmgr.cpp` (server Linux) erano rotti:
+    `_splitpath` con un assert, `_findfirst` che non trovava nulla,
+    `_S_IFDIR` 0, cioè ogni percorso preso per una cartella. Sulla Vita sono
+    sostituiti dalle funzioni vere (dichiarate in `vita/compat`, da
+    implementare nel layer).
+  - Il ramo `__LINUX` di `LTVSNPrintF` usava `vsprintf` senza limite. Sulla
+    Vita usa `vsnprintf`, come `_vsnprintf` su Windows.
+  - `ToString<LTBOOL>` e `ToString<uint32>` sono la stessa specializzazione
+    (`LTBOOL` è `unsigned int`). VC6 le accettava entrambe; si tiene quella di
+    `uint32`. Serve solo alle tracce di debug dell'IA.
+- **Siti `__LINUX` che tolgono parti di client**, da mettere in blocchi
+  `NOLF2SRC_VITA` quando quei file entrano nel build: `clientmgr.h` (niente
+  `soundmgr.h`), `de_mainworld.cpp` e `impl_common.cpp` (niente
+  `renderstruct.h`), `d3d_model_load.cpp` (niente `render.h`), `wave.h`
+  (niente `ltdirectsound.h`). Gli altri siti sono solo "non Windows"
+  (tipi, `OutputDebugString`, `int3`).
+- **Dichiarato ma non ancora implementato** (serve al link, F2): le funzioni
+  Win32 di `vita/compat/windows.h` (tempo, `Sleep`, sezioni critiche,
+  `Get/WritePrivateProfileString` per `launcher.ini`,
+  `GetModuleFileName`), il registro di `winreg.h` (che risponde sempre
+  "chiave assente"), `_splitpath`/`_makepath`, `_findfirst`/`_findnext`/
+  `_findclose`, e i `.cpp` del layer per gli header di
+  `vita/platform/sys/linux` (dsys, thread, contatori, timer, file, input,
+  console).
+- `-fpermissive` resta attivo. In C++11 GCC 15 trasforma comunque in errore
+  ("instantiating erroneous template") i template che `-fpermissive`
+  lasciava passare, quindi quei casi emergono dal census e si correggono uno
+  per uno (`ObjArray`, `BankedList`).
+

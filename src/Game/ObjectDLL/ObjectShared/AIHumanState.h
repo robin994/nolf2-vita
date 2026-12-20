@@ -27,9 +27,24 @@ class AINodeTail;
 class AINodePatrol;
 class AINodeAssassinate;
 class CAIHumanStrategyToggleLights;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAISoundType : int;
+#else
 enum  EnumAISoundType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStimulusID : int;
+#else
 enum  EnumAIStimulusID;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumTrackedNodeGroup : int;
+#else
 enum  EnumTrackedNodeGroup;
+#endif
 
 class CAIHumanState : public CAIState
 {

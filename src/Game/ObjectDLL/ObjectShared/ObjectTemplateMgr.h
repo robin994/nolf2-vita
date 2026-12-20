@@ -35,7 +35,12 @@ protected:
 	{
 		size_t operator()(const std::string &sName) const { 
 			uint32 nHash = 0;
+#ifdef NOLF2SRC_VITA
+			// Vita: a std::string iterator is no pointer in libstdc++ (it was in VC6's STL); c_str() gives the same characters, NUL-terminated
+			const char *pName = sName.c_str();
+#else
 			const char *pName = sName.begin();
+#endif
 			for (; *pName; ++pName)
 				nHash = 13 * nHash + (toupper(*pName) - '@');
 			return nHash;

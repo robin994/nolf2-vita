@@ -16,10 +16,12 @@ binario viene distribuito finché i termini non sono chiari.
 | Percorso | Contenuto |
 |---|---|
 | `src/` | sorgente nolf2src importato; le modifiche del port stanno in blocchi `#ifdef NOLF2SRC_VITA` |
-| `vita/` | build CMake per arm-vita-eabi, header di compatibilità MSVC/Win32 (`vita/compat`) |
+| `vita/` | build CMake per arm-vita-eabi, flag condivisi (`vita/flags.txt`), header di compatibilità MSVC/Win32 (`vita/compat`), layer di piattaforma (`vita/platform`) |
 | `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
 | `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
 | `tools/fix_token_paste.py` | correzione meccanica applicata all'import |
+| `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` |
+| `tools/check_vita_blocks.py` | verifica che ogni modifica a `src/` sia in un blocco `NOLF2SRC_VITA` (da lanciare prima di ogni commit) |
 | `tools/probe/` | diagnostico vitaGL / core / tempi di frame (NOLF20001) |
 
 ## Build
@@ -40,7 +42,7 @@ Per ora produce le librerie base del motore (fase F0). Per misurare lo stato
 della compilazione di tutto il resto:
 
 ```sh
-python3 -I tools/census.py
+python3 -I tools/census.py            # --log FILE: primo errore di ogni file, con la catena di include
 ```
 
 Per aggiornare il codice upstream (su un albero pulito, poi riapplicare le

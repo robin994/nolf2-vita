@@ -15,8 +15,18 @@
 #include "AIGoalAbstractSearch.h"
 #include "AnimationMgr.h"
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum DamageType : int;
+#else
 enum DamageType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIStimulusID : int;
+#else
 enum EnumAIStimulusID;
+#endif
 
 class CAIGoalSpecialDamage : public CAIGoalAbstractSearch
 {

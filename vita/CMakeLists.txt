@@ -2,34 +2,31 @@
 # (the same files the Windows build compiles), minus the Windows-only ones.
 
 # ---------------------------------------------------------------------------
-# Flags shared by every translation unit of the game and engine.
-#
-#  * __LINUX / _LINUX: the tree's own "not Windows" switch (Monolith's Linux
-#    dedicated-server paths). NOLF2SRC_VITA marks this port's changes.
-#  * NOLF2SRC_MODERN: the modern variant's gameplay fixes and features
-#    (decision recorded in docs/PORT_PLAN.md).
-#  * _FINAL: the retail code path (asserts and debug-only code compiled out).
-#  * -fsigned-char: x86 char is signed and the code relies on it (int8 is
-#    `char`). The VitaSDK default happens to be signed too; say it anyway.
-#  * -fno-strict-aliasing: 2002 code type-puns freely.
-#  * No -ffast-math: same results as x87/SSE as far as IEEE single allows.
+# Flags shared by every translation unit of the game and engine: read from
+# vita/flags.txt, which tools/census.py reads too (the reasons are there).
 # ---------------------------------------------------------------------------
 add_library(nolf2_flags INTERFACE)
-target_compile_definitions(nolf2_flags INTERFACE
-  __LINUX _LINUX NOLF2SRC_VITA NOLF2SRC_MODERN _FINAL NDEBUG)
-target_compile_options(nolf2_flags INTERFACE
-  -O2 -g -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard
-  -fsigned-char -fno-strict-aliasing -fno-delete-null-pointer-checks
-  -fms-extensions -fpermissive
-  -Wno-write-strings -Wno-narrowing -Wno-multichar -Wno-unknown-pragmas -Wno-deprecated -Wno-deprecated-declarations
-  "SHELL:-include ${NOLF2_VITA}/compat/vita_compat.h"
-  $<$<COMPILE_LANGUAGE:CXX>:-std=gnu++98 -Wno-register>
-  $<$<COMPILE_LANGUAGE:C>:-Wno-old-style-definition>)
-target_include_directories(nolf2_flags INTERFACE
-  ${NOLF2_VITA}/compat
-  ${NOLF2_SRC}/Engine/sdk/inc
-  ${NOLF2_SRC}/libs/stdlith
-  ${NOLF2_SRC}/libs/lith)
+file(STRINGS ${NOLF2_VITA}/flags.txt NOLF2_FLAG_LINES REGEX "^[a-z]+ ")
+foreach(line IN LISTS NOLF2_FLAG_LINES)
+  string(REGEX MATCH "^([a-z]+) +(.+)$" _ "${line}")
+  set(kind ${CMAKE_MATCH_1})
+  set(value ${CMAKE_MATCH_2})
+  if(kind STREQUAL "define")
+    target_compile_definitions(nolf2_flags INTERFACE ${value})
+  elseif(kind STREQUAL "option" OR kind STREQUAL "build")
+    target_compile_options(nolf2_flags INTERFACE ${value})
+  elseif(kind STREQUAL "cxx")
+    target_compile_options(nolf2_flags INTERFACE $<$<COMPILE_LANGUAGE:CXX>:${value}>)
+  elseif(kind STREQUAL "c")
+    target_compile_options(nolf2_flags INTERFACE $<$<COMPILE_LANGUAGE:C>:${value}>)
+  elseif(kind STREQUAL "include")
+    target_include_directories(nolf2_flags INTERFACE ${CMAKE_SOURCE_DIR}/${value})
+  elseif(kind STREQUAL "force")
+    target_compile_options(nolf2_flags INTERFACE "SHELL:-include ${CMAKE_SOURCE_DIR}/${value}")
+  else()
+    message(FATAL_ERROR "vita/flags.txt: unknown kind '${kind}'")
+  endif()
+endforeach()
 
 function(nolf2_library name dir)
   cmake_parse_arguments(A "" "" "SOURCES;INCLUDES;DEFINES" ${ARGN})

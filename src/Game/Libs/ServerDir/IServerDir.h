@@ -214,7 +214,12 @@ public:
 	virtual bool IsRequestPending(ERequest ePendingRequest) const = 0;
 
 	// A list of servers
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 took the same typedef twice in one class (line 164 has it); C++ refuses the second
+	// (declared above)
+#else
 	typedef std::vector<std::string> TPeerList;
+#endif
 	// Returns the most recently successful request
 	virtual ERequest GetLastSuccessfulRequest() const = 0;
 	// Returns the most recently failed request

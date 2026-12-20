@@ -44,6 +44,31 @@
  * guarded by NOLF2SRC_VITA in the port. */
 #define _MAX_PATH  260
 #define MAX_PATH   260
+/* The rest of MSVC's path-part sizes (stdlib.h), for _splitpath. */
+#define _MAX_DRIVE 3
+#define _MAX_DIR   256
+#define _MAX_FNAME 256
+#define _MAX_EXT   256
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* MSVC's _splitpath and _makepath, with its rules (drive "X:", "\\" or "/"
+ * separators, the extension from the last dot of the last part). Implemented
+ * in vita/platform/crt/msvcrt.c. */
+void _splitpath(const char *path, char *drive, char *dir, char *fname, char *ext);
+void _makepath(char *path, const char *drive, const char *dir, const char *fname, const char *ext);
+#ifdef __cplusplus
+}
+#endif
+
+/* MSVC's names for the stat() mode bits. */
+#include <sys/stat.h>
+#define _S_IFMT   S_IFMT
+#define _S_IFDIR  S_IFDIR
+#define _S_IFREG  S_IFREG
+#define _S_IREAD  S_IRUSR
+#define _S_IWRITE S_IWUSR
 
 /* MSVC keywords and types. */
 #define __int64     long long

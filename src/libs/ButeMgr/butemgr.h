@@ -277,7 +277,12 @@ private:
 
 	// Used to define dictionary of strings.
 	// This must be case sensitive!
+#ifdef NOLF2SRC_VITA
+	// Vita: STLport's std::hash<const char*> hashed the string; C++11's hashes the pointer. __gnu_cxx::hash<const char*> is the SGI string hash STLport had (5*h + c)
+	typedef std::hash_set< CString, __gnu_cxx::hash< char const* >, equal_str > StringHolder;
+#else
 	typedef std::hash_set< CString, std::hash< char const* >, equal_str > StringHolder;
+#endif
 
 	// Used to define map of strings to CSymTabItems.
 	typedef std::hash_map< char const*, CSymTabItem*, hash_str_nocase, equal_str_nocase > TableOfItems;

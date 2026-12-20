@@ -1,0 +1,64 @@
+# Compiler flags for every translation unit of the engine and the game.
+# One source for two readers: vita/CMakeLists.txt (the build) and
+# tools/census.py (the compile census), so they never measure different code.
+#
+#   define X     -DX
+#   option F     compiler option, C and C++
+#   cxx F        C++ only
+#   c F          C only
+#   build F      the real build only (not the -fsyntax-only census)
+#   include P    -I P, relative to the repository root
+#   force P      -include P, relative to the repository root
+#
+#  * __LINUX / _LINUX: the tree's own "not Windows" switch (Monolith's Linux
+#    dedicated-server paths). The engine includes sys/linux/*.h under it:
+#    vita/platform/sys/linux holds those headers, written for the Vita.
+#    NOLF2SRC_VITA marks this port's changes in src/.
+#  * NOLF2SRC_MODERN: the modern variant's gameplay fixes and features
+#    (decision recorded in docs/PORT_PLAN.md).
+#  * _FINAL: the retail code path (asserts and debug-only code compiled out).
+#  * -fsigned-char: x86 char is signed and the code relies on it (int8 is
+#    `char`). The VitaSDK default happens to be signed too; say it anyway.
+#  * -fno-short-enums: arm-vita-eabi defaults to short enums
+#    (__ARM_SIZEOF_MINIMAL_ENUM 1: an enum with small values is one byte).
+#    MSVC's enums are always 4 bytes, and the game's structs (save games,
+#    messages, data read from files) are laid out with that. Every
+#    translation unit of the port must use 4-byte enums.
+#  * -fno-strict-aliasing: 2002 code type-puns freely.
+#  * No -ffast-math: same results as x87/SSE as far as IEEE single allows.
+
+define __LINUX
+define _LINUX
+define NOLF2SRC_VITA
+define NOLF2SRC_MODERN
+define _FINAL
+define NDEBUG
+
+build -O2
+build -g
+option -mcpu=cortex-a9
+option -mfpu=neon
+option -mfloat-abi=hard
+option -fsigned-char
+option -fno-short-enums
+option -fno-strict-aliasing
+option -fno-delete-null-pointer-checks
+option -fms-extensions
+option -fpermissive
+option -Wno-write-strings
+option -Wno-narrowing
+option -Wno-multichar
+option -Wno-unknown-pragmas
+option -Wno-deprecated
+option -Wno-deprecated-declarations
+cxx -std=gnu++11
+cxx -Wno-register
+c -Wno-old-style-definition
+
+force vita/compat/vita_compat.h
+include vita/compat
+include vita/platform
+include vita/platform/d3d8
+include src/Engine/sdk/inc
+include src/libs/stdlith
+include src/libs/lith

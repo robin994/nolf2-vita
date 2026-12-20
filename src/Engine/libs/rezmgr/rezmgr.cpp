@@ -23,7 +23,13 @@
 #define TRACE dprintf
 #endif
 
-#ifndef _WIN32
+#if defined(NOLF2SRC_VITA)
+// Vita: the real _splitpath, _findfirst and _S_IFDIR (vita/compat: io.h and
+// vita_compat.h; implemented in vita/platform), not the Linux server's stubs
+// below: those asserted, found nothing, and took every path for a directory
+// (_S_IFDIR 0).
+#include <io.h>
+#elif !defined(_WIN32)
 const unsigned int _MAX_DRIVE = 3;
 const unsigned int _MAX_DIR = 256;
 const unsigned int _MAX_FNAME = 256;

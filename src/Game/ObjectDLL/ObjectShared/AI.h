@@ -28,9 +28,24 @@ class CAttachmentsPlugin;
 
 struct CHARCREATESTRUCT;
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAIStateType : int;
+#else
 enum  EnumAIStateType;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumTrackedNodeGroup : int;
+#else
 enum  EnumTrackedNodeGroup;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAnimProp : int;
+#else
 enum  EnumAnimProp;
+#endif
 
 struct DroppedWeapon
 {
@@ -55,7 +70,12 @@ enum EnumAIAwareness
 	kAware_Alert,		// AIVolume SenseMasks disabled, wide FOV, searches. 
 };
 
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum EnumAIWeaponType : int
+#else
 enum EnumAIWeaponType
+#endif
 {
 	kAIWeap_Invalid = 0,
 	kAIWeap_Ranged,

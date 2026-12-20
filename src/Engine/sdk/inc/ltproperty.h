@@ -409,7 +409,12 @@ public:
 		//make sure we have room
 		if(GetNumProps() >= GetMaxProps())
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: VC6 took the implicit int; GCC does not.
+			static const int knExtraReserveBuffer = 3;
+#else
 			static const knExtraReserveBuffer = 3;
+#endif
 
 			if(!ReserveProps(GetNumProps() + 1 + knExtraReserveBuffer, true))
 				return false;

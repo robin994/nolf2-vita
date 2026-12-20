@@ -17,7 +17,12 @@
 #include "RelationChangeObserver.h"
 
 // Forward declarations.
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 forward-declared enums without a type (they are int); C++11 needs the underlying type, the same on the declaration and the definition
+enum  EnumAISenseType : int;
+#else
 enum  EnumAISenseType;
+#endif
 
 
 // For constructor.  warning C4355: 'this' : used in base member initializer list
