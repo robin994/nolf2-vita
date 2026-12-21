@@ -11,6 +11,7 @@
 
 #include "d3d8_backend.h"
 
+#include <psp2/kernel/processmgr.h>
 #include <algorithm>
 #include <map>
 #include <stdio.h>
@@ -28,8 +29,13 @@ namespace
 	const UINT k_nReport = 120;
 	Counts g_Sum;
 	UINT g_nFrame, g_nMaxDraws, g_nFrameDraws;
-	std::map<std::string, UINT> g_Shaders, g_Pipelines;
-	std::string g_sLast;
+	// By the checksum of the state; the text is made only when one is new,
+	// so counting costs little beside the renderer's own time
+	struct Seen { std::string sKey; UINT nDraws; };
+	typedef std::map<DWORD, Seen> SeenMap;
+	SeenMap g_Shaders, g_Pipelines;
+	DWORD g_nLastShader, g_nLastPipeline;
+	uint64_t g_nTicks;	// inside nolf2_r_draw, microseconds
 	FILE* g_pLog;
 
 	void Add(std::string& s, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
@@ -128,11 +134,80 @@ namespace
 		return k;
 	}
 
-	void ListByCount(const char* pName, const std::map<std::string, UINT>& Map)
+	inline void Mix(DWORD& h, DWORD n) { h = (h ^ n) * 16777619u; h ^= h >> 15; }
+
+	// The checksums of what ShaderKey and PipelineKey write
+	DWORD ShaderHash(const IDirect3DDevice8* p)
+	{
+		const Nolf2D3DState& s = p->m_State;
+		const DWORD* rs = s.aRS;
+		DWORD h = 2166136261u;
+		Mix(h, s.nVertexShader);
+		Mix(h, s.nPixelShader);
+		if ((s.nVertexShader & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW)
+		{
+			if (rs[D3DRS_LIGHTING])
+			{
+				DWORD n = 1;
+				for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+					if (p->m_aLightOn[i])
+						n += 1u << (8 * (p->m_aLights[i].Type & 3));
+				Mix(h, n);
+				Mix(h, rs[D3DRS_DIFFUSEMATERIALSOURCE] | rs[D3DRS_AMBIENTMATERIALSOURCE] << 2 | rs[D3DRS_SPECULARMATERIALSOURCE] << 4
+					| rs[D3DRS_EMISSIVEMATERIALSOURCE] << 6 | (rs[D3DRS_COLORVERTEX] != 0) << 8 | (rs[D3DRS_NORMALIZENORMALS] != 0) << 9);
+			}
+			Mix(h, rs[D3DRS_VERTEXBLEND] ? rs[D3DRS_VERTEXBLEND] | (rs[D3DRS_INDEXEDVERTEXBLENDENABLE] != 0) << 9 : 0);
+		}
+		Mix(h, (rs[D3DRS_SPECULARENABLE] != 0) | (rs[D3DRS_ALPHATESTENABLE] ? rs[D3DRS_ALPHAFUNC] << 1 : 0)
+			| (rs[D3DRS_FOGENABLE] ? 0x100 | rs[D3DRS_FOGTABLEMODE] << 9 | rs[D3DRS_FOGVERTEXMODE] << 12 | (rs[D3DRS_RANGEFOGENABLE] != 0) << 15 : 0));
+		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+		{
+			const DWORD* t = s.aTSS[i];
+			if (!s.nPixelShader && t[D3DTSS_COLOROP] == D3DTOP_DISABLE)
+				break;
+			IDirect3DBaseTexture8* pTex = s.aTextures[i];
+			if (s.nPixelShader && !pTex)
+				continue;
+			DWORD nTex = 0;
+			if (pTex)
+			{
+				nTex = pTex->m_Type;
+				if (nTex == D3DRTYPE_TEXTURE)
+				{
+					D3DFORMAT f = ((IDirect3DTexture8*)pTex)->m_aLevels[0]->m_Desc.Format;
+					if (f == D3DFMT_V8U8 || f == D3DFMT_X8L8V8U8)
+						nTex = 1;
+				}
+			}
+			Mix(h, i | nTex << 4 | t[D3DTSS_TEXCOORDINDEX] << 8);
+			Mix(h, t[D3DTSS_TEXTURETRANSFORMFLAGS]);
+			if (!s.nPixelShader)
+			{
+				Mix(h, t[D3DTSS_COLOROP] | t[D3DTSS_COLORARG1] << 8 | t[D3DTSS_COLORARG2] << 16);
+				Mix(h, t[D3DTSS_ALPHAOP] | t[D3DTSS_ALPHAARG1] << 8 | t[D3DTSS_ALPHAARG2] << 16 | t[D3DTSS_RESULTARG] << 24);
+				if (UsesArg0(t[D3DTSS_COLOROP]))
+					Mix(h, t[D3DTSS_COLORARG0]);
+			}
+		}
+		return h;
+	}
+
+	DWORD PipelineHash(const IDirect3DDevice8* p)
+	{
+		const DWORD* rs = p->m_State.aRS;
+		DWORD h = 2166136261u;
+		Mix(h, rs[D3DRS_ALPHABLENDENABLE] ? rs[D3DRS_SRCBLEND] | rs[D3DRS_DESTBLEND] << 8 | rs[D3DRS_BLENDOP] << 16 : 0);
+		Mix(h, rs[D3DRS_ZENABLE] ? rs[D3DRS_ZFUNC] | (rs[D3DRS_ZWRITEENABLE] != 0) << 8 | rs[D3DRS_ZBIAS] << 16 : 0);
+		Mix(h, rs[D3DRS_STENCILENABLE] ? rs[D3DRS_STENCILFUNC] | rs[D3DRS_STENCILPASS] << 8 : 0);
+		Mix(h, rs[D3DRS_CULLMODE] | rs[D3DRS_COLORWRITEENABLE] << 8 | rs[D3DRS_FILLMODE] << 16);
+		return h;
+	}
+
+	void ListByCount(const char* pName, const SeenMap& Map)
 	{
 		std::vector<std::pair<UINT, std::string> > a;
-		for (std::map<std::string, UINT>::const_iterator it = Map.begin(); it != Map.end(); ++it)
-			a.push_back(std::make_pair(it->second, it->first));
+		for (SeenMap::const_iterator it = Map.begin(); it != Map.end(); ++it)
+			a.push_back(std::make_pair(it->second.nDraws, it->second.sKey));
 		std::sort(a.rbegin(), a.rend());
 		fprintf(g_pLog, "== %s: %u\n", pName, (unsigned)a.size());
 		for (size_t i = 0; i < a.size(); ++i)
@@ -152,6 +227,7 @@ void nolf2_r_term() {}
 
 void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 {
+	const uint64_t nStart = sceKernelGetProcessTimeWide();
 	++g_Sum.nDraws;
 	++g_nFrameDraws;
 	g_Sum.nPrims += d.nPrims;
@@ -161,22 +237,22 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 		++g_Sum.nUP;
 		g_Sum.nUPBytes += d.nVerts * d.nStride + (d.pIndices ? nolf2_prim_verts(d.Type, d.nPrims) * 2 : 0);
 	}
-	std::string k = ShaderKey(pDevice);
-	std::string f = PipelineKey(pDevice);
-	UINT& n = g_Shaders[k];
-	if (!n++)
+	const DWORD nShader = ShaderHash(pDevice), nPipeline = PipelineHash(pDevice);
+	Seen &Sh = g_Shaders[nShader], &Pi = g_Pipelines[nPipeline];
+	if (!Pi.nDraws++)
+		Pi.sKey = PipelineKey(pDevice);
+	if (!Sh.nDraws++)
 	{
-		fprintf(g_pLog, "%u new shader %u: %s | %s\n", g_nFrame, (unsigned)g_Shaders.size(), k.c_str(), f.c_str());
-		fflush(g_pLog);
+		Sh.sKey = ShaderKey(pDevice);
+		fprintf(g_pLog, "%u new shader %u: %s | %s\n", g_nFrame, (unsigned)g_Shaders.size(), Sh.sKey.c_str(), Pi.sKey.c_str());
 	}
-	++g_Pipelines[f];
-	k += '|';
-	k += f;
-	if (k != g_sLast)
+	if (nShader != g_nLastShader || nPipeline != g_nLastPipeline)
 	{
 		++g_Sum.nBatches;
-		g_sLast.swap(k);
+		g_nLastShader = nShader;
+		g_nLastPipeline = nPipeline;
 	}
+	g_nTicks += sceKernelGetProcessTimeWide() - nStart;
 }
 
 void nolf2_r_clear(IDirect3DDevice8*, DWORD, const D3DRECT*, DWORD, D3DCOLOR, float, DWORD) { ++g_Sum.nClears; }
@@ -192,13 +268,14 @@ void nolf2_r_present(IDirect3DDevice8*)
 	const float f = 1.0f / k_nReport;
 	const Nolf2D3DMem& m = g_Nolf2D3DMem;
 	fprintf(g_pLog, "%u per frame: draws %.0f (max %u, up %.0f, state changes %.0f) prims %.0f verts %.0f"
-		" KB: up %.1f vb %.1f ib %.1f tex %.1f targets %.1f clears %.1f | memory KB: %u textures %u, surfaces %u, vb %u, ib %u\n",
+		" counting %.2f ms KB: up %.1f vb %.1f ib %.1f tex %.1f targets %.1f clears %.1f | memory KB: %u textures %u, surfaces %u, vb %u, ib %u\n",
 		g_nFrame, g_Sum.nDraws * f, g_nMaxDraws, g_Sum.nUP * f, g_Sum.nBatches * f, g_Sum.nPrims * f, g_Sum.nVerts * f,
-		g_Sum.nUPBytes * f / 1024, g_Sum.nVBBytes * f / 1024, g_Sum.nIBBytes * f / 1024, g_Sum.nTexBytes * f / 1024,
+		g_nTicks * f / 1000, g_Sum.nUPBytes * f / 1024, g_Sum.nVBBytes * f / 1024, g_Sum.nIBBytes * f / 1024, g_Sum.nTexBytes * f / 1024,
 		g_Sum.nTargets * f, g_Sum.nClears * f,
 		m.nTextures, m.nTexBytes >> 10, m.nSurfBytes >> 10, m.nVBBytes >> 10, m.nIBBytes >> 10);
 	memset(&g_Sum, 0, sizeof(g_Sum));
 	g_nMaxDraws = 0;
+	g_nTicks = 0;
 	if (g_nFrame % (k_nReport * 10) == 0)
 	{
 		ListByCount("shaders", g_Shaders);

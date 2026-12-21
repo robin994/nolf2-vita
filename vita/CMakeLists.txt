@@ -149,6 +149,10 @@ set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count)
 nolf2_dsp_library(lt_render_a RenderA)
 target_sources(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp)
 target_include_directories(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src)
+# The renderer's own uint32 pair, apart from the engine's int32 ones of the
+# same name (engine_vars.cpp): MSVC's decorated names tell them apart
+target_compile_definitions(lt_render_a PRIVATE
+  g_ScreenWidth=g_RenderScreenWidth g_ScreenHeight=g_RenderScreenHeight)
 add_library(nolf2_d3d8 STATIC
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_device.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_surface.cpp
@@ -301,7 +305,7 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
 
 # ---------------------------------------------------------------------------

@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <malloc.h>
+#include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
 #include <psp2/power.h>
 
@@ -184,11 +185,19 @@ namespace
 // Diagnostics, off unless the data folder has a watchdog.txt holding a number
 // of seconds: after that time the eboot stops itself with a data abort, and
 // the core dump (ux0:data/*.psp2dmp) has every thread's registers and stack.
-// It answers "where is it stuck?" for a hang, which leaves no dump.
+// It answers "where is it stuck?" for a hang, which leaves no dump. With
+// "exit" after the number it ends the process instead, for measurements.
+static bool g_bWatchdogExit;
+
 static int WatchdogThread(SceSize, void* pArg)
 {
 	int nSeconds = *(int*)pArg;
 	sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
+	if (g_bWatchdogExit)
+	{
+		nolf2_log("watchdog: %d s, end of the measurement", nSeconds);
+		sceKernelExitProcess(0);
+	}
 	nolf2_log("watchdog: %d s, stopping with a core dump", nSeconds);
 	*(volatile int*)0 = 0;
 	return 0;
@@ -202,6 +211,8 @@ static void StartWatchdog()
 	int nSeconds = 0;
 	if (fscanf(f, "%d", &nSeconds) != 1 || nSeconds < 1 || nSeconds > 3600)
 		nSeconds = 0;
+	char szMode[8] = "";
+	g_bWatchdogExit = fscanf(f, "%7s", szMode) == 1 && !strcmp(szMode, "exit");
 	fclose(f);
 	if (!nSeconds)
 		return;

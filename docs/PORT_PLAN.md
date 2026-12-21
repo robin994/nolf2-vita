@@ -174,7 +174,7 @@ docs/           questo piano, census.md
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
 | F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **quasi fatta:** `c01s01`, `c02s01`, `c07s01` e `c12s01` girano su hardware con renderer nullo; a giocatore fermo la simulazione sta in 1,8–6,5 ms medi per frame, sotto la soglia di 8–10 ms. Da misurare: combattimento, suono, memoria |
-| F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
+| F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | in corso |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
 | F6 | QA | Partita completa, tutti i capitoli, confronto con la build modern su PC | da fare |
@@ -762,3 +762,40 @@ i primi 2 s dopo il caricamento. Lavoro per frame in ms:
 
 **Prossimo passo:** scegliere il renderer della F3; in parallelo, i picchi
 del server.
+
+### F3, 2026-12-22 (prima parte: il renderer originale sulla Vita, senza GPU)
+
+**Scelta.** `render_a`, il renderer Direct3D 8 del gioco, resta com'è. Sotto
+c'è un `IDirect3DDevice8` ridotto scritto per il port (interfacce in
+`vita/platform/d3d8`, codice in `vita/platform/render/d3d8`): tiene tutto lo
+stato, con i default di D3D8, e le risorse in memoria; ogni draw va a un
+backend (`d3d8_backend.h`). Niente `glTexEnv`: il backend vitaGL genererà
+gli shader dallo stato.
+
+`-DNOLF2_RENDERER=null` (default) è il renderer nullo della F2; `count` è il
+renderer originale con un backend che conta i draw e non disegna: scrive
+`d3d8.log`. Un metodo non implementato lo dice nel log e fallisce.
+
+**Misure con `count`**, giocatore fermo, 444 MHz, lavoro per frame in ms:
+
+| Livello | frame | media | p50 | p95 | p99 | max | oltre 16,7 ms | draw |
+|---|---|---|---|---|---|---|---|---|
+| `c01s01` | 348 | 9,4 | 9,6 | 10,6 | 23,5 | 35,1 | 7 | 360–420 |
+| `c12s01` | 187 | 11,9 | 9,6 | 22,0 | 36,8 | 41,4 | 19 | 250 |
+
+- Il codice di `render_a` costa circa 2,5 ms (`c12s01`) e 4 ms (`c01s01`)
+  di CPU, di cui 0,5–1,2 del contatore. Il costo di vitaGL e della GPU si
+  aggiunge e **non è ancora misurato**.
+- 46–59 shader distinti per livello (dipende da quanto dura la prova), fino
+  a 3 stadi di texture; nessun pixel shader visto finora.
+- Picco di 649 draw a inizio livello (749 in una prova più lunga).
+  Texture 16–18 MB, vertici 4–5 MB.
+- La prima versione del contatore componeva stringhe a ogni draw e portava
+  la media a 21 ms: quei numeri non valgono.
+- Da capire: `Error loading texture 72x96x2446` in `c12s01`.
+
+`vita_deploy.py run --watchdog N --clean` chiude il gioco dopo N secondi
+senza core dump.
+
+**Prossimo passo:** il backend vitaGL, nell'ordine Clear/Present, font e
+menu, texture, mondo, modelli.

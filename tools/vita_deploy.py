@@ -20,6 +20,7 @@ waits (--wait seconds at most) for a core dump that was not there before or
 for WinMain's end; then it saves log.txt and the new dump in build/vita/.
 --watchdog N makes the eboot stop itself with a core dump after N seconds
 (vita_main.cpp), to see where a hang is; without it the watchdog is off.
+With --clean it ends the game instead, for a measurement.
 --args adds to the game's command line (args.txt), such as
 "+runworld Worlds\\RetailSinglePlayer\\c01s01 +FrameTimeLog 50"; the engine's
 frametime.log is saved too.
@@ -209,20 +210,20 @@ def save_log(v):
     return data
 
 
-def run(v, watchdog, wait, extra):
+def run(v, watchdog, wait, extra, clean=False):
     print("kill:", v.command("kill " + TITLE_ID))
     time.sleep(2)
     install(v)
     names = v.names(DATA) or set()
     if watchdog:
-        v.ftp.storbinary("STOR " + DATA + "/watchdog.txt", io.BytesIO(b"%d\n" % watchdog))
+        v.ftp.storbinary("STOR " + DATA + "/watchdog.txt", io.BytesIO(b"%d%s\n" % (watchdog, b" exit" if clean else b"")))
     elif "watchdog.txt" in names:
         v.ftp.delete(DATA + "/watchdog.txt")
     if extra:
         v.ftp.storbinary("STOR " + DATA + "/args.txt", io.BytesIO(extra.encode("ascii") + b"\n"))
     elif "args.txt" in names:
         v.ftp.delete(DATA + "/args.txt")
-    for old in ("log.txt", "frametime.log"):
+    for old in ("log.txt", "frametime.log", "d3d8.log"):
         if old in names:
             v.ftp.delete(DATA + "/" + old)
     before = dumps(v)
@@ -233,7 +234,7 @@ def run(v, watchdog, wait, extra):
         time.sleep(3)
         log = save_log(v)
         new = dumps(v) - before
-        if new or b"main: exit()" in log or b"WinMain returned" in log:
+        if new or b"main: exit()" in log or b"WinMain returned" in log or b"end of the measurement" in log:
             break
     print("after %d s: %s" % (time.monotonic() - start,
                                "core dump" if new else "no core dump"))
@@ -247,11 +248,13 @@ def run(v, watchdog, wait, extra):
         with open(out, "wb") as f:
             f.write(v.get("ux0:data/" + n))
         print("saved", out)
-    if "frametime.log" in (v.names(DATA) or set()):
-        out = os.path.join(ROOT, "build", "vita", "frametime.log")
-        with open(out, "wb") as f:
-            f.write(v.get(DATA + "/frametime.log"))
-        print("saved", out)
+    names = v.names(DATA) or set()
+    for name in ("frametime.log", "d3d8.log"):
+        if name in names:
+            out = os.path.join(ROOT, "build", "vita", name)
+            with open(out, "wb") as f:
+                f.write(v.get(DATA + "/" + name))
+            print("saved", out)
     sys.stdout.write(save_log(v).decode("utf-8", "replace"))
 
 
@@ -263,6 +266,7 @@ def main():
     ap.add_argument("gamedir", nargs="?", help="data: the PC game folder")
     ap.add_argument("--profile", help="data: the Default.prf to copy")
     ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
+    ap.add_argument("--clean", action="store_true", help="run: the watchdog ends the game, with no core dump")
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
     args = ap.parse_args()
@@ -275,7 +279,7 @@ def main():
         elif args.action == "install":
             install(v)
         elif args.action == "run":
-            run(v, args.watchdog, args.wait, args.args)
+            run(v, args.watchdog, args.wait, args.args, args.clean)
         elif args.action == "data":
             upload_data(v, args.gamedir, args.profile)
         elif args.action == "launch":
