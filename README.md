@@ -20,6 +20,8 @@ binario viene distribuito finché i termini non sono chiari.
 | `vita/platform/third_party/` | librerie di terzi incluse nel repository: stb_truetype 1.26 (dominio pubblico o MIT, licenza in fondo al file) |
 | `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
 | `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
+| `tools/link_module.py` | collega un modulo del gioco (CShell, Object, ClientFx) come oggetto a sé, con solo i suoi export globali, e rifiuta i nomi che prenderebbe dall'engine |
+| `tools/link_worklist.py` | prova il link dell'eboot e scrive `docs/link_worklist.md`, i simboli mancanti raggruppati per file Windows di origine |
 | `tools/gen_cmake.py` | scrive `vita/projects.cmake` (sorgenti, include, define dei `.dsp`, configurazione Final) con lo stesso parser del census |
 | `tools/fix_token_paste.py` | correzione meccanica applicata all'import |
 | `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` (`--first`, `--add`; rifiuta più di 300 righe senza `--big`) |

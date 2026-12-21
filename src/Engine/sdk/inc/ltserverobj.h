@@ -395,7 +395,41 @@ so you don't have to add each object to the list.
             }
     };
 
-#ifdef _WIN32
+#if defined(NOLF2SRC_VITA)
+// Vita: the engine looks ObjectDLLSetup up by its C name in the Object module (tools/link_module.py exports it), so it is extern "C" as on Windows
+    #define DEFINE_CLASSES() \
+        ClassDef **__g_cpp_classlist=0;\
+        __cpp_classlist_auto_free __free_the_g_cpp_classlist;\
+        BEGIN_EXTERNC() \
+            __declspec(dllexport) ClassDef** ObjectDLLSetup(int *nDefs, ILTServer *pServer, int *version); \
+        END_EXTERNC() \
+        __ClassDefiner *__g_ClassDefinerHead=0;\
+        ClassDef** ObjectDLLSetup(int *nDefs, ILTServer *pServer, int *version) \
+        {\
+            int nClasses;\
+            __ClassDefiner *pCurDefiner;\
+            *version = SERVEROBJ_VERSION;\
+            g_pLTServer = pServer;\
+            nClasses=0;\
+            pCurDefiner = __g_ClassDefinerHead;\
+            while (pCurDefiner)\
+            {\
+                pCurDefiner = pCurDefiner->m_pNext;\
+                ++nClasses;\
+            }\
+            __g_cpp_classlist = (ClassDef**)malloc(sizeof(ClassDef*) * nClasses);\
+            nClasses=0;\
+            pCurDefiner = __g_ClassDefinerHead;\
+            while (pCurDefiner)\
+            {\
+                __g_cpp_classlist[nClasses] = pCurDefiner->m_pClass;\
+                pCurDefiner = pCurDefiner->m_pNext;\
+                ++nClasses;\
+            }\
+            *nDefs = nClasses; \
+            return __g_cpp_classlist; \
+        }
+#elif defined(_WIN32)
     #define DEFINE_CLASSES() \
         ClassDef **__g_cpp_classlist=0;\
         __cpp_classlist_auto_free __free_the_g_cpp_classlist;\

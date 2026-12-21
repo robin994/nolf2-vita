@@ -142,3 +142,80 @@ nolf2_dsp_library(game_object_to2 ObjectTO2)
 nolf2_dsp_library(game_clientfx ClientFx)
 nolf2_dsp_library(game_ltguimgr LTGUIMgr)
 nolf2_dsp_library(lt_regmgr RegMgr)
+
+# ---------------------------------------------------------------------------
+# The game's DLLs as modules of the eboot (tools/link_module.py): each linked
+# on its own with its own copies of the libraries it links on Windows (the
+# Final configuration's .lib list), only its exported names kept global,
+# with the module's prefix.
+# ---------------------------------------------------------------------------
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+function(nolf2_module name)
+  cmake_parse_arguments(A "" "" "WHOLE;LIBS;EXPORTS;ALLOW" ${ARGN})
+  set(out ${CMAKE_CURRENT_BINARY_DIR}/module_${name}.o)
+  set(whole)
+  foreach(t IN LISTS A_WHOLE)
+    list(APPEND whole $<TARGET_FILE:${t}>)
+  endforeach()
+  set(libs)
+  foreach(t IN LISTS A_LIBS)
+    list(APPEND libs $<TARGET_FILE:${t}>)
+  endforeach()
+  set(engine)
+  foreach(t IN LISTS NOLF2_ENGINE_LIBS)
+    list(APPEND engine $<TARGET_FILE:${t}>)
+  endforeach()
+  add_custom_command(
+    OUTPUT ${out}
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/link_module.py
+      --name ${name} --out ${out}
+      --ld ${CMAKE_LINKER} --objcopy ${CMAKE_OBJCOPY} --nm ${CMAKE_NM}
+      --whole ${whole} --libs ${libs} --export ${A_EXPORTS}
+      --engine ${engine} --allow ${A_ALLOW}
+    DEPENDS ${A_WHOLE} ${A_LIBS} ${NOLF2_ENGINE_LIBS} ${CMAKE_SOURCE_DIR}/tools/link_module.py
+    COMMENT "Linking module ${name}" VERBATIM)
+  add_custom_target(module_${name} ALL DEPENDS ${out})
+  set(NOLF2_MODULE_${name} ${out} PARENT_SCOPE)
+endfunction()
+
+# Each module also links ltmem, a dependency of every project in TO2.dsw.
+set(NOLF2_MODULE_LIBS lt_butemgr lt_cryptmgr lt_stdlith lt_lith lt_mfcstub lt_mem)
+# What Lithtech.exe links: a module may not need a name these define.
+set(NOLF2_ENGINE_LIBS lt_engine lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib)
+
+# CShell.dll
+nolf2_module(cshell
+  WHOLE game_clientshell_to2
+  LIBS game_clientshellshared game_ltguimgr lt_regmgr ${NOLF2_MODULE_LIBS}
+  EXPORTS SetMasterDatabase)
+
+# Object.lto
+nolf2_module(object
+  WHOLE game_object_to2
+  LIBS game_objectshared lt_regmgr ${NOLF2_MODULE_LIBS}
+  EXPORTS SetMasterDatabase ObjectDLLSetup)
+
+# ClientFx.fxd
+nolf2_module(clientfx
+  WHOLE game_clientfx
+  LIBS game_ltguimgr ${NOLF2_MODULE_LIBS}
+  EXPORTS SetMasterDatabase fxGetNum fxGetRef fxDelete fxSetPlayer fxSetAppFocus
+          fxSetCreateFunction fxCreatePropList fxFreePropList)
+
+# ---------------------------------------------------------------------------
+# The eboot: the engine (all of Lithtech.exe's objects, as the exe links
+# them) with its libraries, the three modules, and the Vita platform layer.
+# It does not link yet (the platform layer is F2's work): not in the default
+# build; `ninja -C build/vita nolf2` lists what is still missing.
+# ---------------------------------------------------------------------------
+add_executable(nolf2 EXCLUDE_FROM_ALL
+  ${NOLF2_VITA}/platform/vita_main.cpp
+  ${NOLF2_MODULE_cshell} ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
+set_source_files_properties(${NOLF2_MODULE_cshell} ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx}
+  PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+add_dependencies(nolf2 module_cshell module_object module_clientfx)
+target_link_libraries(nolf2 PRIVATE nolf2_flags
+  -Wl,--whole-archive lt_engine -Wl,--no-whole-archive
+  lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
+  SceCtrl_stub stdc++ m)

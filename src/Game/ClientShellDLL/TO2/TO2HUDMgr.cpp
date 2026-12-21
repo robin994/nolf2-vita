@@ -23,7 +23,12 @@ CHUDCompass*		g_pCompass = LTNULL;
 CHUDObjectives*		g_pObjectives = LTNULL;
 CHUDRadio*			g_pRadio = LTNULL;
 
+#ifdef NOLF2SRC_VITA
+// Vita: SetRenderState is CHUDItem's first virtual function not inline in the class, so GCC emits the class's vtable and typeinfo where it is defined, and an inline definition emits nothing: defined here as an ordinary function (MSVC emitted the inline body for the vtables of this file, which the other HUD files then used)
+void CHUDItem::SetRenderState()
+#else
 inline void CHUDItem::SetRenderState()
+#endif
 {
 	g_pDrawPrim->SetTransformType(DRAWPRIM_TRANSFORM_SCREEN);
 	g_pDrawPrim->SetZBufferMode(DRAWPRIM_NOZ); 

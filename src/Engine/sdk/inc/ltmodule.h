@@ -471,7 +471,25 @@ int32 CAPIHolderBase::Version() {
     //Global functions for DLL-enabled systems.
     //
     
-    #if defined(_WIN32)
+#if defined(NOLF2SRC_VITA)
+// Vita: the eboot keeps the game's modules apart as Windows does (tools/link_module.py), each with its own interface database: the module merges it with the engine's through SetMasterDatabase, as a DLL does
+        //
+        //If the database is defined in a DLL, this function should be called so that
+        //the DLL can merge it's database with the database of the loading executable.
+        //
+
+        extern "C" __declspec(dllexport) void SetMasterDatabase(CInterfaceDatabase *master_database);
+
+        //typedef for pointer to a SetMasterDatabase function
+        typedef void (*TSetMasterFn)(CInterfaceDatabase *master_database);
+
+        //
+        //Returns a pointer to the master database for this module.  Use this function
+        //to get the database to pass to the SetMasterDatabase function of a DLL.
+        //
+
+        CInterfaceDatabase *GetMasterDatabase();
+#elif defined(_WIN32)
         //
         //If the database is defined in a DLL, this function should be called so that
         //the DLL can merge it's database with the database of the loading executable.

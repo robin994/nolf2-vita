@@ -419,3 +419,33 @@ docs/           questo piano, census.md
   crea; il multiplayer sì (host e lista server), e senza fallisce. Da
   decidere più avanti: multiplayer locale reimplementando la parte LAN, o
   niente multiplayer.
+
+### F2, 2026-12-21 (seconda parte: primo link dell'eboot)
+
+- **Moduli.** `tools/link_module.py` collega CShell, Object e ClientFx
+  ciascuno da sé (`ld -r`, con le sue copie di ButeMgr, CryptMgr, stdlith,
+  lith, MFCStub, ltmem e delle altre librerie del suo `.dsp`/`.dsw`), scioglie
+  i gruppi COMDAT e lascia globali solo gli export, con il prefisso del modulo
+  (`nolf2_cshell_SetMasterDatabase`, `nolf2_object_ObjectDLLSetup`,
+  `nolf2_clientfx_fxGetNum`…). Un modulo che userebbe un nome definito
+  dalle librerie dell'engine fa fallire il build: su Windows non avrebbe
+  linkato. Oggi nessuno lo fa; non ci sono `operator new` globali
+  ridefiniti (DebugNew solo in debug).
+- **Blocchi Vita per i moduli:** `SetMasterDatabase` e `GetMasterDatabase`
+  (ltmodule) anche su Vita, `ObjectDLLSetup` `extern "C"` come su Windows
+  (ltserverobj.h). `CHUDItem::SetRenderState` non più `inline`: è la prima
+  virtuale fuori classe, e GCC emette vtable e typeinfo dove è definita.
+- **Primo link dell'eboot** (`ninja -C build/vita nolf2`, fuori dal build di
+  default finché non linka): engine intero, i tre moduli e un `main` vuoto.
+  Mancano **181 nomi**, nessuna definizione duplicata. Elenco in
+  [link_worklist.md](link_worklist.md), rigenerato da
+  `tools/link_worklist.py`: 63 funzioni Win32/CRT, poi i file `sys/win` da
+  scrivere per la Vita (dsys_interface 30, winconsole_impl 19, stringmgr 11,
+  render 10, de_file 8, de_memory 7, counter 6, e altri con 1-3 nomi), 2 di
+  render_a (F3) e `Factory_Create_IServerDirectory_Titan` (ServerDir, da
+  decidere).
+- **Prossimo passo:** lo strato di piattaforma in `vita/platform`, a
+  partire dai file quasi portabili (de_memory, counter, timemgr, dutil,
+  stringmgr, streamsim, lthread, bindmgr con la tabella statica dei moduli),
+  poi le funzioni Win32 e i file di sistema (dsys_interface, de_file, input,
+  console). Nessun upstream Linux da cui partire: `sys/linux` non c'è.

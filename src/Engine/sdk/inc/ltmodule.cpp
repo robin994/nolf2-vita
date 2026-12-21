@@ -1096,7 +1096,70 @@ CAPIHolderBase::~CAPIHolderBase() {
 
 
 
-#if defined(_WIN32)
+#if defined(NOLF2SRC_VITA)
+// Vita: the eboot keeps the game's modules apart as Windows does (tools/link_module.py), each with its own interface database: the module merges it with the engine's through SetMasterDatabase, as a DLL does
+//****************************************************************************************
+//****************************************************************************************
+//
+//
+//The global DLL entry points.
+//
+//
+//****************************************************************************************
+//****************************************************************************************
+
+
+void __declspec(dllexport) SetMasterDatabase(CInterfaceDatabase *new_database) {
+    //check parameters
+    IFBREAKRETURN(new_database == NULL);
+
+    //make sure we have our pointers.  might not have them if we have no
+    //interfaces or holders in this module
+    check_create_pointers();
+    
+    //check if this is somehow our own database.
+    if (new_database == ptrs->local_database) return;
+
+    //check if we already have a master database.
+    if (ptrs->master_database.IsNull() == false) return;
+
+    //keep the pointer to the database we were given.
+    ptrs->master_database = new_database;
+
+    //check if we have a local database.
+    if (ptrs->local_database.IsNull() == false) {
+        //transfer all of the entries in our database to the master database
+        ptrs->master_database->TransferFrom(ptrs->local_database);
+
+        //our database is empty now.
+        ptrs->local_database->Destroy();
+    }
+
+    //use the master database from now on.
+    ptrs->use_database = ptrs->master_database;
+}
+
+CInterfaceDatabase *GetMasterDatabase() {
+    //make sure we have our pointers.
+    check_create_pointers();
+    
+    //check if we were given a master database.
+    if (ptrs->master_database.IsNull() == false) {
+        //we were a loaded DLL, return the master pointer that was given to us.
+        return ptrs->master_database;
+    }
+
+    //check if we need to allocate the database now.
+    if (ptrs->use_database.IsNull()) {
+        //allocate the database.
+        ptrs->use_database = ptrs->local_database = new CInterfaceDatabase();
+    }
+
+    //return our local database.
+    return ptrs->local_database;
+}
+
+#elif defined(_WIN32)
 //****************************************************************************************
 //****************************************************************************************
 //
