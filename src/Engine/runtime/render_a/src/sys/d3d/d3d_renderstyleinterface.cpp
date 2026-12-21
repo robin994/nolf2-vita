@@ -63,7 +63,12 @@ CRenderStyle* D3DRenderStyles::LoadRenderStyle(const char* szFilename)
 					string szTmp = "Couldn't Load Renderstyle "; 
 					szTmp += szFilename; szTmp += "\n"; 
 					OutputDebugString(szTmp.c_str()); 
+#ifdef NOLF2SRC_VITA
+// Vita: false is not a pointer
+					return NULL; 
+#else
 					return false; 
+#endif
 				} 
 
 				// We're keeping a pointer to it in the m_pData member, so inc it's ref count. 

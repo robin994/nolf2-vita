@@ -100,7 +100,12 @@ CRBSection::~CRBSection()
 	}
 
 	// Release our sprite information if applicable
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 for-scope
+	for (uint32 nCurrTex = 0; nCurrTex < kNumTextures; nCurrTex++)
+#else
 	for (nCurrTex = 0; nCurrTex < kNumTextures; nCurrTex++)
+#endif
 		delete m_pSpriteData[nCurrTex];
 
 	// Release the lightmap data
@@ -346,12 +351,22 @@ ILTStream &operator>>(ILTStream &cStream, SRBOccluder &cPoly)
 ILTStream &operator>>(ILTStream &cStream, SRBLightGroup &cLightGroup)
 {
 	uint16 nLength;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+	cStream >> nLength;
+#else
 	cStream >> (uint16)nLength;
+#endif
 	cLightGroup.m_nID = 0;
 	for (; nLength; --nLength)
 	{
 		uint8 nNextChar;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+		cStream >> nNextChar;
+#else
 		cStream >> (uint8)nNextChar;
+#endif
 		cLightGroup.m_nID *= 31;
 		cLightGroup.m_nID += (uint32)nNextChar;
 	}
@@ -359,7 +374,12 @@ ILTStream &operator>>(ILTStream &cStream, SRBLightGroup &cLightGroup)
 	cStream >> cLightGroup.m_vColor;
 
 	uint32 nDataLength;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+	cStream >> nDataLength;
+#else
 	cStream >> (uint32)nDataLength;
+#endif
 	LT_MEM_TRACK_ALLOC(cLightGroup.m_aVertexIntensities.resize(nDataLength, 0), LT_MEM_TYPE_RENDER_LIGHTGROUP);
 	cStream.Read(static_cast<void*>(&(*cLightGroup.m_aVertexIntensities.begin())), nDataLength);
 
@@ -483,7 +503,12 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 			cCurSection.m_nIndex = nSectionLoop;
 
 			// Determine if the texture is a texture or actually a sprite
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 for-scope
+			for (uint32 nCurrTex = 0; nCurrTex < CRBSection::kNumTextures; nCurrTex++)
+#else
 			for (nCurrTex = 0; nCurrTex < CRBSection::kNumTextures; nCurrTex++)
+#endif
 			{
 				// The texture for this section
 				SharedTexture* pSectionTexture = NULL;
@@ -523,9 +548,24 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 			}
 
 			// Load the lightmap
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+			*pStream >> cCurSection.m_nLightmapWidth;
+#else
 			*pStream >> (uint32)cCurSection.m_nLightmapWidth;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+			*pStream >> cCurSection.m_nLightmapHeight;
+#else
 			*pStream >> (uint32)cCurSection.m_nLightmapHeight;
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+			*pStream >> cCurSection.m_nLightmapSize;
+#else
 			*pStream >> (uint32)cCurSection.m_nLightmapSize;
+#endif
 			if (cCurSection.m_nLightmapSize)
 			{
 				LT_MEM_TRACK_ALLOC(cCurSection.m_pLightmapData = new uint8[cCurSection.m_nLightmapSize],LT_MEM_TYPE_RENDER_LIGHTMAP);
@@ -541,7 +581,12 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 	}
 
 	// Get the vertex data
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+	*pStream >> m_nVertexCount;
+#else
 	*pStream >> (uint32)m_nVertexCount;
+#endif
 	if (m_nVertexCount)
 	{
 		LT_MEM_TRACK_ALLOC(m_aVertices = new SRBVertex[m_nVertexCount],LT_MEM_TYPE_RENDER_WORLD);
@@ -560,7 +605,12 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 	}
 
 	// Get the triangle count
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+	*pStream >> m_nTriCount;
+#else
 	*pStream >> (uint32)m_nTriCount;
+#endif
 	if (m_nTriCount)
 	{
 		LT_MEM_TRACK_ALLOC(m_aIndices = new uint16[m_nTriCount * 3],LT_MEM_TYPE_RENDER_WORLD);
@@ -647,7 +697,12 @@ bool CD3D_RenderBlock::Load(ILTStream *pStream)
 	for (; nLightGroupCount; --nLightGroupCount)
 	{
 		// (retail 0x520eb0: the default-constructing push_back, no local)
+#ifdef NOLF2SRC_VITA
+// Vita: std::vector has no default push_back (STLport)
+		m_aLightGroups.push_back(SRBLightGroup());
+#else
 		m_aLightGroups.push_back();
+#endif
 		*pStream >> m_aLightGroups.back();
 	}
 

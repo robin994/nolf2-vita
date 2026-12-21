@@ -520,6 +520,22 @@ BOOL    WINAPI GetWindowRect(HWND hwnd, LPRECT rect);
 BOOL    WINAPI GetClientRect(HWND hwnd, LPRECT rect);
 HWND    WINAPI SetFocus(HWND hwnd);
 HWND    WINAPI GetFocus(void);
+/* The window is the screen, always 960x544: the renderer's placing and
+ * restyling of it (common_init.cpp) has nothing to act on. */
+#define GWL_STYLE (-16)
+#define HWND_TOPMOST   ((HWND)-1)
+#define HWND_NOTOPMOST ((HWND)-2)
+#define SWP_NOSIZE       0x0001
+#define SWP_NOMOVE       0x0002
+#define SWP_FRAMECHANGED 0x0020
+#define SWP_SHOWWINDOW   0x0040
+static inline BOOL SetWindowPos(HWND, HWND, int, int, int, int, UINT) { return TRUE; }
+static inline BOOL AdjustWindowRect(LPRECT, DWORD, BOOL) { return TRUE; }
+/* No screen device context: callers test for NULL and use their default */
+#define VREFRESH 116
+static inline HDC GetDC(HWND) { return NULL; }
+static inline int ReleaseDC(HWND, HDC) { return 0; }
+static inline int GetDeviceCaps(HDC, int) { return 0; }
 #define CallWindowProc CallWindowProcA
 #define DefWindowProc  DefWindowProcA
 #define SetWindowLong  SetWindowLongA

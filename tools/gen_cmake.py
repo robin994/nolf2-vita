@@ -22,11 +22,11 @@ import census  # noqa: E402
 OUT = os.path.join(census.VITA, "projects.cmake")
 
 # id used in the CMake variable names -> project file under src/. The engine's
-# server.dll (the dedicated server's), render_a (replaced by the Direct3D 8
-# subset over vitaGL, F3) and snddrv (replaced by the software mixer) are not
-# here; Lithtech.exe compiles the server's code itself (DE_LOCAL_SERVERBIND).
+# server.dll (the dedicated server's) and snddrv (replaced by the software mixer) are not
+# here; render_a compiles over the Direct3D 8 subset (vita/platform/d3d8); Lithtech.exe compiles the server's code itself (DE_LOCAL_SERVERBIND).
 PROJECTS = [
     ("Lithtech", "Engine/runtime/winbuild/lithtech/Lithtech.dsp"),
+    ("RenderA", "Engine/runtime/render_a/src/sys/d3d/D3DRender.dsp"),
     ("Lib_UI", "Engine/runtime/ui/Lib_UI.dsp"),
     ("Lib_ILTSound", "Engine/runtime/sound/Lib_ILTSound.dsp"),
     ("ClientShellShared", "Game/ClientShellDLL/ClientShellShared/ClientShellShared.dsp"),

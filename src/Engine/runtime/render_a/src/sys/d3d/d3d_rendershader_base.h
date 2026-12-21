@@ -15,6 +15,15 @@
 #include "rendererframestats.h"
 #include "renderstruct.h"
 #include "sprite.h"
+#ifdef NOLF2SRC_VITA
+// Vita: names a template uses must be declared before it (VC6 looked them up when used)
+#include "d3d_viewparams.h"
+#include "common_stuff.h"
+#include "common_draw.h"
+#include "rendererconsolevars.h"
+#include "d3d_texture.h"
+#include "d3d_rendershader_dynamiclight.h"
+#endif
 #include <algorithm>
 
 // Base templatized shader implementation
@@ -292,11 +301,21 @@ protected:
 				spr_UpdateTracker(&m_pSpriteData[nCurrSpr]->m_SpriteTracker, nDeltaTimeMS);
 				if (m_pSpriteData[nCurrSpr]->m_SpriteTracker.m_pCurFrame)
 				{
+#ifdef NOLF2SRC_VITA
+// Vita: a member of the base that is a template parameter
+					this->SetTexture(m_pSpriteData[nCurrSpr]->m_SpriteTracker.m_pCurFrame->m_pTex);
+#else
 					SetTexture(m_pSpriteData[nCurrSpr]->m_SpriteTracker.m_pCurFrame->m_pTex);
+#endif
 				}
 				else
 				{
+#ifdef NOLF2SRC_VITA
+// Vita: a member of the base that is a template parameter
+					this->SetTexture(LTNULL);
+#else
 					SetTexture(LTNULL);
+#endif
 				}
 			}
 		}
@@ -393,7 +412,12 @@ CRenderShader_Base<SVertex, CShaderSection, nFVF>::~CRenderShader_Base()
 	// Forget the VB & IB
 	if (!m_aVBs.empty())
 	{
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TVBList::iterator iCurVB = m_aVBs.begin();
+#else
 		TVBList::iterator iCurVB = m_aVBs.begin();
+#endif
 		for (; iCurVB != m_aVBs.end(); ++iCurVB)
 		{
 			(*iCurVB)->Release();
@@ -469,7 +493,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Lock(uint32 nRenderBlock
 
 		aVBSizes.reserve(16);
 
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TSectionList::iterator iFinger = m_aSections.begin();
+#else
 		TSectionList::iterator iFinger = m_aSections.begin();
+#endif
 		for (; iFinger != m_aSections.end(); ++iFinger)
 		{
 			CInternalSection &cCurSection = *iFinger;
@@ -502,8 +531,18 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Lock(uint32 nRenderBlock
 			{
 				ASSERT(aVBSizes.size() == nNumVBs);
 				m_aVBs.resize(nNumVBs);
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+				typename TVBList::iterator iCurVB = m_aVBs.begin();
+#else
 				TVBList::iterator iCurVB = m_aVBs.begin();
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+				typename TSizeList::iterator iCurVBSize = aVBSizes.begin();
+#else
 				TSizeList::iterator iCurVBSize = aVBSizes.begin();
+#endif
 				for (; iCurVB != m_aVBs.end(); ++iCurVB, ++iCurVBSize)
 				{
 					// Create the VB
@@ -544,11 +583,21 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Lock(uint32 nRenderBlock
 		ASSERT(m_aLockedVertices.empty()); // If this isn't empty, something very bad will happen no matter what we do.
 
 		m_aLockedVertices.reserve(m_aVBs.size());
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TVBList::iterator iCurVB = m_aVBs.begin();
+#else
 		TVBList::iterator iCurVB = m_aVBs.begin();
+#endif
 		for (; iCurVB != m_aVBs.end(); ++iCurVB)
 		{
 			// Lock it (retail: the default push_back, its slot filled by Lock)
+#ifdef NOLF2SRC_VITA
+// Vita: std::vector has no default push_back (STLport)
+			m_aLockedVertices.push_back(NULL);
+#else
 			m_aLockedVertices.push_back();
+#endif
 			if (!SUCCEEDED((*iCurVB)->Lock(0, 0, (BYTE**)&m_aLockedVertices.back(), 0)))
 			{
 				ASSERT(!"Unable to lock vertex buffer!");
@@ -686,7 +735,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Draw(const DrawState &cS
 	{
 		// Update the textures for this renderblock
 		CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 		CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 		for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 		{
 			m_aSections[*iCurSection].UpdateTexture();
@@ -758,7 +812,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Flush()
 
 	bool bChangeSection = true;
 
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TSectionList::iterator iCurSection = m_aSections.begin();
+#else
 	TSectionList::iterator iCurSection = m_aSections.begin();
+#endif
 
 	for (;;)
 	{
@@ -798,7 +857,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Flush()
 		uint32 nEndVertex = iCurSection->m_nEndVertex;
 
 		// Queue up any continguous sections
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TSectionList::iterator iFirstSection = iCurSection;
+#else
 		TSectionList::iterator iFirstSection = iCurSection;
+#endif
 		for (++iCurSection; iCurSection != m_aSections.end(); ++iCurSection)
 		{
 			if ((!iCurSection->m_bQueuedForRender) ||
@@ -866,7 +930,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawFogPass(uint32 nRend
 
 	// Draw more triangles.
 	CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 	CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 	for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 	{
 		CInternalSection &cSection = m_aSections[*iCurSection];
@@ -901,7 +970,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawLights(const DrawSta
 
 		// Draw the diffuse color & fill in the Z-Buffer
 		CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 		CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 		for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 		{
 			CInternalSection &cSection = m_aSections[*iCurSection];
@@ -966,7 +1040,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawLightList(const Draw
 		}
 
 		CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 		CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 		for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 		{
 			CInternalSection &cSection = m_aSections[*iCurSection];
@@ -1040,7 +1119,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawGlow(uint32 nRenderB
 	bool bCurAlphaTest = nOldAlphaTest != 0;
 
 	CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 	CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 	for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 	{
 		CInternalSection &cSection = m_aSections[*iCurSection];
@@ -1082,7 +1166,12 @@ template <typename SVertex, typename CShaderSection, uint32 nFVF>
 void CRenderShader_Base<SVertex, CShaderSection, nFVF>::QueueRenderBlock(uint32 nRenderBlock)
 {
 	CRenderBlockData &cRB = m_aRenderBlocks[nRenderBlock];
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#else
 	CRenderBlockData::TSectionIndexList::iterator iCurSection = cRB.m_aSections.begin();
+#endif
 	for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 	{
 		m_aSections[*iCurSection].m_bQueuedForRender = true;
@@ -1101,8 +1190,18 @@ typename CRenderShader_Base<SVertex, CShaderSection, nFVF>::CInternalSection * C
 			return NULL;
 		}
 
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TSectionList::iterator iCurSection = m_aSections.begin() + m_aPreviewRenderBlocks[nRenderBlock];
+#else
 		TSectionList::iterator iCurSection = m_aSections.begin() + m_aPreviewRenderBlocks[nRenderBlock];
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TSectionList::iterator iEndSection = (nRenderBlock < (m_aPreviewRenderBlocks.size() - 1))
+#else
 		TSectionList::iterator iEndSection = (nRenderBlock < (m_aPreviewRenderBlocks.size() - 1))
+#endif
 			? (m_aSections.begin() + m_aPreviewRenderBlocks[nRenderBlock + 1]) : m_aSections.end();
 		for (; iCurSection != iEndSection; ++iCurSection)
 		{
@@ -1197,8 +1296,18 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::ChangeSection(const CInt
 template <typename SVertex, typename CShaderSection, uint32 nFVF>
 void CRenderShader_Base<SVertex, CShaderSection, nFVF>::MarkSectionBreaks()
 {
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TSectionList::iterator iCurSection = m_aSections.begin();
+#else
 	TSectionList::iterator iCurSection = m_aSections.begin();
+#endif
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TSectionList::iterator iPrevSection = m_aSections.end();
+#else
 	TSectionList::iterator iPrevSection = m_aSections.end();
+#endif
 	for (; iCurSection != m_aSections.end(); ++iCurSection)
 	{
 		iCurSection->m_bSectionBreak =
@@ -1229,15 +1338,30 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::InitRenderBlocks()
 	m_aRenderBlocks.reserve(m_aPreviewRenderBlocks.size());
 
 	// Go through the starting points...
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TRenderBlockPreviewList::iterator iCurPreviewRB = m_aPreviewRenderBlocks.begin();
+#else
 	TRenderBlockPreviewList::iterator iCurPreviewRB = m_aPreviewRenderBlocks.begin();
+#endif
 	for (; iCurPreviewRB != m_aPreviewRenderBlocks.end(); ++iCurPreviewRB)
 	{
 		// Add a new renderblock (retail: the default push_back, no local)
+#ifdef NOLF2SRC_VITA
+// Vita: std::vector has no default push_back (STLport)
+		m_aRenderBlocks.push_back(CRenderBlockData());
+#else
 		m_aRenderBlocks.push_back();
+#endif
 		CRenderBlockData &cRB = m_aRenderBlocks.back();
 
 		// Figure out how many sections are in this block
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+		typename TRenderBlockPreviewList::iterator iNextRB = iCurPreviewRB + 1;
+#else
 		TRenderBlockPreviewList::iterator iNextRB = iCurPreviewRB + 1;
+#endif
 		uint32 nNumSections = (iNextRB != m_aPreviewRenderBlocks.end()) ? (*iNextRB - *iCurPreviewRB) : (m_aSections.size() - *iCurPreviewRB);
 
 		// Make room
@@ -1259,7 +1383,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::SortSections()
 
 	// Fill the index list with the indices in order
 	aSortIndices.reserve(m_aSections.size());
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TRenderBlockPreviewList::iterator iCurRBStart = m_aPreviewRenderBlocks.begin();
+#else
 	TRenderBlockPreviewList::iterator iCurRBStart = m_aPreviewRenderBlocks.begin();
+#endif
 	if (iCurRBStart != m_aPreviewRenderBlocks.end())
 	{
 		++iCurRBStart;
@@ -1294,11 +1423,21 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::SortSections()
 	aSortedSections.reserve(m_aSections.size());
 
 	// Put them in order
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TIndexList::iterator iCurIndex = aSortIndices.begin();
+#else
 	TIndexList::iterator iCurIndex = aSortIndices.begin();
+#endif
 	for (; iCurIndex != aSortIndices.end(); ++iCurIndex)
 	{
 		// Move the section (retail: the default-constructing push_back)
+#ifdef NOLF2SRC_VITA
+// Vita: std::vector has no default push_back (STLport)
+		aSortedSections.push_back(CInternalSection());
+#else
 		aSortedSections.push_back();
+#endif
 		aSortedSections.back() = m_aSections[iCurIndex->m_nSection];
 
 		// Adjust the RB section index
@@ -1312,7 +1451,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::SortSections()
 	m_aSections.swap(aSortedSections);
 
 	// We don't need you any more
+#ifdef NOLF2SRC_VITA
+// Vita: a temporary does not bind to swap's reference: swapped the other way
+	TRenderBlockPreviewList().swap(m_aPreviewRenderBlocks);
+#else
 	m_aPreviewRenderBlocks.swap(TRenderBlockPreviewList());
+#endif
 }
 
 template <typename SVertex, typename CShaderSection, uint32 nFVF>
@@ -1325,13 +1469,23 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::FinalizeUnlock()
 	}
 
 	// Unlock the VB's
+#ifdef NOLF2SRC_VITA
+// Vita: typename for a dependent type
+	typename TVBList::iterator iCurVB = m_aVBs.begin();
+#else
 	TVBList::iterator iCurVB = m_aVBs.begin();
+#endif
 	for (; iCurVB != m_aVBs.end(); ++iCurVB)
 	{
 		(*iCurVB)->Unlock();
 	}
 
+#ifdef NOLF2SRC_VITA
+// Vita: a temporary does not bind to swap's reference: swapped the other way
+	TLockedVertexList().swap(m_aLockedVertices);
+#else
 	m_aLockedVertices.swap(TLockedVertexList());
+#endif
 
 	// Unlock the IB
 	m_pIB->Unlock();

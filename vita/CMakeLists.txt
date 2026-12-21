@@ -140,11 +140,33 @@ nolf2_dsp_library(lt_engine Lithtech)
 target_sources(lt_engine PRIVATE
   ${NOLF2_VITA}/platform/kernel/ltthread_vita.cpp
   ${NOLF2_VITA}/platform/kernel/text_mgr_vita.cpp)
-# The null renderer until F3's (vita/platform/render, docs/PORT_PLAN.md F2
-# part seven)
-target_sources(lt_engine PRIVATE
-  ${NOLF2_VITA}/platform/render/render_null.cpp
-  ${NOLF2_VITA}/platform/render/drawprim_null.cpp)
+# The renderer (docs/PORT_PLAN.md, F3):
+#   null   draws nothing and has no device (vita/platform/render)
+#   count  the engine's own renderer (render_a) on the port's Direct3D 8,
+#          whose backend counts the draws and draws nothing
+set(NOLF2_RENDERER null CACHE STRING "null or count")
+set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count)
+nolf2_dsp_library(lt_render_a RenderA)
+target_sources(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp)
+target_include_directories(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src)
+add_library(nolf2_d3d8 STATIC
+  ${NOLF2_VITA}/platform/render/d3d8/d3d8_device.cpp
+  ${NOLF2_VITA}/platform/render/d3d8/d3d8_surface.cpp
+  ${NOLF2_VITA}/platform/render/d3d8/d3d8_count.cpp)
+target_link_libraries(nolf2_d3d8 PRIVATE nolf2_flags)
+target_include_directories(nolf2_d3d8 PRIVATE ${NOLF2_VITA}/platform/d3d8)
+if(NOLF2_RENDERER STREQUAL "null")
+  target_sources(lt_engine PRIVATE
+    ${NOLF2_VITA}/platform/render/render_null.cpp
+    ${NOLF2_VITA}/platform/render/drawprim_null.cpp)
+  set(NOLF2_RENDER_WHOLE)
+  set(NOLF2_RENDER_LIBS)
+elseif(NOLF2_RENDERER STREQUAL "count")
+  set(NOLF2_RENDER_WHOLE lt_render_a)
+  set(NOLF2_RENDER_LIBS nolf2_d3d8)
+else()
+  message(FATAL_ERROR "NOLF2_RENDERER: ${NOLF2_RENDERER}")
+endif()
 nolf2_dsp_library(lt_ui Lib_UI)
 nolf2_dsp_library(lt_iltsound Lib_ILTSound)
 nolf2_dsp_library(game_clientshellshared ClientShellShared)
@@ -258,8 +280,8 @@ add_library(nolf2_main STATIC ${NOLF2_VITA}/platform/vita_main.cpp)
 target_link_libraries(nolf2_main PRIVATE nolf2_flags)
 
 nolf2_module(engine ENGINE
-  WHOLE lt_engine nolf2_main
-  LIBS lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
+  WHOLE lt_engine nolf2_main ${NOLF2_RENDER_WHOLE}
+  LIBS ${NOLF2_RENDER_LIBS} lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
   KEEP main)
 
 # ---------------------------------------------------------------------------

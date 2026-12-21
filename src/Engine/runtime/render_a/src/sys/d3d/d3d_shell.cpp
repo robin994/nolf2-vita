@@ -177,7 +177,12 @@ bool CD3D_Shell::BuildDeviceList()
 			}
 
             // Select any 640x480 mode for default (but prefer a 16-bit mode)
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 for-scope
+            for (uint32 m=0; m<Device.Modes.size(); ++m) 
+#else
             for (m=0; m<Device.Modes.size(); ++m) 
+#endif
 			{
                 if (Device.Modes[m].Width==640 && Device.Modes[m].Height==480) 
 				{

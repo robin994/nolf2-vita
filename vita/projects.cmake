@@ -217,6 +217,115 @@ set(NOLF2_P_Lithtech_FORCED
 )
 set(NOLF2_P_Lithtech_GENERATED OFF)
 
+# --- RenderA: Engine/runtime/render_a/src/sys/d3d/D3DRender.dsp
+set(NOLF2_P_RenderA_SOURCES
+  Engine/runtime/render_a/src/sys/d3d/d3d_device.cpp
+  Engine/runtime/render_a/src/sys/d3d/common_init.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderstyleinterface.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_texture.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_init.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_device_wrapper.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderworld.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_draw.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_utils.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_shell.cpp
+  Engine/runtime/render_a/src/sys/d3d/pixelshadermgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/screenglowmgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3dmeshrendobj_rigid.cpp
+  Engine/runtime/render_a/src/sys/d3d/rendershadowlist.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawobjects.cpp
+  Engine/runtime/render_a/src/sys/d3d/tagnodes.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_surface.cpp
+  Engine/runtime/render_a/src/sys/d3d/memstats_world.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderblock.cpp
+  Engine/runtime/render_a/src/sys/d3d/modelshadowshader.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_rendershader_dynamiclight.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderworld_occluder.cpp
+  Engine/runtime/render_a/src/sys/d3d/texturescriptmgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawpolygrid.cpp
+  Engine/runtime/render_a/src/sys/d3d/3d_ops.cpp
+  Engine/runtime/render_a/src/sys/d3d/aabb.cpp
+  Engine/runtime/render_a/src/sys/d3d/common_draw.cpp
+  Engine/runtime/render_a/src/sys/d3d/common_stuff.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_drawsky.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_optimizedsurface.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_rendershader_glow.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_rendershader_gouraud.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_rendershader_gouraud_fullbright.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_rendershader_lightmap.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderstatemgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_renderstyle.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3d_viewparams.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3dmeshrendobj_skel.cpp
+  Engine/runtime/render_a/src/sys/d3d/d3dmeshrendobj_vertanim.cpp
+  Engine/runtime/render_a/src/sys/shadows/d3dshadowtexture.cpp
+  Engine/runtime/render_a/src/sys/d3d/devicelightlist.cpp
+  Engine/runtime/render_a/src/sys/d3d/dirtyrect.cpp
+  Engine/runtime/render_a/src/sys/d3d/draw_canvas.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawlight.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawlinesystem.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawmodel.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawparticles.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawparticles_A.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawsky.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawsprite.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawvolumeeffects.cpp
+  Engine/runtime/render_a/src/sys/d3d/drawworldmodel.cpp
+  Engine/runtime/render_a/src/sys/d3d/modeldebug.cpp
+  Engine/runtime/render_a/src/sys/d3d/objectgroupmgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/relevantlightlist.cpp
+  Engine/runtime/render_a/src/sys/d3d/rendererconsolevars.cpp
+  Engine/runtime/render_a/src/sys/d3d/renderlight.cpp
+  Engine/runtime/render_a/src/sys/d3d/rendermodelinfolist.cpp
+  Engine/runtime/render_a/src/sys/d3d/rendermodelpiecelist.cpp
+  Engine/runtime/render_a/src/sys/d3d/renderstylelookuptables.cpp
+  Engine/runtime/render_a/src/sys/d3d/renderstylemap.cpp
+  Engine/runtime/render_a/src/sys/d3d/setupmodel.cpp
+  Engine/runtime/render_a/src/sys/d3d/setuptouchinglights.cpp
+  Engine/runtime/render_a/src/sys/d3d/texturescriptinstance.cpp
+  Engine/runtime/render_a/src/sys/d3d/texturescriptinterpreter.cpp
+  Engine/runtime/render_a/src/sys/d3d/texturescriptvarmgr.cpp
+  Engine/runtime/render_a/src/sys/d3d/VertexBufferController.cpp
+)
+set(NOLF2_P_RenderA_INCLUDES
+  Engine/runtime/render_a/src/sys/d3d
+  Engine/runtime/render_a/src/sys/shadows
+  Engine/runtime/client/src
+  Engine/runtime/shared/src
+  Engine/runtime/kernel/src
+  Engine/runtime/kernel/mem/src
+  Engine/runtime/world/src
+  Engine/runtime/kernel/io/src
+  Engine/runtime/kernel/net/src
+  Engine/runtime/model/src
+  Engine/runtime/sound/src
+  Engine/runtime/shared/src/sys/win
+  Engine/runtime/lithtemplate
+  Engine/runtime/physics/src
+  Engine/runtime/render_b/src
+  Engine/runtime/ui/src
+  Engine/runtime/controlfilemgr
+  Engine/runtime/server/src
+  Engine/runtime/kernel/src/sys/win
+  Engine/runtime/kernel/io/src/sys/win
+  Engine/runtime/kernel/mem/src/sys/win
+  Engine/runtime/kernel/net/src/sys/win
+  Engine/runtime/client/src/sys/win
+  Engine/sdk/inc
+  Engine/sdk/inc/physics
+  libs/stdlith
+  libs/lith
+  Engine/libs/rezmgr
+)
+set(NOLF2_P_RenderA_DEFINES
+  NDEBUG
+  _FINAL
+  __D3D
+  __D3DREND
+)
+set(NOLF2_P_RenderA_FORCED)
+set(NOLF2_P_RenderA_GENERATED OFF)
+
 # --- Lib_UI: Engine/runtime/ui/Lib_UI.dsp
 set(NOLF2_P_Lib_UI_SOURCES
   Engine/runtime/ui/src/cuifontmanager.cpp

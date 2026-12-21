@@ -135,7 +135,12 @@ bool CD3D_RenderWorld::Load(ILTStream *pStream)
 
 	// Load the worldmodels
 	uint32 nNumWorldModels;
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 let a cast stand for the variable itself (an lvalue)
+	*pStream >> nNumWorldModels;
+#else
 	*pStream >> (uint32)nNumWorldModels;
+#endif
 
 	m_aWorldModels.clear();
 
@@ -450,7 +455,12 @@ void CD3D_RenderWorld::BindAll()
 	}
 
 	// Bind the renderblocks
+#ifdef NOLF2SRC_VITA
+// Vita: VC6 for-scope
+	for (uint32 nRBBindLoop = 0; nRBBindLoop < m_nRenderBlockCount; ++nRBBindLoop)
+#else
 	for (nRBBindLoop = 0; nRBBindLoop < m_nRenderBlockCount; ++nRBBindLoop)
+#endif
 	{
 		m_pRenderBlocks[nRBBindLoop].Bind();
 	}
