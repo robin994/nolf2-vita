@@ -181,6 +181,14 @@ PORTED_PLATFORM = {
     "engine/runtime/kernel/src/sys/win/dutil.cpp",
     "engine/runtime/kernel/src/sys/win/timemgr.cpp",
     "engine/runtime/kernel/mem/src/sys/win/de_memory.cpp",
+    "engine/runtime/kernel/src/sys/win/stringmgr.cpp",
+    "engine/runtime/kernel/src/sys/win/streamsim.cpp",
+    "engine/runtime/kernel/src/sys/win/lthread.cpp",
+    "engine/runtime/kernel/src/sys/win/bindmgr.cpp",
+    "engine/runtime/kernel/io/src/sys/win/de_file.cpp",
+    "engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp",
+    "engine/runtime/kernel/src/sys/win/interface_helpers.cpp",
+    "engine/runtime/kernel/src/sys/win/load_pcx.cpp",
 }
 
 

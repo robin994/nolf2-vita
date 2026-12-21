@@ -4,27 +4,19 @@
 
 # --- Lithtech: Engine/runtime/winbuild/lithtech/Lithtech.dsp
 # Replaced by the Vita platform layer, not compiled:
-#   Engine/runtime/kernel/src/sys/win/bindmgr.cpp
 #   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
 #   Engine/runtime/kernel/src/sys/win/client.cpp
 #   Engine/runtime/model/src/sys/d3d/d3d_model_load.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
-#   Engine/runtime/kernel/io/src/sys/win/de_file.cpp
-#   Engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp
 #   Engine/runtime/kernel/src/sys/win/dsys_interface.cpp
 #   Engine/runtime/kernel/src/sys/win/input.cpp
-#   Engine/runtime/kernel/src/sys/win/interface_helpers.cpp
-#   Engine/runtime/kernel/src/sys/win/load_pcx.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusic_impl.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp
-#   Engine/runtime/kernel/src/sys/win/lthread.cpp
 #   Engine/runtime/kernel/src/sys/win/ltthread.cpp
 #   Engine/runtime/kernel/src/sys/win/musicdriver.cpp
 #   Engine/runtime/kernel/src/sys/win/render.cpp
-#   Engine/runtime/kernel/src/sys/win/streamsim.cpp
-#   Engine/runtime/kernel/src/sys/win/stringmgr.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
 #   Engine/runtime/kernel/net/src/sys/win/udpdriver.cpp
 #   Engine/runtime/kernel/src/sys/win/version_resource.cpp
@@ -36,6 +28,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/controlfilemgr/controlfilemgr.cpp
   Engine/runtime/model/src/animtracker.cpp
   Engine/runtime/shared/src/bdefs.cpp
+  Engine/runtime/kernel/src/sys/win/bindmgr.cpp
   Engine/runtime/shared/src/classbind.cpp
   Engine/runtime/server/src/classmgr.cpp
   Engine/runtime/client/src/client_formatmgr.cpp
@@ -55,6 +48,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/consolecommands.cpp
   Engine/runtime/kernel/src/sys/win/counter.cpp
   Engine/runtime/client/src/cutil.cpp
+  Engine/runtime/kernel/io/src/sys/win/de_file.cpp
   Engine/runtime/world/src/de_mainworld.cpp
   Engine/runtime/kernel/mem/src/sys/win/de_memory.cpp
   Engine/runtime/world/src/de_nodes.cpp
@@ -63,6 +57,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/kernel/src/debugging.cpp
   Engine/runtime/client/src/debuggraphmgr.cpp
   Engine/runtime/shared/src/dhashtable.cpp
+  Engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp
   Engine/runtime/shared/src/dtxmgr.cpp
   Engine/runtime/kernel/src/sys/win/dutil.cpp
   Engine/runtime/shared/src/engine_vars.cpp
@@ -78,6 +73,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/geometry.cpp
   Engine/runtime/shared/src/geomroutines.cpp
   Engine/runtime/shared/src/impl_common.cpp
+  Engine/runtime/kernel/src/sys/win/interface_helpers.cpp
   Engine/runtime/server/src/interlink.cpp
   Engine/runtime/world/src/intersect_line.cpp
   Engine/runtime/world/src/intersectsweptsphere.cpp
@@ -86,9 +82,11 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/lightmap_compress.cpp
   Engine/runtime/shared/src/lightmap_planes.cpp
   Engine/runtime/client/src/linesystem.cpp
+  Engine/runtime/kernel/src/sys/win/load_pcx.cpp
   Engine/runtime/kernel/net/src/localdriver.cpp
   Engine/runtime/client/src/ltbenchmark_impl.cpp
   Engine/sdk/inc/lterror.cpp
+  Engine/runtime/kernel/src/sys/win/lthread.cpp
   Engine/runtime/client/src/ltinfo_impl.cpp
   Engine/runtime/kernel/mem/src/ltmemory.cpp
   Engine/runtime/shared/src/ltmessage.cpp
@@ -139,6 +137,8 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/spritecontrolimpl.cpp
   Engine/runtime/shared/src/stacktrace.cpp
   Engine/runtime/shared/src/stdlterror.cpp
+  Engine/runtime/kernel/src/sys/win/streamsim.cpp
+  Engine/runtime/kernel/src/sys/win/stringmgr.cpp
   Engine/runtime/shared/src/strtools.cpp
   Engine/runtime/kernel/src/sys/win/timemgr.cpp
   Engine/runtime/model/src/transformmaker.cpp

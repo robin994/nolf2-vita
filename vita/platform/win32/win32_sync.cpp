@@ -37,3 +37,276 @@ void WINAPI LeaveCriticalSection(LPCRITICAL_SECTION cs)
 {
 	sceKernelUnlockLwMutex((SceKernelLwMutexWork*)cs->impl, 1);
 }
+
+// --- Kernel objects: events, threads and files (windows.h).
+//
+// A handle points to one object, with a reference count: CloseHandle drops
+// the caller's reference, a running thread holds one on its own handle
+// until it returns. An event is manual or auto reset; a thread's handle is
+// signalled when the thread has returned, as on Windows. All waits share
+// one lock and one condition variable, so a wait on several objects
+// (WaitForMultipleObjects) and PulseEvent are exact: these objects are few
+// and rarely signalled, so the shared lock costs nothing that matters.
+
+#include <pthread.h>
+#include <errno.h>
+#include <time.h>
+#include <sys/time.h>
+
+#include "win32_internal.h"
+
+namespace
+{
+enum KType
+{
+	kEvent = 0x45564E54,  // "EVNT"
+	kThread = 0x54485244, // "THRD"
+};
+
+struct KObject
+{
+	KType type;
+	int refs;
+	bool signaled;
+	bool manual;
+	unsigned pulses; // PulseEvent count: a waiter that saw it change wakes
+	LPTHREAD_START_ROUTINE start;
+	void* param;
+	DWORD exitCode;
+};
+
+pthread_mutex_t g_Lock = PTHREAD_MUTEX_INITIALIZER;
+pthread_cond_t g_Changed = PTHREAD_COND_INITIALIZER;
+
+KObject* NewObject(KType type, bool manual, bool signaled)
+{
+	KObject* o = (KObject*)calloc(1, sizeof(KObject));
+	if (!o)
+		return NULL;
+	o->type = type;
+	o->refs = 1;
+	o->manual = manual;
+	o->signaled = signaled;
+	return o;
+}
+
+KObject* AsObject(HANDLE h)
+{
+	KObject* o = (KObject*)h;
+	if (!o || o == (KObject*)INVALID_HANDLE_VALUE || (o->type != kEvent && o->type != kThread))
+		return NULL;
+	return o;
+}
+
+// With g_Lock held
+void ReleaseLocked(KObject* o)
+{
+	if (--o->refs > 0)
+		return;
+	o->type = (KType)0;
+	free(o);
+}
+
+void* ThreadMain(void* arg)
+{
+	KObject* o = (KObject*)arg;
+	DWORD code = o->start(o->param);
+	pthread_mutex_lock(&g_Lock);
+	o->exitCode = code;
+	o->signaled = true;
+	pthread_cond_broadcast(&g_Changed);
+	ReleaseLocked(o);
+	pthread_mutex_unlock(&g_Lock);
+	return NULL;
+}
+
+void Deadline(DWORD ms, struct timespec* until)
+{
+	struct timeval now;
+	gettimeofday(&now, NULL);
+	long long ns = (long long)now.tv_usec * 1000 + (long long)(ms % 1000) * 1000000;
+	until->tv_sec = now.tv_sec + ms / 1000 + (time_t)(ns / 1000000000);
+	until->tv_nsec = (long)(ns % 1000000000);
+}
+
+// Wait until one of the objects (or all, if all) is signalled. With g_Lock
+// held. Returns WAIT_OBJECT_0 + index, WAIT_TIMEOUT or WAIT_FAILED.
+DWORD WaitLocked(DWORD count, KObject* const* objs, bool all, DWORD timeout_ms)
+{
+	struct timespec until;
+	if (timeout_ms != INFINITE && timeout_ms != 0)
+		Deadline(timeout_ms, &until);
+	unsigned pulses[64];
+	for (DWORD i = 0; i < count; ++i)
+		pulses[i] = objs[i]->pulses;
+	for (;;)
+	{
+		if (all)
+		{
+			DWORD ready = 0;
+			for (DWORD i = 0; i < count; ++i)
+				if (objs[i]->signaled)
+					++ready;
+			if (ready == count)
+			{
+				for (DWORD i = 0; i < count; ++i)
+					if (objs[i]->type == kEvent && !objs[i]->manual)
+						objs[i]->signaled = false;
+				return WAIT_OBJECT_0;
+			}
+		}
+		else
+		{
+			for (DWORD i = 0; i < count; ++i)
+			{
+				if (objs[i]->signaled || objs[i]->pulses != pulses[i])
+				{
+					if (objs[i]->signaled && objs[i]->type == kEvent && !objs[i]->manual)
+						objs[i]->signaled = false;
+					return WAIT_OBJECT_0 + i;
+				}
+			}
+		}
+		if (timeout_ms == 0)
+			return WAIT_TIMEOUT;
+		if (timeout_ms == INFINITE)
+			pthread_cond_wait(&g_Changed, &g_Lock);
+		else if (pthread_cond_timedwait(&g_Changed, &g_Lock, &until) == ETIMEDOUT)
+			timeout_ms = 0; // one last look, then time out
+	}
+}
+} // namespace
+
+HANDLE WINAPI CreateEventA(LPSECURITY_ATTRIBUTES, BOOL manual_reset, BOOL initial_state, LPCSTR)
+{
+	KObject* o = NewObject(kEvent, manual_reset != FALSE, initial_state != FALSE);
+	if (!o)
+		nolf2_set_last_error(ERROR_NOT_ENOUGH_MEMORY);
+	return (HANDLE)o;
+}
+
+static BOOL SetEventState(HANDLE h, int op)
+{
+	KObject* o = AsObject(h);
+	if (!o || o->type != kEvent)
+	{
+		nolf2_set_last_error(ERROR_INVALID_HANDLE);
+		return FALSE;
+	}
+	pthread_mutex_lock(&g_Lock);
+	if (op == 0)
+		o->signaled = false;
+	else if (op == 1)
+	{
+		o->signaled = true;
+		pthread_cond_broadcast(&g_Changed);
+	}
+	else
+	{
+		// PulseEvent: wake every waiter there is now and leave the event
+		// reset (Windows wakes only one for an auto-reset event; the
+		// engine pulses only its manual one, lthread.cpp)
+		++o->pulses;
+		o->signaled = false;
+		pthread_cond_broadcast(&g_Changed);
+	}
+	pthread_mutex_unlock(&g_Lock);
+	return TRUE;
+}
+
+BOOL WINAPI SetEvent(HANDLE h)
+{
+	return SetEventState(h, 1);
+}
+
+BOOL WINAPI ResetEvent(HANDLE h)
+{
+	return SetEventState(h, 0);
+}
+
+BOOL WINAPI PulseEvent(HANDLE h)
+{
+	return SetEventState(h, 2);
+}
+
+DWORD WINAPI WaitForSingleObject(HANDLE h, DWORD timeout_ms)
+{
+	return WaitForMultipleObjects(1, &h, FALSE, timeout_ms);
+}
+
+DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL wait_all, DWORD timeout_ms)
+{
+	KObject* objs[64];
+	if (count == 0 || count > 64)
+	{
+		nolf2_set_last_error(ERROR_INVALID_PARAMETER);
+		return WAIT_FAILED;
+	}
+	for (DWORD i = 0; i < count; ++i)
+	{
+		objs[i] = AsObject(handles[i]);
+		if (!objs[i])
+		{
+			nolf2_set_last_error(ERROR_INVALID_HANDLE);
+			return WAIT_FAILED;
+		}
+	}
+	pthread_mutex_lock(&g_Lock);
+	DWORD r = WaitLocked(count, objs, wait_all != FALSE, timeout_ms);
+	pthread_mutex_unlock(&g_Lock);
+	return r;
+}
+
+HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID param, DWORD flags, LPDWORD thread_id)
+{
+	if (flags & 0x4) // CREATE_SUSPENDED: no caller of the game uses it
+		nolf2_log("CreateThread: CREATE_SUSPENDED is not supported, the thread starts now");
+	KObject* o = NewObject(kThread, true, false);
+	if (!o)
+	{
+		nolf2_set_last_error(ERROR_NOT_ENOUGH_MEMORY);
+		return NULL;
+	}
+	o->start = start;
+	o->param = param;
+	o->refs = 2; // the caller's handle and the running thread
+	pthread_attr_t attr;
+	pthread_attr_init(&attr);
+	// Windows' default stack is 1 MB
+	pthread_attr_setstacksize(&attr, stack ? stack : 1024 * 1024);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	pthread_t t;
+	int err = pthread_create(&t, &attr, ThreadMain, o);
+	pthread_attr_destroy(&attr);
+	if (err)
+	{
+		free(o);
+		nolf2_set_last_error(ERROR_NOT_ENOUGH_MEMORY);
+		return NULL;
+	}
+	if (thread_id)
+		*thread_id = (DWORD)(uintptr_t)o;
+	return (HANDLE)o;
+}
+
+BOOL WINAPI CloseHandle(HANDLE h)
+{
+	if (nolf2_is_file_handle(h))
+		return nolf2_close_file_handle(h);
+	KObject* o = AsObject(h);
+	if (!o)
+	{
+		nolf2_set_last_error(ERROR_INVALID_HANDLE);
+		return FALSE;
+	}
+	pthread_mutex_lock(&g_Lock);
+	ReleaseLocked(o);
+	pthread_mutex_unlock(&g_Lock);
+	return TRUE;
+}
+
+BOOL WINAPI DeleteObject(HANDLE)
+{
+	// GDI refuses a kernel object: windows.h
+	return FALSE;
+}

@@ -498,3 +498,48 @@ docs/           questo piano, census.md
 - **Portato:** `de_memory.cpp` (`HeapCompact` diventa `malloc_trim`).
 - Census 935/1028, portabili 923/923. Il link dell'eboot ora manca di
   **150 nomi**.
+
+### F2, 2026-12-21 (quinta parte: lo strato Win32)
+
+- **`nolf2_win32` completo per quanto chiede il link:**
+  - percorsi: `vita_path.cpp` traduce ogni percorso Win32 (backslash,
+    relativo alla cartella corrente, lettera di unità, `.`/`..`) sotto
+    `ux0:data/nolf2`. Le funzioni di libc che ricevono percorsi (`fopen`,
+    `open`, `stat`, `remove`, `rename`, `mkdir`, `rmdir`, `unlink`, `access`,
+    `opendir`, `chdir`, `getcwd`) sono avvolte al link (`--wrap`), così il
+    codice portabile resta com'è. Provato sull'host;
+  - file: `CreateDirectory`, `DeleteFile`, `CopyFile`, `MoveFile`,
+    `OpenFile`, `GetModuleFileName`, `GetTempPath`/`GetTempFileName` (come
+    Win32), `_findfirst` con i pattern Win32, `_splitpath`/`_makepath`,
+    `CreateFile`/`ReadFile`/`WriteFile`/`SetFilePointer`/`GetFileSize`;
+  - moduli: `LoadLibrary`/`GetProcAddress`/`FreeLibrary`/`GetModuleHandle`.
+    I tre moduli del gioco si trovano per nome nell'eboot, con conteggio dei
+    riferimenti; ogni altra DLL dei dati dell'utente (`CRes.dll`,
+    `SRes.dll`) si legge come PE solo per le risorse, senza eseguire nulla.
+    `LoadString`, `FindResource`/`LoadResource`/`SizeofResource` e la
+    tabella dei messaggi per `FormatMessage(FROM_HMODULE)` leggono la
+    sezione `.rsrc`, con UTF-16 convertito in cp1252. Così i testi sono
+    quelli del gioco PC dell'utente, nella sua lingua: la domanda aperta su
+    `stringmgr.cpp` è chiusa;
+  - `FormatMessage` con gli inserti Win32 (`%1`, `%1!d!`, `%n`, `%0`...),
+    `LocalAlloc`/`LocalFree`, `lstr*`, `wsprintf`, `_mbs*` a un byte;
+  - `.ini` (`Get/WritePrivateProfileString` con le regole di Win32), il
+    registro che risponde sempre "chiave assente";
+  - eventi manual/auto-reset, `PulseEvent`, `WaitForMultipleObjects`,
+    thread con handle segnalato alla fine, `CloseHandle`;
+  - la finestra unica: procedura, coda dei messaggi, stato dei tasti per
+    `GetAsyncKeyState`, cursore, 960×544.
+- **Portati nell'engine:** `stringmgr.cpp` (con il ramo Windows anche su
+  Vita), `streamsim.cpp`, `lthread.cpp`, `bindmgr.cpp`, `de_file.cpp`,
+  `dstreamopenqueuemgr.cpp`, `interface_helpers.cpp`, `load_pcx.cpp`. Nuovo
+  `vita/platform/kernel/ltthread_vita.cpp`: `CSysThread` sui thread Vita.
+  `Sleep`/`Wakeup` usano i segnali del thread, perché la Vita non sospende
+  un altro thread; l'unico utente, il loader del server, dorme solo da sé.
+- Census 942/1028, portabili 936/936. Il link dell'eboot ora manca di
+  **80 nomi**.
+- **Rischio R17 (si vede solo a runtime):** su Windows i costruttori
+  statici delle DLL giravano a `LoadLibrary`, a engine avviato. Nell'eboot
+  girano prima di `main`. Lo scaricamento e il ricaricamento di
+  `object.lto` (a ogni avvio del server) davano variabili globali nuove;
+  nell'eboot restano quelle vecchie. È il primo sospetto se il secondo
+  avvio di una partita si comporta male.

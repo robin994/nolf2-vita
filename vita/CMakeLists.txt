@@ -133,6 +133,10 @@ function(nolf2_dsp_library target pid)
 endfunction()
 
 nolf2_dsp_library(lt_engine Lithtech)
+# The engine's platform files written for the Vita, in place of sys/win
+# ones that are Windows through and through (vita/platform/kernel)
+target_sources(lt_engine PRIVATE
+  ${NOLF2_VITA}/platform/kernel/ltthread_vita.cpp)
 nolf2_dsp_library(lt_ui Lib_UI)
 nolf2_dsp_library(lt_iltsound Lib_ILTSound)
 nolf2_dsp_library(game_clientshellshared ClientShellShared)
@@ -150,9 +154,16 @@ nolf2_dsp_library(lt_regmgr RegMgr)
 # engine's set (NOLF2_ENGINE_LIBS) that modules may not reach.
 # ---------------------------------------------------------------------------
 add_library(nolf2_win32 STATIC
+  ${NOLF2_VITA}/platform/vita_path.cpp
+  ${NOLF2_VITA}/platform/win32/win32_file.cpp
   ${NOLF2_VITA}/platform/win32/win32_math.cpp
+  ${NOLF2_VITA}/platform/win32/win32_misc.cpp
+  ${NOLF2_VITA}/platform/win32/win32_module.cpp
+  ${NOLF2_VITA}/platform/win32/win32_profile.cpp
+  ${NOLF2_VITA}/platform/win32/win32_registry.cpp
   ${NOLF2_VITA}/platform/win32/win32_sync.cpp
-  ${NOLF2_VITA}/platform/win32/win32_time.cpp)
+  ${NOLF2_VITA}/platform/win32/win32_time.cpp
+  ${NOLF2_VITA}/platform/win32/win32_window.cpp)
 target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 
 # ---------------------------------------------------------------------------
@@ -254,6 +265,10 @@ add_executable(nolf2 EXCLUDE_FROM_ALL ${NOLF2_MODULE_OBJECTS})
 set_source_files_properties(${NOLF2_MODULE_OBJECTS} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 set_target_properties(nolf2 PROPERTIES LINKER_LANGUAGE CXX)
 add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx)
+# The C library's path functions translate Win32 paths first (vita_path.h)
+foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opendir chdir getcwd)
+  target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
+endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
   nolf2_win32 SceCtrl_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)

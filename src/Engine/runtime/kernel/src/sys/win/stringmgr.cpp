@@ -106,7 +106,56 @@ void str_ShowAllStringsAllocated(StringShowFn fn, void *pUser)
 uint8* str_FormatString(CBindModuleType *hModule, int stringCode, va_list *marker, int *bufferLen)
 {
 
-#ifndef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the game's strings come from its resource DLL as on Windows: the Vita's Win32 layer reads CRes.dll's string table (LoadString) and formats with Win32's rules (FormatMessage), where the Linux server had no strings
+
+	WinBind *pBind = (WinBind*)hModule;
+	*bufferLen = 0;
+
+	// Load the string..
+	char tempBuffer[5000];
+	uint32 nBytes = LoadString((HINSTANCE)pBind->m_hInstance, stringCode, (char*)tempBuffer, sizeof(tempBuffer));
+	if(nBytes == 0)
+	{
+		if(g_bDebugStrings)
+			dsi_ConsolePrint("Couldn't get string %d", stringCode);
+		
+		return LTFALSE;
+	}
+
+	// Format it.
+	uint8 *pBuffer = NULL;
+
+	nBytes = FormatMessage(FORMAT_MESSAGE_FROM_STRING|FORMAT_MESSAGE_ALLOCATE_BUFFER,
+						tempBuffer,
+						0,
+						0,
+						(char*)&pBuffer,
+						1,
+						marker
+						);
+
+	if(nBytes == 0)
+	{
+		//make sure that the buffer is cleared
+		if(pBuffer)
+			LocalFree(pBuffer);
+
+		if(g_bDebugStrings)
+			dsi_ConsolePrint("FormatMessage error on string %d", stringCode);
+
+		return LTNULL;
+	}
+	else
+	{
+		// There should be a better way to do this.. FormatMessage doesn't define
+		// its return value very well at all so we just allocate 2 bytes for
+		// each character to make sure.
+		nBytes = (nBytes + 1) * 2;
+		*bufferLen = (int)nBytes;
+		return pBuffer;
+	}
+#elif !defined(__LINUX)
 
 	WinBind *pBind = (WinBind*)hModule;
 	*bufferLen = 0;
@@ -165,7 +214,11 @@ uint8* str_FormatString(CBindModuleType *hModule, int stringCode, va_list *marke
 void str_FreeStringBuffer(uint8 *pBuffer)
 {
 
-#ifndef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the buffer FormatMessage allocated (LocalAlloc, vita/platform/win32) is freed as on Windows
+	if(pBuffer)
+		LocalFree(pBuffer);
+#elif !defined(__LINUX)
 	if(pBuffer)
 		LocalFree(pBuffer);
 #else

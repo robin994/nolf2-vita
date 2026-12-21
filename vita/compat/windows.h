@@ -85,6 +85,7 @@ typedef void     *HGLOBAL;
 
 #define WINAPI
 #define WINAPIV
+typedef INT_PTR (WINAPI *FARPROC)();
 #define APIENTRY
 #define CALLBACK
 #define PASCAL
@@ -180,9 +181,76 @@ int   WINAPI MessageBoxA(HWND hwnd, LPCSTR text, LPCSTR caption, UINT type);
 #define IDYES 6
 #define IDNO 7
 
-#define ERROR_SUCCESS        0L
-#define ERROR_FILE_NOT_FOUND 2L
-#define ERROR_MORE_DATA      234L
+#define ERROR_SUCCESS           0L
+#define ERROR_FILE_NOT_FOUND    2L
+#define ERROR_PATH_NOT_FOUND    3L
+#define ERROR_ACCESS_DENIED     5L
+#define ERROR_INVALID_HANDLE    6L
+#define ERROR_NOT_ENOUGH_MEMORY 8L
+#define ERROR_WRITE_FAULT       29L
+#define ERROR_FILE_EXISTS       80L
+#define ERROR_INVALID_PARAMETER 87L
+#define ERROR_INSUFFICIENT_BUFFER 122L
+#define ERROR_MOD_NOT_FOUND     126L
+#define ERROR_PROC_NOT_FOUND    127L
+#define ERROR_ALREADY_EXISTS    183L
+#define ERROR_MORE_DATA         234L
+#define ERROR_RESOURCE_DATA_NOT_FOUND 1812L
+#define ERROR_RESOURCE_TYPE_NOT_FOUND 1813L
+#define ERROR_RESOURCE_NAME_NOT_FOUND 1814L
+void  WINAPI SetLastError(DWORD error);
+
+/* The local heap (FormatMessage's FORMAT_MESSAGE_ALLOCATE_BUFFER): malloc. */
+typedef void *HLOCAL;
+#define LMEM_FIXED    0x0000
+#define LMEM_ZEROINIT 0x0040
+HLOCAL WINAPI LocalAlloc(UINT flags, SIZE_T size);
+HLOCAL WINAPI LocalFree(HLOCAL mem);
+
+/* Modules (bindmgr.cpp, ClientFXDB.cpp, the sound and music drivers):
+ * vita/platform/win32/win32_module.cpp. The game's DLLs (CShell, Object,
+ * ClientFx) are linked into the eboot, each apart with its own exports
+ * (tools/link_module.py): LoadLibrary finds them by name and GetProcAddress
+ * gives their exports. Any other DLL file (CRes.dll, SRes.dll: resources
+ * only) is read as data for its resources; nothing in it is run. A driver
+ * DLL the Vita has none of (DirectSound, DirectMusic, Bink) is not found,
+ * as on a PC without it. */
+HMODULE WINAPI LoadLibraryA(LPCSTR name);
+HMODULE WINAPI GetModuleHandleA(LPCSTR name);
+FARPROC WINAPI GetProcAddress(HMODULE module, LPCSTR name);
+BOOL    WINAPI FreeLibrary(HMODULE module);
+#define LoadLibrary     LoadLibraryA
+#define GetModuleHandle GetModuleHandleA
+
+/* File handles (streamsim.cpp's ILTStream on a file): on a file descriptor,
+ * through the platform's path translation; CloseHandle closes them. */
+#define GENERIC_READ     0x80000000UL
+#define GENERIC_WRITE    0x40000000UL
+#define FILE_SHARE_READ  0x00000001
+#define FILE_SHARE_WRITE 0x00000002
+#define CREATE_NEW        1
+#define CREATE_ALWAYS     2
+#define OPEN_EXISTING     3
+#define OPEN_ALWAYS       4
+#define TRUNCATE_EXISTING 5
+#define FILE_ATTRIBUTE_NORMAL 0x00000080
+#define FILE_BEGIN   0
+#define FILE_CURRENT 1
+#define FILE_END     2
+#define INVALID_FILE_SIZE ((DWORD)0xFFFFFFFF)
+HANDLE WINAPI CreateFileA(LPCSTR path, DWORD access, DWORD share, struct _SECURITY_ATTRIBUTES *sa, DWORD disposition, DWORD flags, HANDLE templ);
+BOOL   WINAPI ReadFile(HANDLE file, LPVOID buffer, DWORD size, LPDWORD read, LPVOID overlapped);
+BOOL   WINAPI WriteFile(HANDLE file, LPCVOID buffer, DWORD size, LPDWORD written, LPVOID overlapped);
+DWORD  WINAPI SetFilePointer(HANDLE file, LONG distance, LONG *distance_high, DWORD method);
+DWORD  WINAPI GetFileSize(HANDLE file, LPDWORD size_high);
+#define CreateFile CreateFileA
+
+/* The temporary folder (the engine copies files out of the .rez to it):
+ * temp\ in the game's data folder. */
+DWORD WINAPI GetTempPathA(DWORD size, LPSTR out);
+UINT  WINAPI GetTempFileNameA(LPCSTR dir, LPCSTR prefix, UINT unique, LPSTR out);
+#define GetTempPath     GetTempPathA
+#define GetTempFileName GetTempFileNameA
 
 /* Settings files (launcher.ini, src/modern/settings/settings_ini.h):
  * vita/platform/win32_profile.c, a real .ini reader and writer. */
@@ -318,6 +386,8 @@ HANDLE WINAPI CreateEventA(LPSECURITY_ATTRIBUTES sa, BOOL manual_reset, BOOL ini
 BOOL   WINAPI SetEvent(HANDLE event);
 BOOL   WINAPI ResetEvent(HANDLE event);
 DWORD  WINAPI WaitForSingleObject(HANDLE object, DWORD timeout_ms);
+DWORD  WINAPI WaitForMultipleObjects(DWORD count, const HANDLE *objects, BOOL wait_all, DWORD timeout_ms);
+BOOL   WINAPI PulseEvent(HANDLE event);
 HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID param, DWORD flags, LPDWORD thread_id);
 BOOL   WINAPI CloseHandle(HANDLE object);
 /* GDI's object release. The loading screen calls it on its two events (a
@@ -374,7 +444,6 @@ BOOL   WINAPI DeleteObject(HANDLE object);
 #define PM_NOREMOVE 0x0000
 #define PM_REMOVE   0x0001
 typedef LRESULT (CALLBACK *WNDPROC)(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
-typedef INT_PTR (WINAPI *FARPROC)();
 typedef struct tagMSG {
 	HWND   hwnd;
 	UINT   message;
