@@ -35,6 +35,12 @@
 #else
 #include <string>
 #endif
+#ifdef NOLF2SRC_VITA
+// Vita: the vector fonts rasterise with stb_truetype in place of GDI (vita/platform/vita_truetype.h); the DC of the code below stands for the face, and VitaFace reads it back
+#include "vita_truetype.h"
+
+static inline VitaTrueTypeFace const* VitaFace( HDC hDC ) { return ( VitaTrueTypeFace const* )hDC; }
+#endif
 
 // get the ILTTexInterface from the interface database
 static ILTTexInterface *pTexInterface = NULL;
@@ -128,7 +134,12 @@ class InstalledFontFace
 
 		InstalledFontFace( )
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: the face starts empty (its constructor)
+
+#else
 			m_hFont = NULL;
+#endif
 			m_bDeleteFile = false;
 			m_nHeight = 0;
 		}
@@ -142,7 +153,12 @@ class InstalledFontFace
 		bool Init( char const* pszFontFile, char const* pszFontFace, int nHeight );
 		void Term( );
 
+#ifdef NOLF2SRC_VITA
+		// Vita: the face read from the font file in place of the GDI font
+		VitaTrueTypeFace&	GetFace( ) { return m_Face; }
+#else
 		HFONT			GetHFont( ) { return m_hFont; }
+#endif
 		char const*		GetFontFile( ) { return m_sFontFile.c_str( ); }
 		char const*		GetFontFace( ) { return m_sFontFace.c_str( ); }
 		int				GetHeight( ) { return m_nHeight; }
@@ -151,7 +167,12 @@ class InstalledFontFace
 
 		std::string		m_sFontFile;
 		std::string		m_sFontFace;
+#ifdef NOLF2SRC_VITA
+		// Vita: the face read from the font file in place of the GDI font
+		VitaTrueTypeFace	m_Face;
+#else
 		HFONT			m_hFont;
+#endif
 		bool			m_bDeleteFile;
 		int				m_nHeight;
 };
@@ -200,6 +221,28 @@ bool InstalledFontFace::Init( char const* pszFontFile, char const* pszFontFace, 
 		// Signal ourselves to delete the temporary copy of the font file.
 		m_bDeleteFile = bFileCopied;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: no fonts are installed on the Vita: the face named in the layout is read from the font file with stb_truetype (vita_truetype.h). Without a file the face would have to be a system font, which the Vita has none of: that fails, as GDI fails for a face it does not find. A file with no face of that name gives its first face, reported
+	}
+	else
+	{
+		DEBUG_PRINT( 1, ( "InstalledFontFace::Init:  No font file for face %s, and no system fonts.", pszFontFace ));
+		return false;
+	}
+
+	bool bFaceFound = false;
+	int nLoad = m_Face.Load( szOutName, pszFontFace, nHeight, bFaceFound );
+	if( nLoad != VitaTrueTypeFace::kLoad_Ok )
+	{
+		DEBUG_PRINT( 1, ( "InstalledFontFace::Init:  Could not read font file %s.", szOutName ));
+		if( m_bDeleteFile )
+			DeleteFile( szOutName );
+		m_bDeleteFile = false;
+		return false;
+	}
+	if( !bFaceFound )
+		DEBUG_PRINT( 1, ( "InstalledFontFace::Init:  No face %s in %s, using its first face.", pszFontFace, szOutName ));
+#else
 		// Add the font resource.
 		if( !AddFontResource( szOutName ))
 		{
@@ -228,6 +271,7 @@ bool InstalledFontFace::Init( char const* pszFontFile, char const* pszFontFace, 
 		DEBUG_PRINT( 1, ( "InstalledFontFace::Init:  Could not create font face %s.", pszFontFace ));
 		return false;
 	}
+#endif
 
 	m_sFontFile = szOutName;
 	m_sFontFace = pszFontFace;
@@ -247,6 +291,14 @@ bool InstalledFontFace::Init( char const* pszFontFile, char const* pszFontFace, 
 void InstalledFontFace::Term( )
 {
 	// Delete the font.
+#ifdef NOLF2SRC_VITA
+	// Vita: free the face; no font resource was installed
+	m_Face.Free( );
+
+	// Delete the temporary copy of the font file.
+	if( !m_sFontFile.empty( ))
+	{
+#else
 	if( m_hFont )
 	{
 		DeleteObject( m_hFont );
@@ -257,6 +309,7 @@ void InstalledFontFace::Term( )
 	if( !m_sFontFile.empty( ))
 	{
 		RemoveFontResource( m_sFontFile.c_str( ));
+#endif
 
 		// Check if we should delete the file.
 		if( m_bDeleteFile )
@@ -495,8 +548,17 @@ static bool CreateGlyphBitmap( HDC hDC, int nGlyphWidth, int nGlyphHeight, BITMA
 	bmi.bmiHeader.biCompression  = BI_RGB;
 	bmi.bmiHeader.biSizeImage	 = WIDTHBYTES( 24, nGlyphWidth ) * nGlyphHeight;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the bitmap is plain memory with the same layout, zeroed as a new DIB section is; hBitmap stays NULL
+	LT_MEM_TRACK_ALLOC( pDibBits = new uint8[ bmi.bmiHeader.biSizeImage ], LT_MEM_TYPE_UI );
+	hBitmap = NULL;
+	if( pDibBits )
+		memset( pDibBits, 0, bmi.bmiHeader.biSizeImage );
+	if( !pDibBits )
+#else
 	hBitmap = CreateDIBSection( hDC, &bmi, DIB_RGB_COLORS, ( void** )&pDibBits, LTNULL, 0 );
 	if( !hBitmap )
+#endif
 	{
 		DEBUG_PRINT( 1, ( "CreateGlyphBitmap: Could not create bitmap." ));
 		return false;
@@ -699,6 +761,10 @@ static bool GetGlyphSizes( HDC hDC, char const* pszChars, int nLen, TEXTMETRIC c
 		uint32 uChar = *(( uint8* )&nChar );
 
 		// Get the glyph metrics for this glyph.
+#ifdef NOLF2SRC_VITA
+		// Vita: GetGlyphOutline(GGO_METRICS) from the face; a character the font lacks is its glyph 0, so there is no failure to fall back from
+		VitaFace( hDC )->GetGlyphMetrics(( uint8 )uChar, glyphMetrics );
+#else
 		if( GDI_ERROR == GetGlyphOutline( hDC, uChar, GGO_METRICS, &glyphMetrics,
 			0, NULL, &mat ))
 		{
@@ -707,6 +773,7 @@ static bool GetGlyphSizes( HDC hDC, char const* pszChars, int nLen, TEXTMETRIC c
 				0, NULL, &mat ))
 			return false;
 		}
+#endif
 
 		sizeMaxGlyphSize.cx = Max( sizeMaxGlyphSize.cx, ( long )glyphMetrics.gmBlackBoxX );
 
@@ -755,15 +822,25 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 	}
 
 	// Get the font to use.
+#ifdef NOLF2SRC_VITA
+	// Vita: the font is the face read from the font file
+	if( !installedFontFace.GetFace( ).IsLoaded( ))
+#else
 	HFONT hFont = installedFontFace.GetHFont( );
 	if( !hFont )
+#endif
 	{
 		DEBUG_PRINT( 1, ("CUIVectorFont::CreateFontTextureAndTable:  Invalid font." ));
 		return false;
 	}
 
 	// Create a DC.
+#ifdef NOLF2SRC_VITA
+	// Vita: there is no GDI: the DC stands for the face, whose glyphs are measured and drawn through it (VitaFace)
+	HDC hDC = ( HDC )&installedFontFace.GetFace( );
+#else
 	HDC hDC = CreateCompatibleDC( NULL );
+#endif
 	if( !hDC )
 	{
 		DEBUG_PRINT( 1, ("CUIVectorFont::CreateFontTextureAndTable:  Couldn't create DC." ));
@@ -808,6 +885,10 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 	{
 		// The font must be selected into the dc before the bitmap, because Win98 will refuse
 		// to anti-alias without the font selected first.
+#ifdef NOLF2SRC_VITA
+		// Vita: no DC to set up: the font's metrics come from the face
+		VitaFace( hDC )->GetTextMetric( textMetric );
+#else
 		SelectObject( hDC, hFont );
 
 		// Select the bitmap into the context.
@@ -821,6 +902,7 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 
 		// Get the metric info on the font.
 		GetTextMetrics( hDC, &textMetric );
+#endif
 
 		// Get the sizes of each glyph.
 		bOk = GetGlyphSizes( hDC, pszChars, nLen, textMetric, aGlyphMetrics, sizeMaxGlyphSize );
@@ -831,7 +913,13 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 
 		// Get the size of the default character.
 		SIZE sizeTextExtent;
+#ifdef NOLF2SRC_VITA
+		// Vita: the extent of one space: its advance, and the font's cell height
+		sizeTextExtent.cx = VitaFace( hDC )->GetCharAdvance( ' ' );
+		sizeTextExtent.cy = textMetric.tmHeight;
+#else
 		GetTextExtentPoint32( hDC, " ", 1, &sizeTextExtent );
+#endif
 		m_DefaultCharScreenWidth 	= static_cast<uint8>(sizeTextExtent.cx);
 		m_DefaultCharScreenHeight 	= static_cast<uint8>(sizeTextExtent.cy);
 		m_DefaultVerticalSpacing	= ( uint32 )((( float )m_DefaultCharScreenHeight / 4.0f ) + 0.5f );
@@ -927,6 +1015,11 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 
 			// Write out the glyph.  We can't use GetGlyphOutline to get the bitmap since
 			// it has a lot of corruption bugs with it.
+#ifdef NOLF2SRC_VITA
+			// Vita: TextOut of the character into the glyph bitmap, white on black, drawn with stb_truetype (vita_truetype.h); it cannot fail
+			VitaFace( hDC )->DrawChar24(( uint8 )nChar, ptTextOutOffset.x, ptTextOutOffset.y, pDibBits,
+				bmi.bmiHeader.biWidth, -bmi.bmiHeader.biHeight, WIDTHBYTES( 24, bmi.bmiHeader.biWidth ));
+#else
 			if( !TextOut( hDC, ptTextOutOffset.x, ptTextOutOffset.y, &nChar, 1 ))
 			{
 				bOk = false;
@@ -935,6 +1028,7 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 
 			// Make sure the GDI is done with our bitmap.
 			GdiFlush( );
+#endif
 
 			// Fill in the font character map if we have one.
 			if( m_pFontMap )
@@ -975,7 +1069,13 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 		if ( bWriteFontBitmap )
 		{
 			char szTextFace[_MAX_PATH];
+#ifdef NOLF2SRC_VITA
+			// Vita: the face name asked for, as GDI gives it back for a face it found
+			strncpy( szTextFace, installedFontFace.GetFontFace( ), sizeof( szTextFace ));
+			szTextFace[sizeof( szTextFace ) - 1] = 0;
+#else
 			GetTextFace( hDC, sizeof( szTextFace ), szTextFace );
+#endif
 			char szFileName[_MAX_PATH];
 			sprintf( szFileName, "Font_%s.bmp", szTextFace );
 
@@ -1013,25 +1113,44 @@ bool CUIVectorFont::CreateFontTextureAndTable( InstalledFontFace& installedFontF
 	}
 
 	// Don't need bitmap anymore.
+#ifdef NOLF2SRC_VITA
+	// Vita: the glyph bitmap is plain memory (CreateGlyphBitmap)
+	if( pDibBits )
+	{
+		delete[] pDibBits;
+		pDibBits = NULL;
+	}
+#else
 	if( hBitmap )
 	{
 		DeleteObject( hBitmap );
 		hBitmap = NULL;
 	}
+#endif
 
 	// Don't nee font anymore.
+#ifdef NOLF2SRC_VITA
+	// Vita: the face is freed once, by InstalledFontFace::Term; GDI's second DeleteObject of the font there was harmless, a second free would not be
+
+#else
 	if( hFont )
 	{
 		DeleteObject( hFont );
 		hFont = NULL;
 	}
+#endif
 
 	// Don't need dc anymore.
+#ifdef NOLF2SRC_VITA
+	// Vita: the DC is the font face (see where it is made): nothing to delete
+
+#else
 	if( hDC )
 	{
 		DeleteDC( hDC );
 		hDC = NULL;
 	}
+#endif
 
 	// Clean up if we had an error.
 	if( !bOk )

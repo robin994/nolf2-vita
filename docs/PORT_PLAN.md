@@ -167,7 +167,7 @@ docs/           questo piano, census.md
 | # | Fase | Criterio di uscita | Stato |
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
-| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 929/1027 (portabili 913/914 senza `-fpermissive`: resta `cuivectorfont.cpp`) |
+| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
 | F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
@@ -191,7 +191,7 @@ docs/           questo piano, census.md
 | R11 | **I rami `__LINUX` sono del server dedicato Linux**, non di un client: alcuni tolgono suono o rendering, altri sono stub | Ogni sito `__LINUX` è classificato (note F1). Mai fidarsi di uno stub Linux: si confronta con il ramo Windows |
 | R12 | **Binding di VC6 da `T*` a `const T*&`**: `PolyGridFX.cpp` passa `float*`/`uint8*` a funzioni che li prendono per riferimento e li avanzano; il port assume che VC6 legasse il riferimento direttamente (avanzando il puntatore del chiamante) | Verifica visiva sull'acqua (poligrid) in F3, contro la build PC |
 | R13 | **Schermata di caricamento su un thread** (`CreateThread`, eventi) che disegna mentre il thread principale carica: con un solo contesto vitaGL il rendering da due thread non è sicuro | In F2: o il contesto passa al thread di caricamento per la sua durata, o il thread principale disegna tra un passo e l'altro del caricamento; si sceglie misurando |
-| R14 | **Font vettoriali** (`cuivectorfont.cpp`): rasterizzano TrueType con GDI | Serve un rasterizzatore (FreeType o stb_truetype) che dia gli stessi glifi; decisione da prendere prima della F3 |
+| R14 | **Font vettoriali** (`cuivectorfont.cpp`): rasterizzano TrueType con GDI | Deciso: stb_truetype 1.26 (`vita/platform/vita_truetype.h`), con le metriche ricavate come GDI (altezza di cella su `usWinAscent + usWinDescent`, riquadri dei glifi, cp1252). Non riproduce l'hinting di GDI. **Verifica:** con la variabile di console `WriteFontBitmap 1` il gioco scrive la texture di ogni font in `Font_<face>.bmp`, sia su PC sia su Vita; si confrontano i dump della build PC con quelli della Vita (riquadri, offset, alpha) prima della F3 |
 | R15 | **Filtri EAX 2.0** (`USE_EAX20_HARDWARE_FILTERS`, attivi su x86 e quindi anche sulla Vita) | Il mixer software deve implementare occlusione e riverbero che il gioco chiede, o il suono non sarà fedele |
 | R16 | **Nomi esportati dalle DLL** in collisione nel link statico (stessi simboli in CShell, Object, ClientFx) | Vedi R5: link parziale e localizzazione; inventario dei simboli con `nm` in F2 |
 
@@ -361,3 +361,36 @@ docs/           questo piano, census.md
     (un id di oggetto in un `HLTSOUND`) convertiti a `uint16` passando per
     `uintptr_t`; `CallWindowProcA` prende un `FARPROC` senza `STRICT`, come
     nell'SDK di Windows.
+
+### F1, 2026-12-21 (font vettoriali: F1 chiusa)
+
+- `cuivectorfont.cpp` compila: census 930/1027, portabili 914/914. Il
+  criterio di uscita della F1 è raggiunto.
+- I font vettoriali disegnavano ogni glifo con GDI. Restano originali
+  l'impaginazione dei glifi nella texture, la tabella dei caratteri
+  (larghezza `gmBlackBoxX + 2`), la texture ARGB4444 e il dump di debug;
+  nei blocchi `NOLF2SRC_VITA` le chiamate GDI passano a
+  `vita/platform/vita_truetype.h`: `CreateFontIndirect` legge la faccia
+  nominata dal layout nel file di font del gioco (per nome, senza
+  distinguere maiuscole e minuscole; se manca si usa la prima, con un
+  messaggio), `GetTextMetrics`/`GetGlyphOutline`/`GetTextExtentPoint32`
+  danno le metriche, `TextOut` disegna il glifo bianco su nero nella
+  bitmap a 24 bit da cui il codice originale ricava l'alpha. Senza file di
+  font la faccia dovrebbe essere un font di sistema, che la Vita non ha: è
+  un errore, come quando GDI non trova la faccia.
+- stb_truetype 1.26 (dominio pubblico o MIT) è nel repository,
+  `vita/platform/third_party/stb_truetype.h`, compilato con `STBTT_STATIC`
+  così i suoi simboli restano nel file che lo include (R16). La versione
+  installata in VitaSDK (1.19) non si usa, così il build non dipende da un
+  pacchetto in più.
+- Provato sul Mac con un TTF di sistema: Arial a 24 pixel dà
+  `tmHeight` 24 (ascent 19, descent 5), lo spazio ha il riquadro 1×1 come
+  in GDI, 0x85 e 0x92 diventano «…» e «’», il glifo esce a (0,0) della
+  bitmap. Il confronto vero è con i dump della build PC (R14).
+- Nuovo `vita/compat/wingdi.h`: i tipi GDI (`BITMAPINFO`,
+  `BITMAPFILEHEADER` a 14 byte, `TEXTMETRIC`, `GLYPHMETRICS`, `MAT2`),
+  incluso da `windows.h` come nell'SDK.
+- **Per la F2**, oltre all'elenco Win32 sopra: `MulDiv` arrotonda al più
+  vicino (metà lontano da zero) e dà -1 per un divisore 0, perché il font
+  ne ricava i livelli di alpha; `GetOrCopyClientFile` (motore, `sys/win`)
+  dà il percorso del file di font, o una sua copia temporanea, al layer.

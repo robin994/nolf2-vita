@@ -502,6 +502,12 @@ int   WINAPI GetWindowTextA(HWND hwnd, LPSTR out, int size);
 }
 #endif
 
+/* The GDI types (wingdi.h), which the Windows SDK's windows.h includes
+ * unless NOGDI is defined. */
+#ifndef NOGDI
+#include <wingdi.h>
+#endif
+
 /* The Windows SDK's windows.h includes mmsystem.h (the wave formats) unless
  * WIN32_LEAN_AND_MEAN: the engine's sound headers rely on it. */
 #ifndef WIN32_LEAN_AND_MEAN
