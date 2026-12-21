@@ -67,6 +67,13 @@ KeyData::~KeyData()
 //
 // ----------------------------------------------------------------------- //
 
+#ifdef NOLF2SRC_VITA
+// Vita: the key data is packed after two strings of any length, so its floats
+// are not word-aligned: x86 loads a float from there, VFP faults. Until the
+// #undef below, "float" is a float that may be at any address.
+typedef float nolf2_packed_float __attribute__((aligned(1)));
+#define float nolf2_packed_float
+#endif
 uint8* KeyData::Copy( uint8* pData )
 {
     ILTServer* pServerDE = BaseClass::GetServerDE();
@@ -158,5 +165,8 @@ uint8* KeyData::Copy( uint8* pData )
 
 	return curDataPtr;
 }
+#ifdef NOLF2SRC_VITA
+#undef float
+#endif
 
 

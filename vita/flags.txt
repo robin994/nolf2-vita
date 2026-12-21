@@ -65,3 +65,15 @@ include src/libs/lith
 # (build/env.sh): its headers are included by name, and the modern build's
 # "../modern/xinput/clientpad.h" resolves through it to src/modern/.
 include src/nolf2src
+
+# A function that only calls itself is a compat macro renaming the function a
+# wrapper forwards to (stricmp in ltbasedefs.h, 2026-12-21): at -O2 it is a
+# silent endless loop, 883 of them in the first eboot. Never build one.
+option -Werror=infinite-recursion
+
+# R3, unaligned access: the rez, world and message readers walk packed bytes
+# through DWORD*, which x86 allows. The Vita allows it too for ldr/str, but not
+# for ldrd/strd/ldm/stm, and GCC's peephole pass joins two neighbouring word
+# loads into one of those (the first crash: CRezDir::ReadDirBlock). Casts to
+# float*, 64-bit types and structs still need an aligned pointer or memcpy.
+option -fno-peephole2

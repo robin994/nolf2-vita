@@ -532,7 +532,12 @@ void CWorldSharedBSP::AddStaticLights(ILTStream *pStream) {
                 STREAM_READ(prop_data_len);
 
                 //buffer for the property data 
+#ifdef NOLF2SRC_VITA
+                // Vita: read below as floats and vectors, so word-aligned
+                __attribute__((aligned(8))) char property_data[256];
+#else
                 char property_data[256];
+#endif
 
                 //check
                 if (prop_data_len > sizeof(property_name)) 

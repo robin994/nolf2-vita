@@ -61,8 +61,13 @@
 	#define _MAX_PATH 256
 #endif
 	#include <ctype.h>
+#ifdef NOLF2SRC_VITA
+	// Vita: vita_compat.h makes stricmp a macro for strcasecmp, which would
+	// turn this wrapper into a function that calls itself for ever
+#else
 	inline int stricmp(const char* string1, const char* string2)
 	{ return strcasecmp(string1, string2); }
+#endif
 	inline char* strupr(char* s)
 	{ while (*s) { *s = toupper(*s); ++s; } return s; }
 #endif

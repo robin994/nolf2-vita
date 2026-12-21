@@ -5,13 +5,21 @@ The console runs VitaCompanion: FTP on port 1337, commands on port 1338
 the first time, install copies nolf2.vpk to the data folder and the player
 installs it with VitaShell; after that it replaces eboot.bin over FTP. This tool touches only the game's data folder
 (ux0:data/nolf2) and its own title (NOLF20000): other titles and their files
-are never read or changed, and it sends no kill, destroy or reboot command.
+are never changed. It never sends destroy or reboot, and kill only for its
+own title.
 
     python3 -I tools/vita_deploy.py [--host IP] check     # data folder, installed or not
     python3 -I tools/vita_deploy.py [--host IP] install   # eboot (first time: the vpk, for VitaShell)
     python3 -I tools/vita_deploy.py [--host IP] launch
     python3 -I tools/vita_deploy.py [--host IP] log       # ux0:data/nolf2/log.txt -> build/vita/log.txt
+    python3 -I tools/vita_deploy.py [--host IP] run [--watchdog N] [--wait N]
     python3 -I tools/vita_deploy.py [--host IP] data GAMEDIR [--profile FILE]
+
+run closes the game if it is running, installs the eboot, launches it, and
+waits (--wait seconds at most) for a core dump that was not there before or
+for WinMain's end; then it saves log.txt and the new dump in build/vita/.
+--watchdog N makes the eboot stop itself with a core dump after N seconds
+(vita_main.cpp), to see where a hang is; without it the watchdog is off.
 
 data copies what the game reads from a PC install (retail, patched to 1.3)
 into the data folder: the archives, autoexec.cfg and Profiles/Default.prf
@@ -30,6 +38,7 @@ import ipaddress
 import os
 import socket
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VPK_DIR = os.path.join(ROOT, "build", "vita", "vita", "vpk")
@@ -107,10 +116,11 @@ class Vita:
 
 
 # What the game reads from the PC install: the archives the command line
-# (vita/platform/vita_main.cpp) and the engine (engine.rez) load, and the
+# (vita/platform/vita_main.cpp) and the engine (engine.rez) load, the engine's
+# message strings (ltmsg.dll, read for its resources only), and the
 # settings and default profile.
 DATA_FILES = ["Engine.REZ", "GAME.REZ", "GAME2.REZ", "GAMEDLL.REZ", "SOUND.REZ",
-              "autoexec.cfg"]
+              "ltmsg.dll", "autoexec.cfg"]
 DATA_OPTIONAL = ["Update_v1x3.rez", "nolf2src.rez", "MapPack001.rez",
                  "MapPack002.rez", "GameL.rez", "GameP.rez", "GameP2.rez"]
 
@@ -182,13 +192,65 @@ def install(v):
           "with VitaShell, then run install again for later eboots")
 
 
+def dumps(v):
+    return {n for n in (v.names("ux0:data") or set()) if n.endswith(".psp2dmp")}
+
+
+def save_log(v):
+    try:
+        data = v.get(DATA + "/log.txt")
+    except ftplib.error_perm:
+        data = b""
+    with open(os.path.join(ROOT, "build", "vita", "log.txt"), "wb") as f:
+        f.write(data)
+    return data
+
+
+def run(v, watchdog, wait):
+    print("kill:", v.command("kill " + TITLE_ID))
+    time.sleep(2)
+    install(v)
+    names = v.names(DATA) or set()
+    if watchdog:
+        v.ftp.storbinary("STOR " + DATA + "/watchdog.txt", io.BytesIO(b"%d\n" % watchdog))
+    elif "watchdog.txt" in names:
+        v.ftp.delete(DATA + "/watchdog.txt")
+    if "log.txt" in names:
+        v.ftp.delete(DATA + "/log.txt")
+    before = dumps(v)
+    print("launch:", v.command("launch " + TITLE_ID))
+    start = time.monotonic()
+    new, log = set(), b""
+    while time.monotonic() - start < wait:
+        time.sleep(3)
+        log = save_log(v)
+        new = dumps(v) - before
+        if new or b"main: exit()" in log or b"WinMain returned" in log:
+            break
+    print("after %d s: %s" % (time.monotonic() - start,
+                               "core dump" if new else "no core dump"))
+    for n in sorted(new):
+        # The console may still be writing it: wait for a steady size
+        size = -1
+        while v.size("ux0:data/" + n) != size:
+            size = v.size("ux0:data/" + n)
+            time.sleep(2)
+        out = os.path.join(ROOT, "build", "vita", n)
+        with open(out, "wb") as f:
+            f.write(v.get("ux0:data/" + n))
+        print("saved", out)
+    sys.stdout.write(save_log(v).decode("utf-8", "replace"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", type=private_ipv4, default=DEFAULT_HOST)
     ap.add_argument("--timeout", type=int, default=20)
-    ap.add_argument("action", choices=["check", "install", "launch", "log", "data"])
+    ap.add_argument("action", choices=["check", "install", "launch", "log", "run", "data"])
     ap.add_argument("gamedir", nargs="?", help="data: the PC game folder")
     ap.add_argument("--profile", help="data: the Default.prf to copy")
+    ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
+    ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     args = ap.parse_args()
     if args.action == "data" and not args.gamedir:
         ap.error("data needs the PC game folder")
@@ -198,6 +260,8 @@ def main():
             check(v)
         elif args.action == "install":
             install(v)
+        elif args.action == "run":
+            run(v, args.watchdog, args.wait)
         elif args.action == "data":
             upload_data(v, args.gamedir, args.profile)
         elif args.action == "launch":

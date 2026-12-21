@@ -84,8 +84,14 @@ public:
 
     // NOTE: it adds 1.0f so all the old values of 0.0f return 1.0f.
     // (the add of 1.0f should be totally transparent to everything though!)
+#ifdef NOLF2SRC_VITA
+    // Vita: the float is at offset 6, not word-aligned; VFP loads fault there
+    inline float    GetDetailTextureScale()             {float f; memcpy(&f, &m_Extra[6], sizeof(f)); return f + 1.0f;}
+    inline void     SetDetailTextureScale(float val)    {val -= 1.0f; memcpy(&m_Extra[6], &val, sizeof(val));}
+#else
     inline float    GetDetailTextureScale()             {return *((float*)&m_Extra[6]) + 1.0f;}
     inline void     SetDetailTextureScale(float val)    {*((float*)&m_Extra[6]) = (val - 1.0f);}
+#endif
 
     inline int16    GetDetailTextureAngle()             {return (int16)((m_Extra[10]) + (m_Extra[11] << 8));}
     inline void     SetDetailTextureAngle(int16 angle)  {m_Extra[10] = (uint8)(angle & 0xFF); m_Extra[11] = (uint8)(angle >> 8);}

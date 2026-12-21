@@ -141,6 +141,13 @@ LTBOOL CScatterFX::CreateObject( ILTClient* pClientDE )
 
 		uint32 fltSz = sizeof(float);
 
+#ifdef NOLF2SRC_VITA
+// Vita: the blind data's floats can follow single bytes, so they are
+// not word-aligned: x86 loads a float from there, VFP faults. Until the
+// #undef below, "float" is a float that may be at any address.
+typedef float nolf2_packed_float __attribute__((aligned(1)));
+#define float nolf2_packed_float
+#endif
 		// get the number of subvolumes
 		numVolumes = *((uint32*)curBlindData);
 		curBlindData += 4;
@@ -193,6 +200,9 @@ LTBOOL CScatterFX::CreateObject( ILTClient* pClientDE )
 				particles[j].scale = *((float*)curBlindData);
 				curBlindData += fltSz;
 
+#ifdef NOLF2SRC_VITA
+#undef float
+#endif
 				particles[j].waveRot = *curBlindData;
 				curBlindData++;
 

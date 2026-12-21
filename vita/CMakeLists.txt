@@ -6,6 +6,8 @@
 # vita/flags.txt, which tools/census.py reads too (the reasons are there).
 # ---------------------------------------------------------------------------
 add_library(nolf2_flags INTERFACE)
+# A change to flags.txt configures again (and so rebuilds what it affects)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NOLF2_VITA}/flags.txt)
 file(STRINGS ${NOLF2_VITA}/flags.txt NOLF2_FLAG_LINES REGEX "^[a-z]+ ")
 foreach(line IN LISTS NOLF2_FLAG_LINES)
   string(REGEX MATCH "^([a-z]+) +(.+)$" _ "${line}")

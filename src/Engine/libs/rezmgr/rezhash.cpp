@@ -6,8 +6,12 @@
 #include "rezmgr.h"
 #include <string.h>
 
+#ifdef NOLF2SRC_VITA
+// Vita: stricmp is vita_compat.h's macro for strcasecmp (see ltbasedefs.h)
+#else
 #ifndef _WIN32
 inline int stricmp(const char* s1, const char* s2) { return strcasecmp(s1, s2); }
+#endif
 #endif
 
 // -----------------------------------------------------------------------------------------

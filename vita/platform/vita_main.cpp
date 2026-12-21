@@ -26,6 +26,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <malloc.h>
+#include <psp2/kernel/threadmgr.h>
 
 #include "vita_path.h"
 
@@ -179,6 +180,42 @@ namespace
 	}
 }
 
+// Diagnostics, off unless the data folder has a watchdog.txt holding a number
+// of seconds: after that time the eboot stops itself with a data abort, and
+// the core dump (ux0:data/*.psp2dmp) has every thread's registers and stack.
+// It answers "where is it stuck?" for a hang, which leaves no dump.
+static int WatchdogThread(SceSize, void* pArg)
+{
+	int nSeconds = *(int*)pArg;
+	sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
+	nolf2_log("watchdog: %d s, stopping with a core dump", nSeconds);
+	*(volatile int*)0 = 0;
+	return 0;
+}
+
+static void StartWatchdog()
+{
+	FILE* f = fopen("watchdog.txt", "r");
+	if (!f)
+		return;
+	int nSeconds = 0;
+	if (fscanf(f, "%d", &nSeconds) != 1 || nSeconds < 1 || nSeconds > 3600)
+		nSeconds = 0;
+	fclose(f);
+	if (!nSeconds)
+		return;
+	// Above the game's threads, so a busy loop cannot starve it
+	SceUID thid = sceKernelCreateThread("nolf2_watchdog", WatchdogThread, 0x40, 0x4000, 0, 0, NULL);
+	if (thid >= 0)
+		sceKernelStartThread(thid, sizeof(nSeconds), &nSeconds);
+	nolf2_log("main: watchdog %d s (thread 0x%08x)", nSeconds, (unsigned)thid);
+}
+
+static void LogExit()
+{
+	nolf2_log("main: exit()");
+}
+
 int main(int, char**)
 {
 	// The launcher's SetCurrentDirectory(InstallDir)
@@ -189,6 +226,9 @@ int main(int, char**)
 	struct mallinfo mi = mallinfo();
 	nolf2_log("main: heap %d MB requested, %d KB in use, %d KB free",
 		_newlib_heap_size_user / (1024 * 1024), (int)(mi.uordblks / 1024), (int)(mi.fordblks / 1024));
+
+	atexit(LogExit);
+	StartWatchdog();
 
 	std::string sCmd;
 	if (!BuildCommandLine(sCmd))

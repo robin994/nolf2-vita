@@ -218,6 +218,32 @@ static bool LoadPE(Module* m, const char* path)
 	return ok;
 }
 
+// The name a PE DLL gives itself in its export directory ("" if none)
+static void PEExportName(const Module* m, char* out, size_t size)
+{
+	out[0] = 0;
+	const uint8_t* opt = m->file + Rd32(m->file + 0x3C) + 24; // LoadPE checked it
+	uint32_t dir = Rd32(opt + 96) ? RvaToOffset(m, Rd32(opt + 96), 40) : 0;
+	uint32_t name = dir ? RvaToOffset(m, Rd32(m->file + dir + 12), 1) : 0;
+	if (!name)
+		return;
+	size_t n = 0;
+	while (n + 1 < size && name + n < m->fileSize && m->file[name + n])
+	{
+		out[n] = (char)m->file[name + n];
+		++n;
+	}
+	out[n] = 0;
+}
+
+static const Builtin* FindBuiltin(const char* fileName)
+{
+	for (const Builtin& b : s_Builtins)
+		if (!strcasecmp(fileName, b.fileName))
+			return &b;
+	return NULL;
+}
+
 static void FreePE(Module* m)
 {
 	free(m->file);
@@ -278,10 +304,7 @@ HMODULE WINAPI LoadLibraryA(LPCSTR name)
 		}
 	}
 
-	const Builtin* builtin = NULL;
-	for (const Builtin& b : s_Builtins)
-		if (!strcasecmp(base, b.fileName))
-			builtin = &b;
+	const Builtin* builtin = FindBuiltin(base);
 
 	Module* m = (Module*)calloc(1, sizeof(Module));
 	if (!m)
@@ -300,6 +323,19 @@ HMODULE WINAPI LoadLibraryA(LPCSTR name)
 		nolf2_set_last_error(ERROR_MOD_NOT_FOUND);
 		return NULL;
 	}
+	if (!builtin)
+	{
+		// The engine and the game copy a DLL out of the archives to a
+		// temporary file (csh1A.tmp) and load that: the DLL's own name for
+		// itself tells which of the eboot's modules it stands for. Its
+		// resources are not used (those are in CRes.dll and SRes.dll).
+		char own[64];
+		PEExportName(m, own, sizeof(own));
+		m->builtin = FindBuiltin(own);
+		if (m->builtin)
+			FreePE(m);
+	}
+	nolf2_log("LoadLibrary: %s (%s)", name, m->builtin ? m->builtin->fileName : "resources");
 	m->next = g_Modules;
 	g_Modules = m;
 	return (HMODULE)m;

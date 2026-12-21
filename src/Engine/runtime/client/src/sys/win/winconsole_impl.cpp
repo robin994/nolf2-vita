@@ -1107,6 +1107,10 @@ void CConsole::CalcRect( LTRect &cRect )
 
 void CConsole::PrintString(CONCOLOR theColor, int filterLevel, const char *pMsg)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the console's text also goes to log.txt, from before the console exists
+	OutputDebugStringA(pMsg);
+#endif
 	// Protect agains error messages that happen after the destructor has been called
 	if (!m_bInitialized)
 		return;
