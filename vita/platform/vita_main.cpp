@@ -10,9 +10,10 @@
 // single player, no detail dialog: MODERN.md M-L6/M-L8) on a fresh install,
 // in the same order:
 //   -windowtitle, the user's archives in Resources\, the game's archives
-//   (FindRezFiles), custom, the patches, the map packs and nolf2src.rez when
-//   present, custom last, +multiplayer 0, the advanced options' defaults,
-//   and the display (the Vita's one mode, full screen).
+//   (FindRezFiles), custom, the patches, the map packs, nolf2src.rez or
+//   the retail Update_v1x3.rez when present, custom last, +multiplayer 0,
+//   the advanced options' defaults, and the display (the Vita's one mode,
+//   full screen).
 
 #include <windows.h>
 #include <stdio.h>
@@ -145,6 +146,14 @@ namespace
 			sCmd += " -rez MapPack002.rez";
 		if (Exists("nolf2src.rez"))
 			sCmd += " -rez nolf2src.rez";
+		// A retail install patched to 1.3 has the update's own archive
+		// instead (nolf2src.rez is its data repacked): the registry's
+		// UpdateCommandLine1, "-rez Update_v1x3.rez", in the same place.
+		// Its five game binaries are the PC's; on the Vita those names are
+		// the eboot's own modules, and CRes.dll/SRes.dll are 1.3's, as the
+		// sources are.
+		if (Exists("Update_v1x3.rez"))
+			sCmd += " -rez Update_v1x3.rez";
 		if (!EndsWith(sCmd, " -rez custom"))
 			sCmd += " -rez custom";
 
