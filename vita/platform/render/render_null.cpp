@@ -326,10 +326,33 @@ static bool null_GetTextureDDFormat2(BPPIdent BPP, uint32, PFormat *pFormat)
 	return true;
 }
 
-static bool null_ConvertTexDataToDD(uint8 *, PFormat *, uint32, uint32, uint8 *, PFormat *, BPPIdent, uint32, uint32, uint32)
+// Textures loaded from a file never come here (GetTextureDDFormat2 gives them
+// their own format); textures made from memory do, once for each mipmap: the
+// fonts, CSysTexInterface::CreateTextureFromData. Source and destination
+// always have the same format there, so a level is the source resampled.
+static bool null_ConvertTexDataToDD(uint8 *pSrc, PFormat *pSrcFormat, uint32 nSrcWidth, uint32 nSrcHeight,
+	uint8 *pDst, PFormat *pDstFormat, BPPIdent, uint32, uint32 nDstWidth, uint32 nDstHeight)
 {
-	// Never asked: GetTextureDDFormat2 gives every texture its own format.
-	return false;
+	if (!pSrc || !pDst || pSrcFormat->GetType() != pDstFormat->GetType())
+		return false;
+	uint32 nBytes = pSrcFormat->GetType() == BPP_32 ? 4 : pSrcFormat->GetType() == BPP_16 ? 2 : 0;
+	if (!nBytes)
+	{
+		// Compressed: only the level that is the source itself
+		uint32 nSize = CalcImageSize(pDstFormat->GetType(), nDstWidth, nDstHeight);
+		if (nSrcWidth == nDstWidth && nSrcHeight == nDstHeight)
+			memcpy(pDst, pSrc, nSize);
+		else
+			memset(pDst, 0, nSize);
+		return true;
+	}
+	for (uint32 y = 0; y < nDstHeight; ++y)
+	{
+		const uint8 *pRow = pSrc + (y * nSrcHeight / nDstHeight) * nSrcWidth * nBytes;
+		for (uint32 x = 0; x < nDstWidth; ++x, pDst += nBytes)
+			memcpy(pDst, pRow + (x * nSrcWidth / nDstWidth) * nBytes, nBytes);
+	}
+	return true;
 }
 
 static void null_DrawPrimSetTexture(SharedTexture *) {}

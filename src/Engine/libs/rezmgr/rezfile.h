@@ -86,6 +86,13 @@ private:
   BOOL m_bReadOnly;
   BOOL m_bCreateNew;
   DWORD m_nLastSeekPos;
+#ifdef NOLF2SRC_VITA
+  // Vita: the window ReadCached keeps of a read-only archive
+  DWORD ReadCached(DWORD nPos, DWORD nSize, BYTE* pData);
+  BYTE* m_pCache;
+  DWORD m_nCachePos;
+  DWORD m_nCacheLen;
+#endif
 };
 
 // -----------------------------------------------------------------------------------------

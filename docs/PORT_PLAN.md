@@ -173,7 +173,7 @@ docs/           questo piano, census.md
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
-| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** eboot e .vpk con renderer nullo; manca la prova su hardware |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** su hardware il gioco si inizializza e il ciclo principale gira, con renderer nullo; manca caricare un livello e misurare la simulazione |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
@@ -660,3 +660,39 @@ docs/           questo piano, census.md
   `ninja -C build/vita nolf2_vpk` produce `build/vita/vita/vpk/nolf2.vpk`
   (TITLE_ID `NOLF20000`, unsafe, ATTRIBUTE2=12). Non è nel build
   predefinito, come l'eboot. Senza icone per ora.
+
+### F2, 2026-12-21 (ottava parte: il primo avvio su hardware)
+
+Sulla Vita, con i dati retail 1.3 (SHA-256 verificati contro l'elenco
+upstream), `log.txt` arriva a "Game initialized in 5.117000 seconds" e il
+ciclo principale (`CClientMgr::Update`) gira fino al watchdog, a 45 s. Lo
+schermo resta nero (renderer nullo). Non provati: l'input nei menu, il
+caricamento di un livello, la velocità.
+
+Ostacoli trovati, nell'ordine:
+
+- **`stricmp` ricorsiva.** Il wrapper inline dell'engine (`ltbasedefs.h`,
+  `rezhash.cpp`) chiama `strcasecmp`, e la macro di `vita_compat.h` lo faceva
+  diventare una funzione che chiama sé stessa: 883 cicli infiniti
+  nell'eboot, senza un avviso. Ora `-Werror=infinite-recursion`.
+- **R3, accessi non allineati.** GCC fonde due letture da 32 bit vicine in
+  una `ldrd`, che va in fault fuori allineamento (`CRezDir::ReadDirBlock`).
+  `-fno-peephole2` lo impedisce ovunque. Restano i cast a `float*`, struct e
+  64 bit: corretti `dtxmgr.h`, `KeyData.cpp`, `ScatterFX.cpp` e
+  `world_shared_bsp.cpp`; altri possono emergere con i livelli.
+- **DLL in file temporanei.** Il motore estrae `cshell.dll` in `csh*.tmp`:
+  `LoadLibrary` ora riconosce il modulo dal nome nella tabella di export.
+- **Letture dai `.rez`.** Il testo si legge a righe con un `fseek` indietro,
+  e ogni lettura andava alla scheda: più di 40 s per i ClientFX. Una finestra
+  da 64 KB per archivio (`CRezFile::ReadCached`) la fa in pochi secondi.
+- **Font.** Il renderer nullo rifiutava `ConvertTexDataToDD`, che serve alle
+  texture create dalla memoria.
+- `ltmsg.dll` (retail) serve tra i dati: `vita_deploy.py data` la copia.
+- Una modifica a `vita/flags.txt` non riconfigurava la build: ora sì.
+
+**Strumenti:** `tools/vita_deploy.py run --watchdog N` installa, avvia,
+aspetta e scarica log e core dump; `tools/vita_core.py` mostra dov'era ogni
+thread. Il testo della console del motore va in `log.txt`.
+
+**Prossimo passo:** caricare un livello con il renderer nullo e misurare la
+simulazione (il gate dei 60 fps), prima di scegliere il renderer della F3.

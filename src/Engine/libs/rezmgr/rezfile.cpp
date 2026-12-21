@@ -7,6 +7,10 @@
 #include "rezmgr.h"
 #include <string.h>
 #include <sys/stat.h>
+#ifdef NOLF2SRC_VITA
+// Vita: lseek and read (CRezFile::ReadCached)
+#include <unistd.h>
+#endif
 
 // -----------------------------------------------------------------------------------------
 // CBaseRezFileList
@@ -53,6 +57,11 @@ CRezFile::CRezFile(CRezMgr* pRezMgr) : CBaseRezFile(pRezMgr) {
   m_pFile = NULL;
   m_sFileName = NULL;
   m_nLastSeekPos = 0xFFFFFFFF;
+#ifdef NOLF2SRC_VITA
+  // Vita: no window yet (ReadCached)
+  m_pCache = NULL;
+  m_nCachePos = m_nCacheLen = 0;
+#endif
 };
 
 
@@ -60,7 +69,51 @@ CRezFile::CRezFile(CRezMgr* pRezMgr) : CBaseRezFile(pRezMgr) {
 CRezFile::~CRezFile() {
   if (m_pFile != NULL) Close();
   if (m_sFileName != NULL) delete [] m_sFileName;
+#ifdef NOLF2SRC_VITA
+  // Vita: the window (ReadCached)
+  delete [] m_pCache;
+#endif
 };
+#ifdef NOLF2SRC_VITA
+
+// -----------------------------------------------------------------------------------------
+// Vita: Windows' file cache served the game's many small reads that step back
+// (a text line at a time in ClientFXDB); the Vita has none, newlib drops its
+// buffer at each fseek, and every read went to the card. A read-only archive
+// keeps a 64 KB window here; a large read goes straight to its destination.
+// Returns the bytes read.
+DWORD CRezFile::ReadCached(DWORD nPos, DWORD nSize, BYTE* pData) {
+  const DWORD nWindow = 64*1024;
+  int fd = fileno(m_pFile);
+  DWORD nDone = 0;
+  while (nDone < nSize) {
+    DWORD nCur = nPos+nDone;
+    DWORD nLeft = nSize-nDone;
+    if (nCur >= m_nCachePos && nCur-m_nCachePos < m_nCacheLen) {
+      DWORD nHave = m_nCacheLen-(nCur-m_nCachePos);
+      if (nHave > nLeft) nHave = nLeft;
+      memcpy(pData+nDone, m_pCache+(nCur-m_nCachePos), nHave);
+      nDone += nHave;
+      continue;
+    }
+    if (m_pCache == NULL) m_pCache = new BYTE[nWindow];
+    BOOL bDirect = (nLeft >= nWindow/2) || (m_pCache == NULL);
+    DWORD nStart = bDirect ? nCur : (nCur & ~(DWORD)4095);
+    if (lseek(fd, (off_t)nStart, SEEK_SET) < 0) break;
+    int nGot = read(fd, bDirect ? pData+nDone : m_pCache, bDirect ? nLeft : nWindow);
+    if (bDirect) {
+      if (nGot <= 0) break;
+      nDone += nGot;
+    }
+    else {
+      m_nCachePos = nStart;
+      m_nCacheLen = nGot > 0 ? nGot : 0;
+      if (nCur-nStart >= m_nCacheLen) break;
+    }
+  }
+  return nDone;
+};
+#endif
 
 
 // -----------------------------------------------------------------------------------------
@@ -72,6 +125,15 @@ DWORD CRezFile::Read(DWORD nItemPos, DWORD nItemOffset, DWORD nSize, void* pData
   // if size is zero just return
   if (nSize <= 0) return 0;
 
+#ifdef NOLF2SRC_VITA
+  // Vita: a read-only archive goes through ReadCached
+  if (m_bReadOnly) {
+    while (ReadCached(nItemPos+nItemOffset, nSize, (BYTE*)pData) != nSize) {
+      if (!m_pRezMgr->DiskError()) return 0;
+    }
+    return nSize;
+  }
+#endif
   DWORD nSeekPos = nItemPos+nItemOffset;
   if (m_nLastSeekPos != nSeekPos)
   {
@@ -146,6 +208,10 @@ BOOL CRezFile::Open(const char* sFileName, BOOL bReadOnly, BOOL bCreateNew) {
     }
   } while (m_pFile == NULL);
   m_bReadOnly = bReadOnly;
+#ifdef NOLF2SRC_VITA
+  // Vita: another file, so an empty window (ReadCached)
+  m_nCacheLen = 0;
+#endif
 
   if (m_sFileName != NULL) 
 	  delete [] m_sFileName;
