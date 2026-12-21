@@ -177,9 +177,17 @@ bool GetVectorToLine( LTVector const &vLineStartPoint,
 #define LINKFROM_MODULE(linkfrom_module_name)					\
 	int g_n##linkfrom_module_name = 0;
 
+#ifdef NOLF2SRC_VITA
+// Vita: "used", or GCC drops the pointer nobody reads and with it the
+// reference that brings the module in (84 of the server's classes)
+#define LINKTO_MODULE(linkto_module_name)						\
+	extern int g_n##linkto_module_name;							\
+	static int* s_pn##linkto_module_name __attribute__((used)) = &g_n##linkto_module_name;
+#else
 #define LINKTO_MODULE(linkto_module_name)						\
 	extern int g_n##linkto_module_name;							\
 	static int* s_pn##linkto_module_name = &g_n##linkto_module_name;
+#endif
 
 
 

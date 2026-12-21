@@ -27,6 +27,7 @@
 #include <dirent.h>
 #include <malloc.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/power.h>
 
 #include "vita_path.h"
 
@@ -227,6 +228,14 @@ int main(int, char**)
 	nolf2_log("main: heap %d MB requested, %d KB in use, %d KB free",
 		_newlib_heap_size_user / (1024 * 1024), (int)(mi.uordblks / 1024), (int)(mi.fordblks / 1024));
 
+	// The clocks the system allows a game (an application starts lower)
+	scePowerSetArmClockFrequency(444);
+	scePowerSetBusClockFrequency(222);
+	scePowerSetGpuClockFrequency(222);
+	scePowerSetGpuXbarClockFrequency(166);
+	nolf2_log("main: clocks ARM %d, bus %d, GPU %d MHz", scePowerGetArmClockFrequency(),
+		scePowerGetBusClockFrequency(), scePowerGetGpuClockFrequency());
+
 	atexit(LogExit);
 	StartWatchdog();
 
@@ -235,6 +244,19 @@ int main(int, char**)
 	{
 		MessageBoxA(NULL, "Can't find the game's archives.", kGameName, MB_OK | MB_ICONSTOP);
 		return 1;
+	}
+	// Tests (tools/vita_deploy.py run --args): args.txt in the data folder is
+	// added at the end, as arguments typed after the launcher's would be
+	if (FILE* f = fopen("args.txt", "r"))
+	{
+		char szArgs[512];
+		if (fgets(szArgs, sizeof(szArgs), f))
+		{
+			szArgs[strcspn(szArgs, "\r\n")] = '\0';
+			sCmd += " ";
+			sCmd += szArgs;
+		}
+		fclose(f);
 	}
 	nolf2_log("main: command line:%s", sCmd.c_str());
 

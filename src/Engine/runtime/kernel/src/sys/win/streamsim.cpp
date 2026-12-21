@@ -16,14 +16,64 @@ public:
 			{
 				m_bError = LTFALSE; 
 				m_pFile = LTNULL;
+#ifdef NOLF2SRC_VITA
+				// Vita: see BufferWrites
+				m_bBuffered = LTFALSE;
+				m_pBuf = LTNULL;
+				m_nBufPos = m_nBufLen = m_nBufCap = 0;
+#endif
 			}
 			
 			~SSFile()
 			{
+#ifdef NOLF2SRC_VITA
+				// Vita: the whole file goes out here (BufferWrites)
+				if(m_pFile && m_nBufLen && fwrite(m_pBuf, 1, m_nBufLen, m_pFile) != m_nBufLen)
+					dsi_ConsolePrint("SSFile: writing %u bytes failed", m_nBufLen);
+				free(m_pBuf);
+#endif
 				if(m_pFile)
 					fclose(m_pFile);
 			}
 	
+#ifdef NOLF2SRC_VITA
+	// Vita: a save goes back to patch an offset for each object, and newlib
+	// writes its buffer to the card at every fseek: the save at a level's
+	// start took over half a minute. A file opened for writing is put
+	// together in memory and written once, when the stream is released.
+	void	BufferWrites()
+	{
+		m_bBuffered = LTTRUE;
+	}
+
+	LTRESULT	BufferedWrite(const void *pData, uint32 size)
+	{
+		uint32 nEnd = m_nBufPos + size;
+		if(nEnd > m_nBufCap)
+		{
+			uint32 nCap = m_nBufCap ? m_nBufCap : 64*1024;
+			while(nCap < nEnd)
+				nCap *= 2;
+			uint8 *pNew = (uint8*)realloc(m_pBuf, nCap);
+			if(!pNew)
+			{
+				m_bError = LTTRUE;
+				return LT_ERROR;
+			}
+			m_pBuf = pNew;
+			m_nBufCap = nCap;
+		}
+		// a seek past the end leaves zeros, as in a file
+		if(m_nBufPos > m_nBufLen)
+			memset(m_pBuf + m_nBufLen, 0, m_nBufPos - m_nBufLen);
+		memcpy(m_pBuf + m_nBufPos, pData, size);
+		m_nBufPos = nEnd;
+		if(m_nBufLen < nEnd)
+			m_nBufLen = nEnd;
+		return LT_OK;
+	}
+
+#endif
 	void	Release()
 	{
 		delete this;
@@ -69,6 +119,11 @@ public:
 		}
 		else
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: into memory (BufferWrites)
+			if(m_bBuffered)
+				return BufferedWrite(pData, size);
+#endif
 			ret = fwrite(pData, 1, size, m_pFile);
 			if(ret == size)
 			{
@@ -92,6 +147,14 @@ public:
 		if(!m_pFile)
 			return LT_ERROR;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: in memory (BufferWrites)
+		if(m_bBuffered)
+		{
+			m_nBufPos = offset;
+			return LT_OK;
+		}
+#endif
 		if(fseek(m_pFile, offset, SEEK_SET) == 0)
 		{
 			return LT_OK;
@@ -112,6 +175,14 @@ public:
 			return LT_ERROR;
 		}
 
+#ifdef NOLF2SRC_VITA
+		// Vita: in memory (BufferWrites)
+		if(m_bBuffered)
+		{
+			*offset = m_nBufPos;
+			return LT_OK;
+		}
+#endif
 		theOffset = ftell(m_pFile);
 		*offset = (unsigned long)theOffset;
 		return (theOffset == -1) ? LT_ERROR : LT_OK;
@@ -127,6 +198,14 @@ public:
 			return LT_ERROR;
 		}
 
+#ifdef NOLF2SRC_VITA
+		// Vita: in memory (BufferWrites)
+		if(m_bBuffered)
+		{
+			*len = m_nBufLen;
+			return LT_OK;
+		}
+#endif
 		curPos = ftell(m_pFile);
 		fseek(m_pFile, 0, SEEK_END);
 		*len = (unsigned long)ftell(m_pFile);
@@ -136,6 +215,12 @@ public:
 
 	FILE	*m_pFile;
 	LTBOOL	m_bError;
+#ifdef NOLF2SRC_VITA
+	// Vita: the file being written (BufferWrites)
+	LTBOOL	m_bBuffered;
+	uint8	*m_pBuf;
+	uint32	m_nBufPos, m_nBufLen, m_nBufCap;
+#endif
 };
 
 
@@ -392,6 +477,11 @@ ILTStream* streamsim_Open(const char *pFilename, const char *pAccess)
 		return 0;
 
 	LT_MEM_TRACK_ALLOC(pFile = new SSFile,LT_MEM_TYPE_FILE);
+#ifdef NOLF2SRC_VITA
+	// Vita: see BufferWrites
+	if(pFile && strcmp(pAccess, "wb") == 0)
+		pFile->BufferWrites();
+#endif
 	if(pFile)
 		pFile->m_pFile = fp;
 #ifdef NOLF2SRC_MODERN

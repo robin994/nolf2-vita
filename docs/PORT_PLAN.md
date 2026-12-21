@@ -173,7 +173,7 @@ docs/           questo piano, census.md
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
-| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** su hardware il gioco si inizializza e il ciclo principale gira, con renderer nullo; manca caricare un livello e misurare la simulazione |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** `c01s01` si carica e gira su hardware con renderer nullo; prima misura della simulazione 3,4 ms medi per frame (giocatore fermo). Mancano i livelli pesanti e le scene con azione |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
@@ -696,3 +696,43 @@ thread. Il testo della console del motore va in `log.txt`.
 
 **Prossimo passo:** caricare un livello con il renderer nullo e misurare la
 simulazione (il gate dei 60 fps), prima di scegliere il renderer della F3.
+
+### F2, 2026-12-21 (nona parte: il primo livello, la prima misura)
+
+`c01s01` si carica (`Loaded world ... in 2.27 seconds`), entra in gioco e
+gira. Renderer e suono nulli, CPU a 444 MHz, `MaxFPS 60`, `FrameTimeLog 1`,
+552 frame in 16,7 s, giocatore fermo. Lavoro per frame (senza attesa del
+limitatore e senza "other", che contiene la scrittura del log):
+
+| | media | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|
+| ms | 3,41 | 3,1 | 3,6 | 15,6 | 45,4 |
+
+Due frame oltre 16,7 ms. Per parte (media): server 1,57, game 1,43, net
+0,21, input e objects 0,10.
+
+**Non è ancora il gate:** un solo livello, nessun combattimento, niente
+suono. `c02s01` e `c07s01` si caricano, ma il watchdog li ha fermati durante
+il salvataggio iniziale: nessun frame misurato. `c12s01` non provato.
+
+Ostacoli trovati:
+
+- **84 delle 181 classi del server mancavano** (Trigger, Dialogue, porte...).
+  `LINKTO_MODULE` le tira dentro con un puntatore statico che nessuno legge:
+  GCC lo elimina. Ora è `used`; le 181 classi sono tutte nell'eboot.
+- **`CBankedList` allinea a 4 byte**, e GCC scrive gli oggetti con `vst1`
+  a 8: data abort in `CCharacterFX`. Ora i banchi sono allineati a 8.
+- **CRC di `cshell.dll`** letto un byte alla volta attraverso tutto lo stack
+  dei file, a ogni avvio del server: ora a blocchi, stesso risultato.
+- **Salvataggio a inizio livello** oltre 30 s in `c02s01` e `c07s01`: una
+  `fseek` per oggetto, e newlib scrive sulla scheda a ognuna. `SSFile`
+  compone il file in memoria e lo scrive alla chiusura.
+  **Compila, non ancora provato sulla Vita.**
+- `LoadScreenWait 0` salta l'attesa di un tasto dopo il caricamento.
+
+**Strumenti:** `vita_deploy.py run --args "..."` aggiunge argomenti alla
+riga di comando (`args.txt`); `tools/frame_stats.py` riassume
+`frametime.log`.
+
+**Prossimo passo:** verificare il salvataggio, poi misurare `c02s01`,
+`c07s01` e `c12s01`.

@@ -76,7 +76,13 @@ private: // Intended for internal access only
 	t_This *m_pNextBank, *m_pPrevBank;
 	// The actual data (Note : This is an int array to avoid the ctor/dtor calls of the
 	// actual type.  Also, this conveniently provides word alignment to the allocations..)
+#ifdef NOLF2SRC_VITA
+	// Vita: aligned for any type (a type with 8-byte members has a size, and
+	// so a pitch, that keeps every item aligned)
+	int m_aData[k_SizeOfData] __attribute__((aligned(8)));
+#else
 	int m_aData[k_SizeOfData];
+#endif
 };
 
 //////////////////////////////////////////////////////////////////////////////

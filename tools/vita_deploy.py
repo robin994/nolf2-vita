@@ -12,7 +12,7 @@ own title.
     python3 -I tools/vita_deploy.py [--host IP] install   # eboot (first time: the vpk, for VitaShell)
     python3 -I tools/vita_deploy.py [--host IP] launch
     python3 -I tools/vita_deploy.py [--host IP] log       # ux0:data/nolf2/log.txt -> build/vita/log.txt
-    python3 -I tools/vita_deploy.py [--host IP] run [--watchdog N] [--wait N]
+    python3 -I tools/vita_deploy.py [--host IP] run [--watchdog N] [--wait N] [--args "..."]
     python3 -I tools/vita_deploy.py [--host IP] data GAMEDIR [--profile FILE]
 
 run closes the game if it is running, installs the eboot, launches it, and
@@ -20,6 +20,9 @@ waits (--wait seconds at most) for a core dump that was not there before or
 for WinMain's end; then it saves log.txt and the new dump in build/vita/.
 --watchdog N makes the eboot stop itself with a core dump after N seconds
 (vita_main.cpp), to see where a hang is; without it the watchdog is off.
+--args adds to the game's command line (args.txt), such as
+"+runworld Worlds\\RetailSinglePlayer\\c01s01 +FrameTimeLog 50"; the engine's
+frametime.log is saved too.
 
 data copies what the game reads from a PC install (retail, patched to 1.3)
 into the data folder: the archives, autoexec.cfg and Profiles/Default.prf
@@ -206,7 +209,7 @@ def save_log(v):
     return data
 
 
-def run(v, watchdog, wait):
+def run(v, watchdog, wait, extra):
     print("kill:", v.command("kill " + TITLE_ID))
     time.sleep(2)
     install(v)
@@ -215,8 +218,13 @@ def run(v, watchdog, wait):
         v.ftp.storbinary("STOR " + DATA + "/watchdog.txt", io.BytesIO(b"%d\n" % watchdog))
     elif "watchdog.txt" in names:
         v.ftp.delete(DATA + "/watchdog.txt")
-    if "log.txt" in names:
-        v.ftp.delete(DATA + "/log.txt")
+    if extra:
+        v.ftp.storbinary("STOR " + DATA + "/args.txt", io.BytesIO(extra.encode("ascii") + b"\n"))
+    elif "args.txt" in names:
+        v.ftp.delete(DATA + "/args.txt")
+    for old in ("log.txt", "frametime.log"):
+        if old in names:
+            v.ftp.delete(DATA + "/" + old)
     before = dumps(v)
     print("launch:", v.command("launch " + TITLE_ID))
     start = time.monotonic()
@@ -239,6 +247,11 @@ def run(v, watchdog, wait):
         with open(out, "wb") as f:
             f.write(v.get("ux0:data/" + n))
         print("saved", out)
+    if "frametime.log" in (v.names(DATA) or set()):
+        out = os.path.join(ROOT, "build", "vita", "frametime.log")
+        with open(out, "wb") as f:
+            f.write(v.get(DATA + "/frametime.log"))
+        print("saved", out)
     sys.stdout.write(save_log(v).decode("utf-8", "replace"))
 
 
@@ -251,6 +264,7 @@ def main():
     ap.add_argument("--profile", help="data: the Default.prf to copy")
     ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
+    ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
     args = ap.parse_args()
     if args.action == "data" and not args.gamedir:
         ap.error("data needs the PC game folder")
@@ -261,7 +275,7 @@ def main():
         elif args.action == "install":
             install(v)
         elif args.action == "run":
-            run(v, args.watchdog, args.wait)
+            run(v, args.watchdog, args.wait, args.args)
         elif args.action == "data":
             upload_data(v, args.gamedir, args.profile)
         elif args.action == "launch":

@@ -279,7 +279,7 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 SceCtrl_stub SceTouch_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
 
 # ---------------------------------------------------------------------------

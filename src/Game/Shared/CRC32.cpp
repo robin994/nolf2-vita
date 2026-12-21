@@ -109,12 +109,26 @@ uint32 CRC32::CalcRezFileCRC(const char *pFilename)
 
 	uint32 nAccumulator = 0xFFFFFFFF;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: read in blocks, not a byte at a time through the whole file
+	// stack: cshell.dll (1.8 MB) took 15 seconds at each server start
+	static uint8 aBlock[4096];
+	for (uint32 nLeft = pFileStream->GetLen(); nLeft; )
+	{
+		uint32 nBlock = nLeft < sizeof(aBlock) ? nLeft : sizeof(aBlock);
+		pFileStream->Read(aBlock, nBlock);
+		for (uint32 i = 0; i < nBlock; ++i)
+			g_CRCTable.Calc(nAccumulator, aBlock[i]);
+		nLeft -= nBlock;
+	}
+#else
 	for (uint32 nFileSize = pFileStream->GetLen(); nFileSize; --nFileSize)
 	{
 		uint8 nNextChar;
 		(*pFileStream) >> nNextChar;
 		g_CRCTable.Calc(nAccumulator, nNextChar);
 	}
+#endif
 
 	pFileStream->Release();
 
