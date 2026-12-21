@@ -173,7 +173,7 @@ docs/           questo piano, census.md
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
-| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** l'eboot collega con renderer nullo; mancano `main`, il .vpk e la prova su hardware |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** eboot e .vpk con renderer nullo; manca la prova su hardware |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
@@ -625,3 +625,23 @@ docs/           questo piano, census.md
   il `GameDLL.rez` retail o la cartella `custom/` di una build upstream: il
   `--prepare` upstream azzera le DLL del gioco dentro `GAMEDLL.REZ`, e
   `CRes.dll`/`SRes.dll` (le risorse, lette come file PE) vengono da lì.
+- **`main` e il .vpk.** `vita/platform/vita_main.cpp` fa la parte del
+  launcher moderno, avviato direttamente: entra in `ux0:data/nolf2`, cerca
+  gli archivi come `FindRezFiles` e chiama `WinMain` con la stessa riga di
+  comando, nello stesso ordine. La riga contiene:
+  - `-windowtitle` e i `-rez` (`Resources\*.rez`, gli archivi retail,
+    `custom`, le patch, le map pack e `nolf2src.rez` se ci sono, `custom` in
+    fondo);
+  - `+multiplayer 0` e le opzioni avanzate di un'installazione nuova;
+  - il display: 960×544×32 e `+Windowed 0`, così il motore non prende la
+    dimensione di un desktop.
+
+  Il log va in `ux0:data/nolf2/log.txt`, con la riga di comando, i messaggi
+  del motore e il codice di uscita di `WinMain`.
+
+  `vita/platform/vita_memory.c` fissa heap newlib (256 MB) e stack del
+  thread principale (4 MB). Sono prime stime, da misurare (R4).
+
+  `ninja -C build/vita nolf2_vpk` produce `build/vita/vita/vpk/nolf2.vpk`
+  (TITLE_ID `NOLF20000`, unsafe, ATTRIBUTE2=12). Non è nel build
+  predefinito, come l'eboot. Senza icone per ora.

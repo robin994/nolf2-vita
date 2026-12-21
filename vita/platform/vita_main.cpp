@@ -1,8 +1,185 @@
-// The eboot's entry point. For now it only gives the link a main(): the
-// engine's start-up (sys/win/client.cpp's WinMain on Windows) comes with the
-// Vita platform layer, F2.
+// The eboot's entry point: what the launcher and Lithtech.exe do on Windows.
+//
+// On Windows the player starts the launcher (src/Game/Launcher upstream,
+// LauncherDlg.cpp), which changes into the game's folder, builds a command
+// line and starts Lithtech.exe with it; the engine's WinMain
+// (sys/win/client.cpp) reads it. Here main does the launcher's part and calls
+// WinMain in the same process.
+//
+// The command line is the modern launcher's for a direct start ("Play",
+// single player, no detail dialog: MODERN.md M-L6/M-L8) on a fresh install,
+// in the same order:
+//   -windowtitle, the user's archives in Resources\, the game's archives
+//   (FindRezFiles), custom, the patches, the map packs and nolf2src.rez when
+//   present, custom last, +multiplayer 0, the advanced options' defaults,
+//   and the display (the Vita's one mode, full screen).
+
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <sys/stat.h>
+#include <dirent.h>
+
+#include "vita_path.h"
+
+extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow);
+extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+
+namespace
+{
+	// The rez base and the window title (the launcher's m_csRezBase and
+	// IDS_GAME_NAME).
+	const char* const kRezBase = "Game";
+	const char* const kGameName = "No One Lives Forever 2";
+	// The launcher's DIR_RESOURCES.
+	const char* const kResourcesDir = "Resources";
+
+	bool IsFile(const char* pPath)
+	{
+		struct stat st;
+		return stat(pPath, &st) == 0 && S_ISREG(st.st_mode);
+	}
+
+	bool IsDir(const char* pPath)
+	{
+		struct stat st;
+		return stat(pPath, &st) == 0 && S_ISDIR(st.st_mode);
+	}
+
+	// GetFileAttributes(...) != 0xFFFFFFFF: a file or a folder.
+	bool Exists(const char* pPath)
+	{
+		struct stat st;
+		return stat(pPath, &st) == 0;
+	}
+
+	bool EndsWithRez(const std::string& sName)
+	{
+		return sName.size() > 4 && strcasecmp(sName.c_str() + sName.size() - 4, ".rez") == 0;
+	}
+
+	bool LessNoCase(const std::string& a, const std::string& b)
+	{
+		return strcasecmp(a.c_str(), b.c_str()) < 0;
+	}
+
+	// The .rez files of Resources\, in NTFS's order (by name, case ignored).
+	std::vector<std::string> ResourceRezFiles()
+	{
+		std::vector<std::string> aFiles;
+		DIR* pDir = opendir(kResourcesDir);
+		if (!pDir)
+			return aFiles;
+		while (struct dirent* pEntry = readdir(pDir))
+		{
+			std::string sName = pEntry->d_name;
+			if (sName == "." || sName == ".." || !EndsWithRez(sName))
+				continue;
+			std::string sPath = std::string(kResourcesDir) + "\\" + sName;
+			if (IsFile(sPath.c_str()))
+				aFiles.push_back(sName);
+		}
+		closedir(pDir);
+		std::sort(aFiles.begin(), aFiles.end(), LessNoCase);
+		return aFiles;
+	}
+
+	bool EndsWith(const std::string& s, const char* pSuffix)
+	{
+		size_t n = strlen(pSuffix);
+		return s.size() >= n && s.compare(s.size() - n, n, pSuffix) == 0;
+	}
+
+	// The launcher's OnPlay command line (LauncherDlg.cpp). Returns false
+	// where the launcher stops with IDS_CANTFINDREZFILE.
+	bool BuildCommandLine(std::string& sCmd)
+	{
+		// FindRezFiles: <base>.rez or a <base> folder; sound.rez or a sound
+		// folder.
+		std::string sGameRez = std::string(kRezBase) + ".rez";
+		if (!IsFile(sGameRez.c_str()))
+			sGameRez = IsDir(kRezBase) ? kRezBase : "";
+		std::string sSoundRez = IsFile("sound.rez") ? "sound.rez" : (IsDir("sound") ? "sound" : "");
+		if (sGameRez.empty())
+		{
+			nolf2_log("main: no %s.rez nor %s folder in %s", kRezBase, kRezBase, nolf2_cwd());
+			return false;
+		}
+
+		sCmd += " -windowtitle \"";
+		sCmd += kGameName;
+		sCmd += "\"";
+
+		std::vector<std::string> aResources = ResourceRezFiles();
+		for (size_t i = 0; i < aResources.size(); ++i)
+		{
+			sCmd += " -rez ";
+			sCmd += kResourcesDir;
+			sCmd += "\\";
+			sCmd += aResources[i];
+		}
+
+		sCmd += " -rez " + sGameRez;
+		if (!sSoundRez.empty())
+			sCmd += " -rez " + sSoundRez;
+		sCmd += std::string(" -rez ") + kRezBase + "2.rez";
+		sCmd += std::string(" -rez ") + kRezBase + "dll.rez";
+		sCmd += " -rez Sound.rez";
+		sCmd += std::string(" -rez ") + kRezBase + "l.rez";
+		sCmd += " -rez custom";
+		sCmd += std::string(" -rez ") + kRezBase + "p.rez";
+		sCmd += std::string(" -rez ") + kRezBase + "p2.rez";
+
+		// No registry: the map packs and the 1.3 update where their
+		// installers put them (M-L6)
+		if (Exists("MapPack001.rez"))
+			sCmd += " -rez MapPack001.rez";
+		if (Exists("MapPack002.rez"))
+			sCmd += " -rez MapPack002.rez";
+		if (Exists("nolf2src.rez"))
+			sCmd += " -rez nolf2src.rez";
+		if (!EndsWith(sCmd, " -rez custom"))
+			sCmd += " -rez custom";
+
+		// ACTION_PLAY
+		sCmd += " +multiplayer 0";
+
+		// The advanced options as a fresh install has them
+		// (CLauncherApp::GetAdvancedOptionsCommandLineString)
+		sCmd += " +DisableMusic 0 +DisableSound 0 +DisableTripBuf 0"
+			" +DisableHardwareCursor 0 +DisableHardwareSound 0 +DisableSoundFilters 0";
+
+		// The display (CDisplayMgr::GetDisplaySettingsString): the renderer's
+		// one mode, full screen (+Windowed 0, so the engine keeps the mode
+		// and does not take a desktop's size)
+		sCmd += " ++CardDesc Vita ++Renderer \"PS Vita\""
+			" +ScreenWidth 960 +ScreenHeight 544 +BitDepth 32 +Windowed 0";
+		return true;
+	}
+}
 
 int main(int, char**)
 {
-	return 0;
+	// The launcher's SetCurrentDirectory(InstallDir)
+	nolf2_set_cwd(NOLF2_DATA_DIR);
+	nolf2_log("NOLF 2 for PS Vita: data in %s", nolf2_cwd());
+
+	std::string sCmd;
+	if (!BuildCommandLine(sCmd))
+	{
+		MessageBoxA(NULL, "Can't find the game's archives.", kGameName, MB_OK | MB_ICONSTOP);
+		return 1;
+	}
+	nolf2_log("main: command line:%s", sCmd.c_str());
+
+	std::vector<char> aCmd(sCmd.begin(), sCmd.end());
+	aCmd.push_back('\0');
+	int nResult = WinMain(GetModuleHandleA(NULL), NULL, &aCmd[0], SW_SHOW);
+	nolf2_log("main: WinMain returned %d", nResult);
+	return nResult;
 }

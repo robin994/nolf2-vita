@@ -268,7 +268,7 @@ nolf2_module(engine ENGINE
 # ---------------------------------------------------------------------------
 set(NOLF2_MODULE_OBJECTS ${NOLF2_MODULE_engine} ${NOLF2_MODULE_cshell}
   ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
-add_executable(nolf2 EXCLUDE_FROM_ALL ${NOLF2_MODULE_OBJECTS})
+add_executable(nolf2 EXCLUDE_FROM_ALL ${NOLF2_MODULE_OBJECTS} ${NOLF2_VITA}/platform/vita_memory.c)
 set_source_files_properties(${NOLF2_MODULE_OBJECTS} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 set_target_properties(nolf2 PROPERTIES LINKER_LANGUAGE CXX)
 add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx)
@@ -279,3 +279,26 @@ endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
   nolf2_win32 SceCtrl_stub SceTouch_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
+
+# ---------------------------------------------------------------------------
+# The .vpk: `ninja -C build/vita nolf2_vpk`. The same steps as VitaSDK's
+# vita_create_self/vita_create_vpk, whose targets are ALL and would put the
+# eboot's link in the default build. Unsafe (no -s: CapUnlocker and the
+# kernel's clock calls need it); ATTRIBUTE2=12, the extended memory mode.
+# ---------------------------------------------------------------------------
+set(NOLF2_TITLEID NOLF20000)
+set(NOLF2_VPK_DIR ${CMAKE_CURRENT_BINARY_DIR}/vpk)
+add_custom_command(OUTPUT ${NOLF2_VPK_DIR}/eboot.bin
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${NOLF2_VPK_DIR}
+  COMMAND ${VITA_ELF_CREATE} $<TARGET_FILE:nolf2> ${NOLF2_VPK_DIR}/nolf2.velf
+  COMMAND ${VITA_MAKE_FSELF} -c ${NOLF2_VPK_DIR}/nolf2.velf ${NOLF2_VPK_DIR}/eboot.bin
+  DEPENDS nolf2 VERBATIM)
+add_custom_command(OUTPUT ${NOLF2_VPK_DIR}/param.sfo
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${NOLF2_VPK_DIR}
+  COMMAND ${VITA_MKSFOEX} -s APP_VER=01.00 -s TITLE_ID=${NOLF2_TITLEID} -d ATTRIBUTE2=12
+    "No One Lives Forever 2" ${NOLF2_VPK_DIR}/param.sfo
+  VERBATIM)
+add_custom_command(OUTPUT ${NOLF2_VPK_DIR}/nolf2.vpk
+  COMMAND ${VITA_PACK_VPK} -s ${NOLF2_VPK_DIR}/param.sfo -b ${NOLF2_VPK_DIR}/eboot.bin ${NOLF2_VPK_DIR}/nolf2.vpk
+  DEPENDS ${NOLF2_VPK_DIR}/param.sfo ${NOLF2_VPK_DIR}/eboot.bin VERBATIM)
+add_custom_target(nolf2_vpk DEPENDS ${NOLF2_VPK_DIR}/nolf2.vpk)
