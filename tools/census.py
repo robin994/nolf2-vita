@@ -173,8 +173,20 @@ def parse_dsp(path):
     return d["sources"], d["includes"], d["defines"], d["forced"]
 
 
+# Files under sys/win that the Vita build compiles as they are, or with
+# NOLF2SRC_VITA blocks, over the Win32 functions of vita/platform/win32:
+# their code is the engine's own, with little of Windows in it.
+PORTED_PLATFORM = {
+    "engine/runtime/kernel/src/sys/win/counter.cpp",
+    "engine/runtime/kernel/src/sys/win/dutil.cpp",
+    "engine/runtime/kernel/src/sys/win/timemgr.cpp",
+}
+
+
 def platform_file(path):
     rel = os.path.relpath(path, SRC).replace("\\", "/").lower()
+    if rel in PORTED_PLATFORM:
+        return False
     # snddrv/s_dx8.cpp is the DirectSound and ACM sound driver, which the
     # Vita's software mixer replaces (docs/PORT_PLAN.md, "Suono").
     return ("/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")

@@ -144,6 +144,18 @@ nolf2_dsp_library(game_ltguimgr LTGUIMgr)
 nolf2_dsp_library(lt_regmgr RegMgr)
 
 # ---------------------------------------------------------------------------
+# The Win32 and C runtime functions the engine and the game call, on the
+# Vita's system calls: the part of kernel32, winmm and msvcrt they use. On
+# Windows every module shares these DLLs, so this library is not in the
+# engine's set (NOLF2_ENGINE_LIBS) that modules may not reach.
+# ---------------------------------------------------------------------------
+add_library(nolf2_win32 STATIC
+  ${NOLF2_VITA}/platform/win32/win32_math.cpp
+  ${NOLF2_VITA}/platform/win32/win32_sync.cpp
+  ${NOLF2_VITA}/platform/win32/win32_time.cpp)
+target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
+
+# ---------------------------------------------------------------------------
 # The game's DLLs as modules of the eboot (tools/link_module.py): each linked
 # on its own with its own copies of the libraries it links on Windows (the
 # Final configuration's .lib list), only its exported names kept global,
@@ -218,4 +230,5 @@ add_dependencies(nolf2 module_cshell module_object module_clientfx)
 target_link_libraries(nolf2 PRIVATE nolf2_flags
   -Wl,--whole-archive lt_engine -Wl,--no-whole-archive
   lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
-  SceCtrl_stub stdc++ m)
+  nolf2_win32 SceCtrl_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  pthread stdc++ m)

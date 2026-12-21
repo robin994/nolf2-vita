@@ -7,7 +7,6 @@
 #   Engine/runtime/kernel/src/sys/win/bindmgr.cpp
 #   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
 #   Engine/runtime/kernel/src/sys/win/client.cpp
-#   Engine/runtime/kernel/src/sys/win/counter.cpp
 #   Engine/runtime/model/src/sys/d3d/d3d_model_load.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
@@ -15,7 +14,6 @@
 #   Engine/runtime/kernel/mem/src/sys/win/de_memory.cpp
 #   Engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp
 #   Engine/runtime/kernel/src/sys/win/dsys_interface.cpp
-#   Engine/runtime/kernel/src/sys/win/dutil.cpp
 #   Engine/runtime/kernel/src/sys/win/input.cpp
 #   Engine/runtime/kernel/src/sys/win/interface_helpers.cpp
 #   Engine/runtime/kernel/src/sys/win/load_pcx.cpp
@@ -29,7 +27,6 @@
 #   Engine/runtime/kernel/src/sys/win/streamsim.cpp
 #   Engine/runtime/kernel/src/sys/win/stringmgr.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
-#   Engine/runtime/kernel/src/sys/win/timemgr.cpp
 #   Engine/runtime/kernel/net/src/sys/win/udpdriver.cpp
 #   Engine/runtime/kernel/src/sys/win/version_resource.cpp
 #   Engine/runtime/kernel/src/sys/win/videomgr.cpp
@@ -57,6 +54,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/conparse.cpp
   Engine/runtime/client/src/console.cpp
   Engine/runtime/client/src/consolecommands.cpp
+  Engine/runtime/kernel/src/sys/win/counter.cpp
   Engine/runtime/client/src/cutil.cpp
   Engine/runtime/world/src/de_mainworld.cpp
   Engine/runtime/world/src/de_nodes.cpp
@@ -66,6 +64,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/debuggraphmgr.cpp
   Engine/runtime/shared/src/dhashtable.cpp
   Engine/runtime/shared/src/dtxmgr.cpp
+  Engine/runtime/kernel/src/sys/win/dutil.cpp
   Engine/runtime/shared/src/engine_vars.cpp
   Engine/runtime/client/src/errorlog.cpp
   Engine/runtime/shared/src/findobj.cpp
@@ -141,6 +140,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/stacktrace.cpp
   Engine/runtime/shared/src/stdlterror.cpp
   Engine/runtime/shared/src/strtools.cpp
+  Engine/runtime/kernel/src/sys/win/timemgr.cpp
   Engine/runtime/model/src/transformmaker.cpp
   Engine/runtime/shared/src/version_info.cpp
   Engine/runtime/client/src/volumeeffect.cpp

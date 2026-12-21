@@ -449,3 +449,29 @@ docs/           questo piano, census.md
   stringmgr, streamsim, lthread, bindmgr con la tabella statica dei moduli),
   poi le funzioni Win32 e i file di sistema (dsys_interface, de_file, input,
   console). Nessun upstream Linux da cui partire: `sys/linux` non c'è.
+
+### F2, 2026-12-21 (terza parte: lo strato di piattaforma comincia)
+
+- **Dove va il codice di piattaforma** (perché il controllo dei moduli resti
+  vero): i file `sys/win` dell'engine portati con blocchi Vita entrano in
+  `lt_engine` (`PORTED_PLATFORM` in `tools/census.py`, letto anche da
+  `gen_cmake.py`); le funzioni Win32 e CRT stanno in `nolf2_win32`
+  (`vita/platform/win32/`), che fa la parte di kernel32/winmm/msvcrt ed è
+  condivisa dai moduli come su Windows; lo stub di ServerDir, quando ci sarà,
+  andrà in una libreria per modulo, come `ServerDir.lib`.
+- **Verifica fatta:** i moduli chiedono all'esterno solo funzioni Win32/CRT e
+  `Factory_Create_IServerDirectory_Titan`, nessun nome dei file `sys/win`
+  dell'engine.
+- **Portati:** `counter.cpp` e `dutil.cpp` così come sono, `timemgr.cpp` con
+  un blocco (niente `timeBeginPeriod`: il clock della Vita conta
+  microsecondi). `nolf2_win32` per ora: `QueryPerformanceCounter` a 1 MHz su
+  `sceKernelGetProcessTimeWide`, `timeGetTime`/`GetTickCount` in ms dall'avvio
+  del processo, `Sleep`, `GetLocalTime`, `GetCurrentThreadId`, sezioni
+  critiche ricorsive su `SceKernelLwMutex`, `MulDiv` (provato sull'host,
+  arrotondamento a metà lontano da zero anche con divisore negativo).
+  `packet.cpp` usa i mutex pthread sotto `__LINUX`: l'eboot linka `pthread`.
+- Census 933/1028, portabili 921/921. Il link dell'eboot ora manca di
+  **158 nomi** (erano 181).
+- **Da decidere:** `stringmgr.cpp` carica i testi del gioco dalle risorse di
+  `CRes.dll` (`LoadString`). Sulla Vita servirà leggere la tabella di
+  stringhe dal file PE fornito con i dati del gioco, o estrarla prima.
