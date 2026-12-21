@@ -173,7 +173,7 @@ docs/           questo piano, census.md
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
-| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** `c01s01` si carica e gira su hardware con renderer nullo; prima misura della simulazione 3,4 ms medi per frame (giocatore fermo). Mancano i livelli pesanti e le scene con azione |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **quasi fatta:** `c01s01`, `c02s01`, `c07s01` e `c12s01` girano su hardware con renderer nullo; a giocatore fermo la simulazione sta in 1,8–6,5 ms medi per frame, sotto la soglia di 8–10 ms. Da misurare: combattimento, suono, memoria |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
@@ -727,12 +727,38 @@ Ostacoli trovati:
 - **Salvataggio a inizio livello** oltre 30 s in `c02s01` e `c07s01`: una
   `fseek` per oggetto, e newlib scrive sulla scheda a ognuna. `SSFile`
   compone il file in memoria e lo scrive alla chiusura.
-  **Compila, non ancora provato sulla Vita.**
+  Provato (decima parte).
 - `LoadScreenWait 0` salta l'attesa di un tasto dopo il caricamento.
 
 **Strumenti:** `vita_deploy.py run --args "..."` aggiunge argomenti alla
 riga di comando (`args.txt`); `tools/frame_stats.py` riassume
 `frametime.log`.
 
-**Prossimo passo:** verificare il salvataggio, poi misurare `c02s01`,
-`c07s01` e `c12s01`.
+### F2, 2026-12-22 (decima parte: quattro livelli misurati)
+
+Stesse condizioni della nona parte, 45 s di esecuzione per livello, esclusi
+i primi 2 s dopo il caricamento. Lavoro per frame in ms:
+
+| Livello | frame | media | p50 | p95 | p99 | max | oltre 16,7 ms |
+|---|---|---|---|---|---|---|---|
+| `c01s01` | 530 | 3,2 | 3,0 | 3,4 | 13,1 | 17,0 | 2 |
+| `c02s01` | 576 | 1,8 | 1,8 | 1,9 | 2,0 | 2,1 | 0 |
+| `c07s01` | 392 | 5,6 | 5,4 | 7,0 | 18,3 | 19,6 | 5 |
+| `c12s01` | 388 | 6,5 | 5,5 | 11,3 | 23,1 | 29,4 | 12 |
+
+- **A regime la simulazione sta nel budget** (sotto 8–10 ms): si può
+  passare al renderer. Nel caso peggiore misurato (`c12s01`) al resto
+  restano circa 10 ms a frame, 5 al p95.
+- **I picchi no.** Vengono quasi tutti dal server; `c12s01` supera i 16,7 ms
+  in 12 frame su 388 (3%). Con 60 fps stabili vanno trovati e distribuiti.
+- **Limiti.** Giocatore fermo, nessun combattimento, niente suono né
+  rendering. Scrivere il log a ogni frame porta il ciclo a circa 30 fps:
+  ogni passo simula un intervallo doppio rispetto ai 60 fps.
+- Nei primi 2 s i picchi arrivano a 45–230 ms.
+- **Il salvataggio iniziale funziona:** in `c01s01` il file (421 KB) si
+  scrive entro un frame da circa 1 s. Non ancora provato: ricaricarlo.
+- Molti core dump di fila hanno lasciato la Vita senza avviare il gioco
+  (causa non accertata) finché non è stata riavviata.
+
+**Prossimo passo:** scegliere il renderer della F3; in parallelo, i picchi
+del server.

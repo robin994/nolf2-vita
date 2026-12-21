@@ -9,14 +9,14 @@ import re
 
 ap = argparse.ArgumentParser()
 ap.add_argument("log", nargs="?", default="build/vita/frametime.log")
-ap.add_argument("--skip", type=float, default=0, help="seconds after the last loading frame to leave out")
+ap.add_argument("--skip", type=float, default=0, help="seconds after the last loading frame (over 500 ms) to leave out")
 a = ap.parse_args()
 frames = []
 for line in open(a.log, errors="replace"):
     m = re.match(r" *([\d.]+) +([\d.]+) ms:(.*)", line)
     if m:
         frames.append((float(m[1]), float(m[2]), {k: float(v) for k, v in re.findall(r"(\w+) (-?[\d.]+)", m[3])}))
-last = max([i for i, f in enumerate(frames) if f[1] > 1000], default=-1)
+last = max([i for i, f in enumerate(frames) if f[1] > 500], default=-1)
 start = frames[last][0] + a.skip if last >= 0 else 0
 run = [f for f in frames[last + 1:] if f[0] >= start]
 work = sorted(sum(v for k, v in p.items() if k not in ("limit", "other")) for _, _, p in run)
