@@ -173,7 +173,7 @@ docs/           questo piano, census.md
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
 | F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **fatta:** 930/1027, portabili 914/914 senza `-fpermissive`. I file di piattaforma (`sys/win`, `render_a`, il driver DirectSound) si sostituiscono, non si portano; le implementazioni del layer sono della F2 |
-| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
+| F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | **in corso:** l'eboot collega con renderer nullo; mancano `main`, il .vpk e la prova su hardware |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
 | F5 | 60 fps | Percorsi di 60 s (esplorazione, combattimento, effetti) ×3, p50/p95/p99, frame persi; build release senza profiler | da fare |
@@ -574,3 +574,54 @@ docs/           questo piano, census.md
   `GameP.rez`, `GameP2.rez`, le map pack, `nolf2src.rez`, `custom`, poi
   `+multiplayer 0` e `+ScreenWidth 960 +ScreenHeight 544 +BitDepth 32`.
 
+
+### F2, 2026-12-21 (settima parte: input e renderer nullo, l'eboot collega)
+
+- **Input.** `vita/platform/win32/win32_dinput.cpp` è un DirectInput 8 per
+  tastiera e mouse di sistema (`dinput.h` in `vita/compat` ha le
+  dichiarazioni complete), alimentato da `vita_dinput.h`. Ora sono portati
+  anche `input.cpp`, `lt_cursor_impl.cpp` e `d3dtexinterface.cpp`. Il pad
+  (`vita_padread.h`, sotto il pad XInput della variante modern) mappa:
+  - L e R come grilletti (fuoco e zoom nei comandi predefiniti di
+    `clientpad.cpp`);
+  - il touch posteriore, metà sinistra e metà destra, come dorsali (arma
+    precedente e successiva); su PlayStation TV le dorsali sono L1/R1.
+
+  **Scelta di fedeltà:** sul PC i dorsali e i grilletti sono quattro tasti
+  distinti; la Vita ha due tasti dorsali, e il touch posteriore ne fa le
+  veci. Da verificare su hardware: le zone del touch posteriore vanno forse
+  ristrette agli angoli in alto, perché i palmi appoggiati non cambino arma.
+- **Renderer nullo** (`vita/platform/render/`), sostituto temporaneo di
+  `render_a`/`render_b` finché la F3 non porta il suo:
+  - `rdll_*` e una `RenderStruct` di funzioni che non disegnano. L'unica
+    modalità è 960×544×32. Superfici e schermo hanno memoria vera. Le texture
+    restano nel formato del file, senza conversioni;
+  - `LoadWorldData` legge esattamente i byte del mondo di render, nel
+    formato di `CD3D_RenderWorld::Load`/`CD3D_RenderBlock::Load`, perché
+    nello stesso flusso seguono i light group;
+  - i modelli ricevono un drawable che salta i byte del pezzo;
+  - `D3DRenderStyles` con stili che non tornano mai NULL (con la stessa
+    cache per nome dell'originale);
+  - `CD3DDrawPrim` su `CGenDrawPrim`, registrato con entrambe le istanze di
+    `d3ddrawprim.cpp` (Default per il gioco, Internal per console, UI e
+    debug del motore).
+
+  **I tempi misurati con il renderer nullo sono un limite inferiore, non il
+  gate dei 60 fps.** `RenderScene` di D3D fa anche lavoro del motore:
+  posiziona gli attachment visibili (`ProcessAttachment`, `tagnodes.cpp`),
+  incrementa i frame code degli oggetti e chiama l'hook dei modelli del
+  gioco. Il renderer nullo non fa nulla di questo, e la misura lo esclude.
+- **Interfacce.** Le interfacce si legano per nome a runtime: un'interfaccia
+  senza implementazione lascia un holder NULL, senza errori di link. Il
+  confronto tra gli holder e le implementazioni compilate lascia aperti
+  solo due casi:
+  - `ILTDirectMusicMgr`: il gioco controlla il NULL (`Music.cpp`) e resta
+    senza musica (lacuna G-music, fino alla reimplementazione di
+    DirectMusic, R2);
+  - interfacce che neanche su Windows hanno un'implementazione, o che si
+    registrano con il nome dell'interfaccia base.
+- **L'eboot collega:** 0 nomi mancanti. Census 954/1028.
+- **Dati sulla Vita** (`ux0:data/nolf2`): i `.rez` retail. In più servono o
+  il `GameDLL.rez` retail o la cartella `custom/` di una build upstream: il
+  `--prepare` upstream azzera le DLL del gioco dentro `GAMEDLL.REZ`, e
+  `CRes.dll`/`SRes.dll` (le risorse, lette come file PE) vengono da lì.

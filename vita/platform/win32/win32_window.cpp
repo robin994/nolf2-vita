@@ -395,6 +395,12 @@ HWND WINAPI GetDesktopWindow(void)
 	return nolf2_main_window();
 }
 
+HWND WINAPI GetParent(HWND)
+{
+	// The one window is top level
+	return NULL;
+}
+
 BOOL WINAPI IsIconic(HWND)
 {
 	return FALSE;
@@ -410,6 +416,29 @@ HCURSOR WINAPI LoadCursorA(HINSTANCE, LPCSTR)
 {
 	static int s_Arrow;
 	return (HCURSOR)&s_Arrow;
+}
+
+HANDLE WINAPI LoadImageA(HINSTANCE inst, LPCSTR name, UINT type, int, int, UINT flags)
+{
+	// A cursor of a module's resources (the game's cursors in CRes.dll):
+	// found as on Windows, its handle a cursor the Vita's layer will draw
+	// (SetCursor). Bitmaps, icons and files are not asked for.
+	if (type != IMAGE_CURSOR || (flags & LR_LOADFROMFILE))
+	{
+		nolf2_log("LoadImage: only cursors from resources (type %u)", type);
+		nolf2_set_last_error(ERROR_NOT_SUPPORTED);
+		return NULL;
+	}
+	if (!FindResourceA(inst, name, RT_GROUP_CURSOR))
+		return NULL;
+	struct Cursor { HINSTANCE inst; char name[64]; };
+	Cursor* c = new Cursor;
+	c->inst = inst;
+	if (IS_INTRESOURCE(name))
+		snprintf(c->name, sizeof(c->name), "#%u", (unsigned)(uintptr_t)name);
+	else
+		snprintf(c->name, sizeof(c->name), "%s", name);
+	return (HANDLE)c;
 }
 
 BOOL WINAPI TranslateMessage(const MSG* msg)

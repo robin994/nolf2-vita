@@ -69,7 +69,12 @@ LTRESULT CSysTexInterface::FindTextureFromName(HTEXTURE &hTexture, const char *p
 
 	if (pIdent->m_pData) 
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a cast is not an lvalue in standard C++ (MSVC allowed assigning through it): the same pointer stored in the handle
+		hTexture = (HTEXTURE)pIdent->m_pData; 
+#else
 		(SharedTexture*)hTexture = (SharedTexture*)pIdent->m_pData; 
+#endif
 		return LT_OK; 
 	}
 

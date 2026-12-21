@@ -191,6 +191,7 @@ int   WINAPI MessageBoxA(HWND hwnd, LPCSTR text, LPCSTR caption, UINT type);
 #define ERROR_FILE_EXISTS       80L
 #define ERROR_INVALID_PARAMETER 87L
 #define ERROR_INSUFFICIENT_BUFFER 122L
+#define ERROR_NOT_SUPPORTED     50L
 #define ERROR_MOD_NOT_FOUND     126L
 #define ERROR_PROC_NOT_FOUND    127L
 #define ERROR_ALREADY_EXISTS    183L
@@ -401,7 +402,10 @@ int   WINAPI lstrcmpiA(LPCSTR a, LPCSTR b);
 /* Resource ids as names (the cursor resource): the value is the id. */
 #define MAKEINTRESOURCEA(i) ((LPSTR)(ULONG_PTR)(WORD)(i))
 #define MAKEINTRESOURCE MAKEINTRESOURCEA
+#define IS_INTRESOURCE(p) ((((ULONG_PTR)(p)) >> 16) == 0)
+#define RT_CURSOR       MAKEINTRESOURCE(1)
 #define RT_STRING       MAKEINTRESOURCE(6)
+#define RT_GROUP_CURSOR MAKEINTRESOURCE(12)
 #define RT_RCDATA       MAKEINTRESOURCE(10)
 #define RT_MESSAGETABLE MAKEINTRESOURCE(11)
 
@@ -646,10 +650,18 @@ HWND    WINAPI CreateWindowExA(DWORD exstyle, LPCSTR cls, LPCSTR name, DWORD sty
 #define CreateWindow CreateWindowA
 BOOL    WINAPI DestroyWindow(HWND hwnd);
 HWND    WINAPI GetDesktopWindow(void);
+HWND    WINAPI GetParent(HWND hwnd);
 BOOL    WINAPI IsIconic(HWND hwnd);
 HICON   WINAPI LoadIconA(HINSTANCE inst, LPCSTR name);
 #define LoadIcon LoadIconA
 HCURSOR WINAPI LoadCursorA(HINSTANCE inst, LPCSTR name);
+#define IMAGE_BITMAP    0
+#define IMAGE_ICON      1
+#define IMAGE_CURSOR    2
+#define LR_DEFAULTCOLOR 0x00000000
+#define LR_LOADFROMFILE 0x00000010
+HANDLE  WINAPI LoadImageA(HINSTANCE inst, LPCSTR name, UINT type, int cx, int cy, UINT flags);
+#define LoadImage LoadImageA
 #define LoadCursor LoadCursorA
 HGDIOBJ WINAPI GetStockObject(int index);
 BOOL    WINAPI TranslateMessage(const MSG *msg);
@@ -688,6 +700,10 @@ BOOL WINAPI SetCurrentDirectoryA(LPCSTR path);
 #ifdef __cplusplus
 }
 #endif
+
+/* COM's IUnknown and declaration macros (the Windows SDK's windows.h has
+ * them through objbase.h): the DirectInput objects of the Vita's layer. */
+#include <unknwn.h>
 
 /* The GDI types (wingdi.h), which the Windows SDK's windows.h includes
  * unless NOGDI is defined. */

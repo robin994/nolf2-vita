@@ -10,22 +10,26 @@
 // The controls are always there: no DLL to load, no slot to look for, no
 // scan thread.
 //
-//   Vita            XInput
-//   cross circle    A B
-//   square triangle X Y
-//   L R             left and right shoulder (SCE_CTRL_LTRIGGER/RTRIGGER, which
-//                   the SDK also names L2/R2: a PlayStation TV controller's
-//                   L2/R2 report the same bits); L1 R1 of a PlayStation TV
-//                   controller too
-//   start select    START BACK
-//   d-pad           d-pad
+//   Vita                 XInput
+//   cross circle         A B
+//   square triangle      X Y
+//   L R                  left and right trigger, fully pressed: the default
+//                        layout's zoom and fire (clientpad.cpp, s_PadDefaults).
+//                        A PlayStation TV controller's L2/R2 report the same
+//                        bits (SCE_CTRL_LTRIGGER/RTRIGGER)
+//   rear touch, left and left and right shoulder (bumper): the default
+//   right half           layout's previous and next weapon. A PlayStation TV
+//                        controller's L1/R1 too
+//   start select         START BACK
+//   d-pad                d-pad
 //   left, right stick
-//   L3 R3           the stick clicks (a PlayStation TV controller only)
-//   (none)          the triggers stay released
+//   L3 R3                the stick clicks (a PlayStation TV controller only;
+//                        their defaults, run and centre view, the stick does
+//                        already: past three-quarters it runs)
 //
-// What the handheld's missing triggers and stick clicks become (the rear
-// touch pad, a chord) is a decision of the control scheme, not made here:
-// docs/PORT_PLAN.md, F2 notes.
+// The triggers are digital on the Vita: 0 or 255, so the trigger axes read
+// 0 or 1000. This is a fidelity choice of the control scheme, recorded in
+// docs/PORT_PLAN.md (F2, input).
 //
 // ------------------------------------------------------------------------- //
 
@@ -33,6 +37,7 @@
 #define NOLF2_VITA_PADREAD_H
 
 #include <psp2/ctrl.h>
+#include <psp2/touch.h>
 
 namespace
 {
@@ -56,6 +61,7 @@ namespace
 		if (!s_bInit)
 		{
 			sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
+			sceTouchSetSamplingState(SCE_TOUCH_PORT_BACK, SCE_TOUCH_SAMPLING_STATE_START);
 			s_bInit = true;
 		}
 		return true;
@@ -74,8 +80,6 @@ namespace
 			{ SCE_CTRL_SELECT,   PAD_BACK },
 			{ SCE_CTRL_L3,       PAD_LEFT_THUMB },
 			{ SCE_CTRL_R3,       PAD_RIGHT_THUMB },
-			{ SCE_CTRL_LTRIGGER, PAD_LEFT_SHOULDER },
-			{ SCE_CTRL_RTRIGGER, PAD_RIGHT_SHOULDER },
 			{ SCE_CTRL_L1,       PAD_LEFT_SHOULDER },
 			{ SCE_CTRL_R1,       PAD_RIGHT_SHOULDER },
 			{ SCE_CTRL_CROSS,    PAD_A },
@@ -98,6 +102,22 @@ namespace
 			if (ctrl.buttons & s_aMap[i].vita)
 				pPad->wButtons |= s_aMap[i].pad;
 		}
+		// L and R: the triggers, all or nothing
+		if (ctrl.buttons & SCE_CTRL_LTRIGGER)
+			pPad->bLeftTrigger = 255;
+		if (ctrl.buttons & SCE_CTRL_RTRIGGER)
+			pPad->bRightTrigger = 255;
+
+		// The rear touch pad's halves: the shoulders (the panel reports x
+		// 0..1919)
+		SceTouchData touch;
+		memset(&touch, 0, sizeof(touch));
+		if (sceTouchPeek(SCE_TOUCH_PORT_BACK, &touch, 1) >= 0)
+		{
+			for (i = 0; i < touch.reportNum && i < SCE_TOUCH_MAX_REPORT; i++)
+				pPad->wButtons |= (touch.report[i].x < 960) ? PAD_LEFT_SHOULDER : PAD_RIGHT_SHOULDER;
+		}
+
 		pPad->sThumbLX = PadRead_VitaAxis(ctrl.lx, false);
 		pPad->sThumbLY = PadRead_VitaAxis(ctrl.ly, true);
 		pPad->sThumbRX = PadRead_VitaAxis(ctrl.rx, false);

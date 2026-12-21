@@ -5,16 +5,12 @@
 # --- Lithtech: Engine/runtime/winbuild/lithtech/Lithtech.dsp
 # Replaced by the Vita platform layer, not compiled:
 #   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
-#   Engine/runtime/model/src/sys/d3d/d3d_model_load.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
-#   Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
-#   Engine/runtime/kernel/src/sys/win/input.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusic_impl.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp
 #   Engine/runtime/kernel/src/sys/win/ltthread.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
-#   Engine/runtime/kernel/src/sys/win/lt_cursor_impl.cpp
 set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/controlfilemgr/controlfilemgr.cpp
   Engine/runtime/model/src/animtracker.cpp
@@ -40,6 +36,8 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/consolecommands.cpp
   Engine/runtime/kernel/src/sys/win/counter.cpp
   Engine/runtime/client/src/cutil.cpp
+  Engine/runtime/model/src/sys/d3d/d3d_model_load.cpp
+  Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
   Engine/runtime/kernel/io/src/sys/win/de_file.cpp
   Engine/runtime/world/src/de_mainworld.cpp
   Engine/runtime/kernel/mem/src/sys/win/de_memory.cpp
@@ -66,6 +64,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/geometry.cpp
   Engine/runtime/shared/src/geomroutines.cpp
   Engine/runtime/shared/src/impl_common.cpp
+  Engine/runtime/kernel/src/sys/win/input.cpp
   Engine/runtime/kernel/src/sys/win/interface_helpers.cpp
   Engine/runtime/server/src/interlink.cpp
   Engine/runtime/world/src/intersect_line.cpp
@@ -161,6 +160,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/client_iltcommon.cpp
   Engine/runtime/server/src/server_iltcommon.cpp
   Engine/runtime/shared/src/shared_iltcommon.cpp
+  Engine/runtime/kernel/src/sys/win/lt_cursor_impl.cpp
   Engine/runtime/client/src/client_iltphysics.cpp
   Engine/runtime/server/src/server_iltphysics.cpp
   Engine/runtime/shared/src/shared_iltphysics.cpp

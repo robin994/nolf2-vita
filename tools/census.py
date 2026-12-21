@@ -198,6 +198,10 @@ PORTED_PLATFORM = {
     "engine/runtime/kernel/net/src/sys/win/udpdriver.cpp",
     "engine/runtime/kernel/src/sys/win/version_resource.cpp",
     "engine/runtime/kernel/src/sys/win/client.cpp",
+    "engine/runtime/kernel/src/sys/win/input.cpp",
+    "engine/runtime/kernel/src/sys/win/lt_cursor_impl.cpp",
+    "engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp",
+    "engine/runtime/model/src/sys/d3d/d3d_model_load.cpp",
 }
 
 

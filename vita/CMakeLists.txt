@@ -138,6 +138,11 @@ nolf2_dsp_library(lt_engine Lithtech)
 target_sources(lt_engine PRIVATE
   ${NOLF2_VITA}/platform/kernel/ltthread_vita.cpp
   ${NOLF2_VITA}/platform/kernel/text_mgr_vita.cpp)
+# The null renderer until F3's (vita/platform/render, docs/PORT_PLAN.md F2
+# part seven)
+target_sources(lt_engine PRIVATE
+  ${NOLF2_VITA}/platform/render/render_null.cpp
+  ${NOLF2_VITA}/platform/render/drawprim_null.cpp)
 nolf2_dsp_library(lt_ui Lib_UI)
 nolf2_dsp_library(lt_iltsound Lib_ILTSound)
 nolf2_dsp_library(game_clientshellshared ClientShellShared)
@@ -156,6 +161,7 @@ nolf2_dsp_library(lt_regmgr RegMgr)
 # ---------------------------------------------------------------------------
 add_library(nolf2_win32 STATIC
   ${NOLF2_VITA}/platform/vita_path.cpp
+  ${NOLF2_VITA}/platform/win32/win32_dinput.cpp
   ${NOLF2_VITA}/platform/win32/win32_file.cpp
   ${NOLF2_VITA}/platform/win32/win32_math.cpp
   ${NOLF2_VITA}/platform/win32/win32_misc.cpp
@@ -256,9 +262,9 @@ nolf2_module(engine ENGINE
 
 # ---------------------------------------------------------------------------
 # The eboot: the four modules over the Win32 layer, the C and C++ runtime
-# and the Vita's libraries. It does not link yet (the platform layer is
-# F2's work): not in the default build; `ninja -C build/vita nolf2` (or
-# tools/link_worklist.py) lists what is still missing.
+# and the Vita's libraries. Not in the default build (a 130 MB link):
+# `ninja -C build/vita nolf2`, or tools/link_worklist.py, which lists what
+# the link misses (nothing, since F2 part seven).
 # ---------------------------------------------------------------------------
 set(NOLF2_MODULE_OBJECTS ${NOLF2_MODULE_engine} ${NOLF2_MODULE_cshell}
   ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
@@ -271,5 +277,5 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 SceCtrl_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 SceCtrl_stub SceTouch_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
