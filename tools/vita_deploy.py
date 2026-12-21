@@ -1,13 +1,14 @@
 """Install, start and read back the eboot on a PS Vita over the network.
 
 The console runs VitaCompanion: FTP on port 1337, commands on port 1338
-("promote <dir>" installs an unpacked application folder, "launch <TITLEID>"
-starts a title). This tool touches only the game's data folder
+("launch <TITLEID>" starts a title). VitaCompanion cannot install a title:
+the first time, install copies nolf2.vpk to the data folder and the player
+installs it with VitaShell; after that it replaces eboot.bin over FTP. This tool touches only the game's data folder
 (ux0:data/nolf2) and its own title (NOLF20000): other titles and their files
 are never read or changed, and it sends no kill, destroy or reboot command.
 
     python3 -I tools/vita_deploy.py [--host IP] check     # data folder, installed or not
-    python3 -I tools/vita_deploy.py [--host IP] install   # eboot (first time: promote)
+    python3 -I tools/vita_deploy.py [--host IP] install   # eboot (first time: the vpk, for VitaShell)
     python3 -I tools/vita_deploy.py [--host IP] launch
     python3 -I tools/vita_deploy.py [--host IP] log       # ux0:data/nolf2/log.txt -> build/vita/log.txt
     python3 -I tools/vita_deploy.py [--host IP] data GAMEDIR [--profile FILE]
@@ -24,7 +25,6 @@ The console may be shared with other work: start a title only when it is free
 """
 import argparse
 import ftplib
-import hashlib
 import io
 import ipaddress
 import os
@@ -36,7 +36,6 @@ VPK_DIR = os.path.join(ROOT, "build", "vita", "vita", "vpk")
 TITLE_ID = "NOLF20000"
 DATA = "ux0:data/nolf2"
 APP = "ux0:app/" + TITLE_ID
-STAGE = DATA + "/install"
 DEFAULT_HOST = "192.168.1.79"
 
 
@@ -169,23 +168,18 @@ def check(v):
 
 def install(v):
     eboot = os.path.join(VPK_DIR, "eboot.bin")
-    sfo = os.path.join(VPK_DIR, "param.sfo")
-    if not os.path.exists(eboot) or not os.path.exists(sfo):
+    vpk = os.path.join(VPK_DIR, "nolf2.vpk")
+    if not os.path.exists(eboot) or not os.path.exists(vpk):
         sys.exit("build the package first: ninja -C build/vita nolf2_vpk")
     apps = v.names("ux0:app") or set()
     if TITLE_ID in apps:
         # Installed: the eboot alone changes (same param.sfo)
         v.put(eboot, APP + "/eboot.bin")
         return
-    digest = hashlib.sha256(open(eboot, "rb").read()).hexdigest()[:16]
-    stage = STAGE + "/" + digest
-    v.mkdirs(stage + "/sce_sys")
-    v.put(eboot, stage + "/eboot.bin")
-    v.put(sfo, stage + "/sce_sys/param.sfo")
-    print("promote:", v.command("promote " + stage))
-    if TITLE_ID not in (v.names("ux0:app") or set()):
-        sys.exit("promote did not install " + TITLE_ID)
-    print("installed", TITLE_ID)
+    v.mkdirs(DATA)
+    v.put(vpk, DATA + "/nolf2.vpk")
+    print(TITLE_ID, "is not installed: install", DATA + "/nolf2.vpk",
+          "with VitaShell, then run install again for later eboots")
 
 
 def main():
