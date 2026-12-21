@@ -464,7 +464,12 @@ CSnowFXAirspace::CSnowFXAirspace() :
 		float angleStep = (2*PI)/(float)SNOWFX_TABLESIZE;
 		float curAngle = 0.0f;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		uint32 i; for(i = 0; i < SNOWFX_TABLESIZE; i++ )
+#else
 		for( uint32 i = 0; i < SNOWFX_TABLESIZE; i++ )
+#endif
 		{
 			rndTable[i] = (uint32)(((float)rand() / (float)RAND_MAX) * (SNOWFX_TABLESIZE - 1));
 			sinTable[i] = (float)sin( curAngle );
@@ -566,7 +571,12 @@ float CSnowFXAirspace::CalculateLOD( const LTVector& camPos )
 
 
 // see if a particle is within the blocker polygon
+#ifdef NOLF2SRC_VITA
+// Vita: the caller passes an LTPlane*: MSVC binds the converted temporary to the non-const reference; a const reference to it does the same, and the function only reads it
+static inline bool TestParticleBlocker( const LTVector& pos, uint32 numEdges, const LTPlane* const& edgeNormals )
+#else
 static inline bool TestParticleBlocker( const LTVector& pos, uint32 numEdges, const LTPlane*& edgeNormals )
+#endif
 {
 	float px = pos.x;
 	float pz = pos.z;

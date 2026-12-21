@@ -47,7 +47,12 @@ CInterfaceMgr*  g_pInterfaceMgr = LTNULL;
 #define MAX_INTERFACE_LIGHTS	5
 #define INVALID_ANI			((HMODELANIM)-1)
 
+#ifdef NOLF2SRC_VITA
+// Vita: 'static' on a type definition with no object: MSVC ignores it (a warning), GCC refuses it
+enum MovieOrderEnum 
+#else
 static enum MovieOrderEnum 
+#endif
 {
 	eSierra,
 	eFox,

@@ -369,7 +369,12 @@ bool RayIntersectBox(const LTVector& vBoxMin,
 
 	// Find candidate planes.
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iDim is used after the loop, so it is declared before it
+	uint32 iDim; for(iDim =0; iDim < kNumDimensions; ++iDim )
+#else
 	for( uint32 iDim=0; iDim < kNumDimensions; ++iDim )
+#endif
 	{
 		if( vOrigin[iDim] < vBoxMin[iDim] )
 		{

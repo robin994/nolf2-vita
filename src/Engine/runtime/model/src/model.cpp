@@ -1051,7 +1051,12 @@ ChildInfo* Model::AddChildModel(Model *pChild,
 		if(!VerifyChildModelTree(pChild, pErrNode))
 		{
 			LTSNPrintF(pErrStr, nErrStrLen, "Node trees differ at node %s.", pErrNode->GetName());
+#ifdef NOLF2SRC_VITA
+			// Vita: false converts to a null pointer in C++98, no longer in C++11: the same null pointer, written as NULL
+			return NULL;
+#else
 			return false;
+#endif
 		}
 	}
 

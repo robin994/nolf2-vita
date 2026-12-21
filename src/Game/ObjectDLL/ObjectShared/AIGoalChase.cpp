@@ -70,7 +70,12 @@ void CAIGoalChase::Save(ILTMessage_Write *pMsg)
 	JunctionStack::iterator it;
 	for( it = m_stkJunctions.begin(); it != m_stkJunctions.end(); ++it )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6's vector iterator is a plain pointer; the standard one is not, so the element's address is taken
+		pRec = &*it;
+#else
 		pRec = it;
+#endif
 		SAVE_COBJECT(pRec->pVolume);
 		SAVE_BYTE(pRec->mskActionVolumes)
 	}
@@ -99,7 +104,12 @@ void CAIGoalChase::Load(ILTMessage_Read *pMsg)
 	JunctionStack::iterator it;
 	for( it = m_stkJunctions.begin(); it != m_stkJunctions.end(); ++it )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6's vector iterator is a plain pointer; the standard one is not, so the element's address is taken
+		pRec = &*it;
+#else
 		pRec = it;
+#endif
 		LOAD_COBJECT( pRec->pVolume, AIVolume );
 		LOAD_BYTE(pRec->mskActionVolumes)
 	}

@@ -412,7 +412,12 @@ CScatterFXSubVolume::CScatterFXSubVolume() :
 		float angleStep = (2*PI)/(float)SCATTERFX_TABLESIZE;
 		float curAngle = 0.0f;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		uint32 i; for(i = 0; i < SCATTERFX_TABLESIZE; ++i )
+#else
 		for( uint32 i = 0; i < SCATTERFX_TABLESIZE; ++i )
+#endif
 		{
 			rndTable[i] = (uint32)(((float)rand() / (float)RAND_MAX) * (SCATTERFX_TABLESIZE - 1));
 			sinTable[i] = (float)sin( curAngle );

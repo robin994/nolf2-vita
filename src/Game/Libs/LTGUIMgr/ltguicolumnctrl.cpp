@@ -239,7 +239,12 @@ void CLTGUIColumnCtrl::CalculateSize()
 	m_nHeight = 0;
 
 	// find the size
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i =0; i < GetNumColumns(); i++)
+#else
 	for (int i=0; i < GetNumColumns(); i++)
+#endif
 	{
 		m_nBaseWidth += (m_columnArray[i]->GetFixedWidth() + (m_nBaseFontSize/2));
 		if (m_columnArray[i]->GetHeight() > m_nHeight)

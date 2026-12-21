@@ -2014,7 +2014,12 @@ void CCommandMgr::DevPrint(char *msg, ...)
 
 void CCommandMgr::Save(ILTMessage_Write *pMsg)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i =0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#else
 	for (int i=0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#endif
 	{
 		m_PendingCmds[i].Save(pMsg);
 	}
@@ -2060,7 +2065,12 @@ void CCommandMgr::Save(ILTMessage_Write *pMsg)
 
 void CCommandMgr::Load(ILTMessage_Read *pMsg)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i =0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#else
 	for (int i=0; i < CMDMGR_MAX_PENDING_COMMANDS; i++)
+#endif
 	{
 		m_PendingCmds[i].Load(pMsg);
 	}
@@ -2101,7 +2111,12 @@ void CCommandMgr::SaveGlobalVars( ILTMessage_Write *pMsg, LTBOOL bNameOnly )
 	// Count the number of globals...
 
 	int nGlobals = 0;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < m_nNumVars; ++i )
+#else
 	for( int i = 0; i < m_nNumVars; ++i )
+#endif
 	{
 		if( m_aVars[i].m_bGlobal )
 			++nGlobals;

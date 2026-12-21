@@ -2,7 +2,10 @@
 #define __WAVE_H__
 
 
-#ifdef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the wave headers from vita/compat/mmreg.h, byte-packed as in the Windows SDK. The Linux server's own definitions below are not packed: WAVEFORMAT would be 16 bytes on ARM instead of 14, and misread every .wav
+#include <mmreg.h>
+#elif defined(__LINUX)
 
 #ifndef WORD
 typedef unsigned short int WORD;

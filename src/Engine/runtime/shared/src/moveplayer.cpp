@@ -1072,7 +1072,12 @@ void CPlayerMover::CollideWithAABB(const LTVector &vAABBCenter, const LTVector &
 	LTVector vOffset = vEnd - vStart;
 
 	// Find candidate planes.
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	uint32 i; for(i =0;i<3;i++)
+#else
 	for(uint32 i=0;i<3;i++)
+#endif
 	{
 		if (vStart[i] < MinB[i])
 		{

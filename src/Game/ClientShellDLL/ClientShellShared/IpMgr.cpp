@@ -302,6 +302,10 @@ BOOL CIpMgr::GetAllIpString(char* sBuf, int nBufSize)
 //
 // ----------------------------------------------------------------------- //
 
+#ifdef NOLF2SRC_VITA
+// Vita: these fill and read a Win32 list box and edit control, of a dialog the Vita does not have (and nothing in the game calls them)
+
+#else
 int CIpMgr::FillListBox(HWND hList)
 {
 	// Sanity checks...
@@ -430,6 +434,7 @@ BOOL CIpMgr::RemoveSelectedIpFromListBox(HWND hList)
 
 	return(TRUE);
 }
+#endif
 
 
 // ----------------------------------------------------------------------- //

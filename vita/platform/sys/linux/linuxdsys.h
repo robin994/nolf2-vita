@@ -10,8 +10,11 @@
 //  * ClientGlob's window and module handles are void* (no HWND, HINSTANCE:
 //    the Vita has no window and no DLL). Only the platform layer touches
 //    them, as only sys/win/*.cpp did on Windows.
-//  * No <windows.h>, <tchar.h> or <mmsystem.h>: nothing in this interface
-//    needs them.
+//  * <windows.h> and <mmsystem.h> are included as there, from vita/compat
+//    (types and declarations only): the interface itself does not need them,
+//    but the engine's sources get them through bdefs.h -> dsys.h, and rely on
+//    it (WAVEFORMAT in the sound code, for one). <tchar.h> is not: nothing
+//    uses it.
 //
 // The implementation is vita/platform/kernel/dsys_vita.cpp (phase F2).
 //
@@ -26,6 +29,9 @@
 #endif
 
 #include <stdarg.h>
+
+#include <windows.h>
+#include <mmsystem.h>
 
 // Client globals.
 #ifdef DE_CLIENT_COMPILE

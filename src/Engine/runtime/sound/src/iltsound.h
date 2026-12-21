@@ -43,7 +43,12 @@
 // Uncomment one of these to use filtering, only one can be active
 //#define USE_DX8_SOFTWARE_FILTERS
 // We don't have the EAX library for x64 and USE_DX8_SOFTWARE_FILTERS seems to be broken too
-#ifdef _M_IX86
+#if defined(NOLF2SRC_VITA)
+// Vita: the EAX 2.0 filter interface, as in the 32-bit Windows build (and as the SDK's iltsoundmgr.h defines it for every file): the Vita's sound driver implements it in its software mixer
+#ifndef USE_EAX20_HARDWARE_FILTERS
+#define USE_EAX20_HARDWARE_FILTERS
+#endif
+#elif defined(_M_IX86)
 #ifndef USE_EAX20_HARDWARE_FILTERS
 #define USE_EAX20_HARDWARE_FILTERS
 #endif

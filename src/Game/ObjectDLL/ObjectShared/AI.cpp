@@ -156,7 +156,12 @@ static LTBOOL ValidateMsgRemoveGoal( ILTPreInterface *pInterface, ConParse &cpMs
 		return LTTRUE;
 
 	// Find goal by name.
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iGoalType is used after the loop, so it is declared before it
+	uint32 iGoalType; for(iGoalType =0; iGoalType < kGoal_Count; ++iGoalType)
+#else
 	for(uint32 iGoalType=0; iGoalType < kGoal_Count; ++iGoalType)
+#endif
 	{
 		if( stricmp(s_aszGoalTypes[iGoalType], cpMsgParams.m_Args[1]) == 0)
 		{
@@ -198,7 +203,12 @@ static LTBOOL ValidateMsgAddGoal( ILTPreInterface *pInterface, ConParse &cpMsgPa
 	}
 
 	// Find goal by name.
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iGoalType is used after the loop, so it is declared before it
+	uint32 iGoalType; for(iGoalType =0; iGoalType < kGoal_Count; ++iGoalType)
+#else
 	for(uint32 iGoalType=0; iGoalType < kGoal_Count; ++iGoalType)
+#endif
 	{
 		if( stricmp(s_aszGoalTypes[iGoalType], cpMsgParams.m_Args[1]) == 0)
 		{
@@ -275,7 +285,12 @@ static LTBOOL ValidateMsgGoalPrefix( ILTPreInterface *pInterface, ConParse &cpMs
 		}
 		
 		// Find goal by name.
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: iGoalType is used after the loop, so it is declared before it
+		uint32 iGoalType; for(iGoalType =0; iGoalType < kGoal_Count; ++iGoalType)
+#else
 		for(uint32 iGoalType=0; iGoalType < kGoal_Count; ++iGoalType)
+#endif
 		{
 			if( stricmp(s_aszGoalTypes[iGoalType], pGoal) == 0)
 			{

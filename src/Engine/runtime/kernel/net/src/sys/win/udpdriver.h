@@ -162,10 +162,18 @@ public:
 
 	virtual bool GetIPAddress(uint8 pAddr[4], uint16 *pPort) 
 	{ 
+#ifdef NOLF2SRC_VITA
+		// Vita: Winsock's in_addr names the address bytes S_un.S_un_b.s_b1..s_b4, in memory (network) order; BSD's has only s_addr: the same bytes, read from it
+		pAddr[0] = ((const uint8*)&m_RemoteAddr.sin_addr.s_addr)[0];
+		pAddr[1] = ((const uint8*)&m_RemoteAddr.sin_addr.s_addr)[1];
+		pAddr[2] = ((const uint8*)&m_RemoteAddr.sin_addr.s_addr)[2];
+		pAddr[3] = ((const uint8*)&m_RemoteAddr.sin_addr.s_addr)[3];
+#else
 		pAddr[0] = m_RemoteAddr.sin_addr.S_un.S_un_b.s_b1;
 		pAddr[1] = m_RemoteAddr.sin_addr.S_un.S_un_b.s_b2;
 		pAddr[2] = m_RemoteAddr.sin_addr.S_un.S_un_b.s_b3;
 		pAddr[3] = m_RemoteAddr.sin_addr.S_un.S_un_b.s_b4;
+#endif
 		
 		*pPort = m_RemoteAddr.sin_port;
 		return true;
@@ -730,6 +738,17 @@ public:
     BaseService m_DummyService;
 };
 
+#ifdef NOLF2SRC_VITA
+// Vita: Winsock's in_addr names the address bytes S_un.S_un_b.s_b1..s_b4, in memory (network) order; BSD's has only s_addr: the same bytes, read from it
+inline unsigned char INADDR_B1(const sockaddr_in& addr)
+{ return ((const uint8*)&addr.sin_addr.s_addr)[0]; }
+inline unsigned char INADDR_B2(const sockaddr_in& addr)
+{ return ((const uint8*)&addr.sin_addr.s_addr)[1]; }
+inline unsigned char INADDR_B3(const sockaddr_in& addr)
+{ return ((const uint8*)&addr.sin_addr.s_addr)[2]; }
+inline unsigned char INADDR_B4(const sockaddr_in& addr)
+{ return ((const uint8*)&addr.sin_addr.s_addr)[3]; }
+#else
 inline unsigned char INADDR_B1(const sockaddr_in& addr)
 { return addr.sin_addr.S_un.S_un_b.s_b1; }
 inline unsigned char INADDR_B2(const sockaddr_in& addr)
@@ -738,6 +757,7 @@ inline unsigned char INADDR_B3(const sockaddr_in& addr)
 { return addr.sin_addr.S_un.S_un_b.s_b3; }
 inline unsigned char INADDR_B4(const sockaddr_in& addr)
 { return addr.sin_addr.S_un.S_un_b.s_b4; }
+#endif
 
 #define EXPAND_BASEADDR(addr)\
               INADDR_B1(addr), INADDR_B2(addr), INADDR_B3(addr), INADDR_B4(addr)

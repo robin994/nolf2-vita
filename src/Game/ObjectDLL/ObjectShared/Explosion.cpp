@@ -347,7 +347,12 @@ void Explosion::AreaDamageObject(HOBJECT hObj)
 {
 	if (!hObj) return;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: LTObjRef converts to HOBJECT and HOBJECT to LTObjRef, so GCC finds ?: ambiguous; MSVC took the conversion to HOBJECT, which is made explicit
+	HOBJECT hDamager = m_hFiredFrom ? (HOBJECT)m_hFiredFrom : m_hObject;
+#else
 	HOBJECT hDamager = m_hFiredFrom ? m_hFiredFrom : m_hObject;
+#endif
 
     LTVector vObjPos;
 	g_pLTServer->GetObjectPos(hObj, &vObjPos);
@@ -431,7 +436,12 @@ void Explosion::ProgDamageObject(HOBJECT hObj)
 {
 	if (!hObj) return;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: LTObjRef converts to HOBJECT and HOBJECT to LTObjRef, so GCC finds ?: ambiguous; MSVC took the conversion to HOBJECT, which is made explicit
+	HOBJECT hDamager = m_hFiredFrom ? (HOBJECT)m_hFiredFrom : m_hObject;
+#else
 	HOBJECT hDamager = m_hFiredFrom ? m_hFiredFrom : m_hObject;
+#endif
 
     LTVector vObjPos;
 	g_pLTServer->GetObjectPos(hObj, &vObjPos);

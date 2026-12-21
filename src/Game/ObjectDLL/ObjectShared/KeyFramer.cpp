@@ -2476,7 +2476,12 @@ void KeyFramer::Load(ILTMessage_Read *pMsg, uint32 dwLoadFlags)
 	LOAD_INT(nDestKeyIndex);
 
 	KEYNODE* pCurKey = m_pKeys;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i =0; i < m_nNumKeys && pCurKey; i++)
+#else
 	for (int i=0; i < m_nNumKeys && pCurKey; i++)
+#endif
 	{
 		if (nCurKeyIndex == i)
 		{
@@ -2531,7 +2536,12 @@ void KeyFramer::Load(ILTMessage_Read *pMsg, uint32 dwLoadFlags)
 			HOBJECT* hObjectArray = debug_newa(HOBJECT, nNumInList);
 
 			HOBJECT hObj = LTNULL;
+#ifdef NOLF2SRC_VITA
+			// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+			int i; for (i =0; i < nNumInList; i++)
+#else
 			for (int i=0; i < nNumInList; i++)
+#endif
 			{
 				LOAD_HOBJECT(hObj);
 				if (hObj)

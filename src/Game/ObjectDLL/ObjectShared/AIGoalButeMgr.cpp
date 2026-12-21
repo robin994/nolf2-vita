@@ -341,7 +341,12 @@ EnumAIGoalType CAIGoalButeMgr::ConvertToGoalTypeEnum(char* szGoalType)
 {
 	// Look for goal name in enum list.
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iGoalType is used after the loop, so it is declared before it
+	uint32 iGoalType; for(iGoalType =0; iGoalType < kGoal_Count; ++iGoalType)
+#else
 	for(uint32 iGoalType=0; iGoalType < kGoal_Count; ++iGoalType)
+#endif
 	{
 		if(0 == stricmp(szGoalType, s_aszGoalTypes[iGoalType]) )
 		{

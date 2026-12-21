@@ -1584,7 +1584,12 @@ void WEAPON::InitMembers( CButeMgr &buteMgr, char *aTagName )
 	GetStringIfExist( buteMgr, aTagName, WMGR_WEAPON_RESPAWNWAITFX, &szRespawnWaitFX, WMGR_MAX_NAME_LENGTH );
 	
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < WMGR_MAX_RELOAD_SNDS; ++i )
+#else
 	for( int i = 0; i < WMGR_MAX_RELOAD_SNDS; ++i )
+#endif
 	{
 		sprintf(s_aAttName, "%s%d", WMGR_WEAPON_RELOADSND, i + 1);
 		GetStringIfExist( buteMgr, aTagName, s_aAttName, &szReloadSounds[i], WMGR_MAX_FILE_PATH );
@@ -2004,7 +2009,12 @@ WEAPONANIS::WEAPONANIS()
 	szDeselectAni	= LTNULL;
 	szReloadAni		= LTNULL;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < WMGR_MAX_WEAPONANI_IDLE; i++ )
+#else
 	for( int i = 0; i < WMGR_MAX_WEAPONANI_IDLE; i++ )
+#endif
 	{
 		szIdleAnis[i] = LTNULL;
 	}
@@ -2037,7 +2047,12 @@ WEAPONANIS::~WEAPONANIS()
 	debug_deletea( szDeselectAni );
 	debug_deletea( szReloadAni );
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < WMGR_MAX_WEAPONANI_IDLE; i++ )
+#else
 	for( int i = 0; i < WMGR_MAX_WEAPONANI_IDLE; i++ )
+#endif
 	{
 		debug_deletea( szIdleAnis[i] );
 	}
@@ -2067,7 +2082,12 @@ void WEAPONANIS::InitMembers( CButeMgr &buteMgr, char *aTagName )
 	GetStringIfExist( buteMgr, aTagName, WMGR_WEAPONANI_RELOAD, &szReloadAni, WMGR_MAX_NAME_LENGTH );
 
 	nNumIdleAnis = 0;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < WMGR_MAX_WEAPONANI_IDLE; ++i )
+#else
 	for( int i = 0; i < WMGR_MAX_WEAPONANI_IDLE; ++i )
+#endif
 	{
 		sprintf(s_aAttName, "%s%d", WMGR_WEAPONANI_IDLE, i + 1);
 		GetStringIfExist( buteMgr, aTagName, s_aAttName, &szIdleAnis[i], WMGR_MAX_NAME_LENGTH );

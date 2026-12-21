@@ -868,7 +868,12 @@ int CRelationUser::Save(ILTMessage_Write *pMsg)
 	// Save each of the Active Relationships
 	std::for_each( m_Momentos.begin(),
 		m_Momentos.end(),
+#ifdef NOLF2SRC_VITA
+		// Vita: std::mem_fun1 is the pre-standard name (HP STL, MSVC) of the one-argument std::mem_fun
+		std::bind2nd( std::mem_fun(&RelationMomento::Save), pMsg ));
+#else
 		std::bind2nd( std::mem_fun1(&RelationMomento::Save), pMsg ));
+#endif
 
 	SAVE_TIME( m_flTimeRelationsLast );
 

@@ -1818,9 +1818,16 @@ void CGameClientShell::UpdatePlaying()
 						( nEndTicks + ~g_nStartTicks );
 
 					// Make sure all the counters match up.
+#ifdef NOLF2SRC_VITA
+					// Vita: abs of an unsigned difference, ambiguous among C++11's overloads: the difference is converted to int, so the absolute value is that of the signed difference, which is what the tolerance check wants
+					if((( uint32 )abs( (int)( nDeltaTimeB - nDeltaClientTime ) ) > g_nTolerance ) || 
+						(( uint32 )abs( (int)( nDeltaTicks - nDeltaClientTime ) ) > g_nTolerance ) ||
+						(( uint32 )abs( (int)( nDeltaTimeB - nDeltaTicks ) ) > g_nTolerance ))
+#else
 					if((( uint32 )abs( nDeltaTimeB - nDeltaClientTime ) > g_nTolerance ) || 
 						(( uint32 )abs( nDeltaTicks - nDeltaClientTime ) > g_nTolerance ) ||
 						(( uint32 )abs( nDeltaTimeB - nDeltaTicks ) > g_nTolerance ))
+#endif
 					{
 						g_pLTClient->CPrint( "Speedhack kick" );
 						g_pLTClient->CPrint( "nDeltaTimeB %d", nDeltaTimeB );
@@ -4691,6 +4698,10 @@ BOOL OnSetCursor(HWND hwnd, HWND hwndCursor, UINT codeHitTest, UINT msg)
 
 BOOL SetWindowSize(uint32 nWidth, uint32 nHeight)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the Vita's one window is the screen, always: there is no window to size or place, and no cursor to clip
+
+#else
 	// Clip the cursor if we're NOT in a window
     HCONSOLEVAR hVar = g_pLTClient->GetConsoleVar("Windowed");
 	BOOL bClip = TRUE;
@@ -4732,6 +4743,7 @@ BOOL SetWindowSize(uint32 nWidth, uint32 nHeight)
 #endif
 	}
 
+#endif
 	return TRUE;
 }
 
@@ -5112,6 +5124,10 @@ void CGameClientShell::SendClientLoadedMessage( )
 
 bool CGameClientShell::LauncherServerApp( char const* pszProfileFile )
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: no dedicated server application (NOLF2Srv.exe) and no other process on the Vita: the launch fails, as when CreateProcess does, before the renderer is shut down
+	return false;
+#else
 	PROCESS_INFORMATION procInfo;
 	STARTUPINFO startInfo;
 	RMode rMode;
@@ -5149,6 +5165,7 @@ bool CGameClientShell::LauncherServerApp( char const* pszProfileFile )
 	g_pLTClient->Shutdown();
 
 	return true;
+#endif
 }
 
 void CGameClientShell::SetGameType(GameType eGameType)	

@@ -239,12 +239,22 @@ bool CLightTable::LoadLightGroup(ILTStream *pStream, uint32 nID, const LTVector 
 	SLightGroup *pLG;
 	if ((vColor.x < (1.0f / 255.0f)) || (vColor.y < (1.0f / 255.0f)) || (vColor.z < (1.0f / 255.0f)))
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: STLport's push_back()/push_front() with no argument construct the element as T() in the list; emplace_back()/emplace_front() do the same
+		m_aLightGroups.emplace_back();
+#else
 		m_aLightGroups.push_back();
+#endif
 		pLG = &m_aLightGroups.back();
 	}
 	else
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: STLport's push_back()/push_front() with no argument construct the element as T() in the list; emplace_back()/emplace_front() do the same
+		m_aLightGroups.emplace_front();
+#else
 		m_aLightGroups.push_front();
+#endif
 		pLG = &m_aLightGroups.front();
 	}
 	SLightGroup &cLG = *pLG;

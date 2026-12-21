@@ -82,6 +82,10 @@ enum
 	PAD_TRIGGER_THRESHOLD	= 30		// XINPUT_GAMEPAD_TRIGGER_THRESHOLD
 };
 
+#ifdef NOLF2SRC_VITA
+// Vita: the Vita's own controls in place of XInput: vita/platform/vita_padread.h, the same three functions on the same PadState
+#include "vita_padread.h"
+#else
 namespace
 {
 	struct PadXInputState				// XINPUT_STATE
@@ -333,5 +337,6 @@ namespace
 		}
 	}
 }
+#endif
 
 #endif // __NOLF2SRC_PADREAD_H__

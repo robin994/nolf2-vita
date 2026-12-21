@@ -102,7 +102,10 @@ public:
             CSEntry(CLTServerInterface *pInterface)
             {
                 while (pInterface->m_bUpdating)
-#if defined(_WIN32) || defined(__XBOX)
+#if defined(NOLF2SRC_VITA)
+// Vita: Win32 Sleep(0), as on Windows: the platform layer implements it (a yield)
+                    Sleep(0);
+#elif defined(_WIN32) || defined(__XBOX)
                     Sleep(0);
 #else
                     sleep(0);

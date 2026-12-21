@@ -175,7 +175,12 @@ void CGadgetDisabler::Update( )
 			}
 
 			
+#ifdef NOLF2SRC_VITA
+			// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+			uint32 i; for(i = 0; i < strlen( pBody ); ++i )
+#else
 			for( uint32 i = 0; i < strlen( pBody ); ++i )
+#endif
 			{
 				if( pBody[i] != ' ' && pBody[i] != '\n' && pBody[i] != '@' )
 				{

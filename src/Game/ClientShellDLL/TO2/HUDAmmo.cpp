@@ -93,7 +93,12 @@ void CHUDAmmo::Render()
 		g_pDrawPrim->SetTexture(m_hFull);
 		SetupQuadUVs(m_Poly[0], m_hFull, 0.0f, 0.0f, 1.0f, 1.0f);
 
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		uint8 i; for (i = 0; i < m_nFull; i++)
+#else
 		for (uint8 i = 0; i < m_nFull; i++)
+#endif
 		{
 			x -= w;
 			g_pDrawPrim->SetXYWH(&m_Poly[0],x,y,w,h);

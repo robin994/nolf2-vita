@@ -4617,8 +4617,14 @@ void CAIHumanStrategyShootBurst::Aim()
 		{
 			// Make sure our loop sound is killed when switching to aim
 
+#ifdef NOLF2SRC_VITA
+			// Vita: MSVC accepts a void operand on one side of ?: (the other's value is discarded); GCC refuses it: the same choice as an if
+			if (m_eState == eStateFiring) pWeapon->PlayAnimation( pWeapon->GetPostFireAni(), true, false, true );
+			else pWeapon->KillLoopSound();
+#else
 			m_eState == eStateFiring ? pWeapon->PlayAnimation( pWeapon->GetPostFireAni(), true, false, true ) :
 									   pWeapon->KillLoopSound();
+#endif
 		}
 	}
 

@@ -21,6 +21,10 @@ Block forms understood:
         ...original, left out on the Vita...
     #endif
 
+    #ifdef NOLF2SRC_VITA
+        ...added on the Vita (the original has nothing here)...
+    #endif
+
     #if defined(NOLF2SRC_VITA)          the original was "#if X" / "#ifdef X"
         ...port...                      (or "#ifndef X"), rewritten as an
     #elif X                             #elif so the port's branch comes first
@@ -100,9 +104,13 @@ def strip_vita(lines):
                 out.append(sep)
                 out.extend(strip_vita(part)[0])
             out.append(lines[j])
+        elif len(parts) == 1:
+            # #ifdef NOLF2SRC_VITA ... #endif with no #else: an addition, the
+            # original has nothing here.
+            pass
         else:
             if len(parts) != 2:
-                raise ValueError(f"line {i + 1}: NOLF2SRC_VITA block without exactly one #else")
+                raise ValueError(f"line {i + 1}: NOLF2SRC_VITA block with more than one #else")
             out.extend(strip_vita(parts[1])[0])
         i = j + 1
     return out, notes

@@ -466,8 +466,15 @@ void CProjectileFX::CreateFlyingSound(const LTVector & vPos, const LTRotation & 
     LTFLOAT fRadius = (LTFLOAT) m_pProjectileFX->nSoundRadius;
 	if (m_pProjectileFX->szSound[0] )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary copy that the cast makes to the non-const reference parameter; the copy is made explicitly
+		LTVector vSoundPos = (LTVector)vPos;
+		m_hFlyingSound = g_pClientSoundMgr->PlaySoundFromPos(vSoundPos, m_pProjectileFX->szSound,
+			fRadius, SOUNDPRIORITY_MISC_LOW, PLAYSOUND_LOOP | PLAYSOUND_GETHANDLE);
+#else
 		m_hFlyingSound = g_pClientSoundMgr->PlaySoundFromPos((LTVector)vPos, m_pProjectileFX->szSound,
 			fRadius, SOUNDPRIORITY_MISC_LOW, PLAYSOUND_LOOP | PLAYSOUND_GETHANDLE);
+#endif
 	}
 }
 

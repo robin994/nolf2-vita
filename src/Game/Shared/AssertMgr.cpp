@@ -68,6 +68,10 @@ int CAssertMgr::ReportHook(int nReportType, char* szMessage, int* pnReturnValue)
     szAssert = g_pLTServer->GetVarValueString(hAssertVar);
 #endif
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the "fullscreen" and "window" modes minimize the game window and open an abort/retry/ignore dialog: the Vita has neither, so those values go to the console like any other. (The hook is installed only under _DEBUG.)
+	if ( szAssert && !_stricmp(szAssert, "null") )
+#else
 	if ( szAssert && !_stricmp(szAssert, "fullscreen") )
 	{
 		// if assert convar = "fullscreen", switch out of renderer then do abort, retry, ignore
@@ -136,6 +140,7 @@ running the game under a debugger.\n", szMessage);
 		return TRUE;
 	}
 	else if ( szAssert && !_stricmp(szAssert, "null") )
+#endif
 	{
 		// if assert convar = "null", then totally ignore it
 

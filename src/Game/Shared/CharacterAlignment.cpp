@@ -302,7 +302,12 @@ int RelationTraits::CIDValue::LookupID( const std::string& Value)
 	if ( it == sm_mapValueToID.end() )
 	{
 		sm_nID++;
+#ifdef NOLF2SRC_VITA
+		// Vita: C++11's make_pair deduces forwarding references, so explicit template arguments no longer accept an lvalue; the pair is built directly, the same value
+		sm_mapValueToID.insert( std::pair< std::string,int>( Value, sm_nID ) );
+#else
 		sm_mapValueToID.insert( std::make_pair< std::string,int>( Value, sm_nID ) );
+#endif
 		return sm_nID;
 	}
 	else

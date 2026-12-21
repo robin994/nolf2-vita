@@ -720,6 +720,10 @@ void CScreenMulti::RequestMOTD()
 
 LTBOOL CScreenMulti::LaunchSierraUp()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: no update utility (SierraUp.exe) and no other process on the Vita: the launch fails, as when CreateProcess does, before the renderer is shut down
+	return LTFALSE;
+#else
 	PROCESS_INFORMATION procInfo;
 	STARTUPINFO startInfo;
 	CString sCmdLine;
@@ -759,6 +763,7 @@ LTBOOL CScreenMulti::LaunchSierraUp()
 	g_pLTClient->Shutdown();
 
 	return LTTRUE;
+#endif
 }
 
 

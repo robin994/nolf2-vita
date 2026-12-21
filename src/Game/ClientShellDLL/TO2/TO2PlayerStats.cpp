@@ -1108,7 +1108,12 @@ void CTO2PlayerStats::OnObjectivesDataMessage(ILTMessage_Read *pMsg)
     uint8 nNumObj = pMsg->Readuint8();
 
 	//read list of objectives
+#ifdef NOLF2SRC_VITA
+    // Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+    uint8 i; for (i = 0; i < nNumObj; i++)
+#else
     for (uint8 i = 0; i < nNumObj; i++)
+#endif
 	{
         uint32 dwId = pMsg->Readuint32();
 		m_Objectives.Add(dwId);

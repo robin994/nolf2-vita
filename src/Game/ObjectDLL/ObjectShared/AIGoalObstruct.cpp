@@ -47,7 +47,12 @@ DEFINE_AI_FACTORY_CLASS_SPECIFIC(Goal, CAIGoalObstruct, kGoal_Obstruct);
 // ----------------------------------------------------------------------- //
 void CAIGoalObstruct::Save(ILTMessage_Write *pMsg)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC ignored the access of CAIGoalAbstractStimulated's private typedef super, so super here is CAIGoalAbstract: the call skips CAIGoalAbstractStimulated's version, as on Windows (Save/Load decide the save format). Named explicitly
+	CAIGoalAbstract::Save(pMsg);
+#else
 	super::Save(pMsg);
+#endif
 
 	SAVE_HOBJECT( m_hNodeObstruct );
 	SAVE_HOBJECT( m_hNodeObstructFailed );
@@ -55,7 +60,12 @@ void CAIGoalObstruct::Save(ILTMessage_Write *pMsg)
 
 void CAIGoalObstruct::Load(ILTMessage_Read *pMsg)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC ignored the access of CAIGoalAbstractStimulated's private typedef super, so super here is CAIGoalAbstract: the call skips CAIGoalAbstractStimulated's version, as on Windows (Save/Load decide the save format). Named explicitly
+	CAIGoalAbstract::Load(pMsg);
+#else
 	super::Load(pMsg);
+#endif
 
 	LOAD_HOBJECT( m_hNodeObstruct );
 	LOAD_HOBJECT( m_hNodeObstructFailed );
@@ -70,7 +80,12 @@ void CAIGoalObstruct::Load(ILTMessage_Read *pMsg)
 // ----------------------------------------------------------------------- //
 void CAIGoalObstruct::ActivateGoal()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC ignored the access of CAIGoalAbstractStimulated's private typedef super, so super here is CAIGoalAbstract: the call skips CAIGoalAbstractStimulated's version, as on Windows (Save/Load decide the save format). Named explicitly
+	CAIGoalAbstract::ActivateGoal();
+#else
 	super::ActivateGoal();
+#endif
 
 	AIASSERT(GetObstructNode() != NULL, m_pAI->m_hObject, "CAIGoalObstruct::ActivateGoal: NodeObstruct is NULL.");
 
@@ -237,7 +252,12 @@ AINode* CAIGoalObstruct::FindAndSetupNode(EnumAINodeType kNodeType)
 // ----------------------------------------------------------------------- //
 LTBOOL CAIGoalObstruct::HandleGoalSenseTrigger(AISenseRecord* pSenseRecord)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC ignored the access of CAIGoalAbstractStimulated's private typedef super, so super here is CAIGoalAbstract: the call skips CAIGoalAbstractStimulated's version, as on Windows (Save/Load decide the save format). Named explicitly
+	if(CAIGoalAbstract::HandleGoalSenseTrigger(pSenseRecord))
+#else
 	if(super::HandleGoalSenseTrigger(pSenseRecord))
+#endif
 	{
 		SetLastStimulusSource(pSenseRecord->hLastStimulusSource);
 	}

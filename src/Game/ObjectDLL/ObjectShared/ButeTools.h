@@ -52,6 +52,10 @@ class CButeTools
 		static uint32	GetValidatedInt(CButeMgr& buteMgr, const char* const szTagName,const char* const szLabel, uint32 Default);
 		static CARange&	GetValidatedRange(CButeMgr& buteMgr, const char* const szTagName,const char* const szLabel);
 		static CARange&	GetValidatedRange(CButeMgr& buteMgr, const char* const szTagName,const char* const szLabel, CARange& Default);
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds a temporary default (CARange(...)) to the non-const reference; this overload does the same: the temporary lives to the end of the caller's full expression, as there
+		static CARange&	GetValidatedRange(CButeMgr& buteMgr, const char* const szTagName,const char* const szLabel, CARange&& Default) { return GetValidatedRange(buteMgr, szTagName, szLabel, Default); }
+#endif
 		static void	GetValidatedString(CButeMgr& buteMgr, const char* const szTagName, const char* const szLabel, char* pszResult, uint32 nResultSize );
 		static void	GetValidatedString(CButeMgr& buteMgr, const char* const szTagName, const char* const szLabel, char* pszResult, uint32 nResultSize, const char* const szDefault );
 };

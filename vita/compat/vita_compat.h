@@ -139,4 +139,21 @@ static inline char *nolf2_itoa(long v, char *buf, int radix)
 #define _ltoa(v, b, r)  nolf2_itoa((long)(v), b, r)
 
 
+/* MSVC <limits.h> sized-integer limits. */
+#define _I8_MIN   (-127 - 1)
+#define _I8_MAX   127
+#define _UI8_MAX  0xffu
+#define _I16_MIN  (-32767 - 1)
+#define _I16_MAX  32767
+#define _UI16_MAX 0xffffu
+#define _I32_MIN  (-2147483647 - 1)
+#define _I32_MAX  2147483647
+#define _UI32_MAX 0xffffffffu
+
+/* MSVC's C++ library headers include <crtdbg.h> (through <yvals.h>), so code
+ * that includes any of them sees its types (CAssertMgr's _CRT_REPORT_HOOK). */
+#ifdef __cplusplus
+#include <crtdbg.h>
+#endif
+
 #endif /* NOLF2_VITA_COMPAT_H */

@@ -14,7 +14,23 @@
 
 
 // a few platform-specificities
-#ifdef WIN32
+#if defined(NOLF2SRC_VITA)
+// Vita: the PC values: the Vita build is the PC game
+
+/*!	
+On the PC, this is an alpha of 1.0 (opaque).
+*/
+	#define	CUI_SYSTEM_OPAQUE	0xFF000000
+/*!	
+On the PC, this is the default color of a CUIFont.
+*/
+	#define CUI_DEFAULT_FONT_COLOR		0x00FFFFFF
+/*!	
+On the PC, this is the default color of a CUIWidget.
+*/
+	#define CUI_DEFAULT_WIDGET_COLOR	0x00FFFFFF
+
+#elif defined(WIN32)
 
 /*!	
 On the PC, this is an alpha of 1.0 (opaque).

@@ -3663,7 +3663,13 @@ void CCharacter::StartDeath()
             LTVector vPos;
 			g_pLTServer->GetObjectPos(m_hObject, &vPos);
 
+#ifdef NOLF2SRC_VITA
+			// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+			LTRotation rRot;
+			SpawnItem(buf, vPos, rRot);
+#else
 			SpawnItem(buf, vPos, LTRotation());
+#endif
 		}
 	}
 }

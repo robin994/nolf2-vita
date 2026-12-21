@@ -138,7 +138,12 @@ void CHUDDoomsday::Update()
 	if (g_pGameClientShell->GetGameType() != eGameTypeDoomsDay) return;
 
 	//clear status
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i = 0; i < kNumDDIcons; i++)
+#else
 	for (int i = 0; i < kNumDDIcons; i++)
+#endif
 	{
 		m_bBlink[i] = false;
 		m_nTeam[i] = INVALID_TEAM;

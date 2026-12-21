@@ -558,7 +558,12 @@ bool CClientFXDB::ReadFXKey( bool bText, ILTStream* pFxFile, float fTotalTime, F
 		pFxFile->Read(&dwNumProps, sizeof(uint32));
 	}
 	
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: k is used after the loop, so it is declared before it
+	uint32 k; for (k = 0; k < dwNumProps; k ++)
+#else
 	for (uint32 k = 0; k < dwNumProps; k ++)
+#endif
 	{
 		if(k >= nBuffLen)
 		{

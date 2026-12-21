@@ -196,7 +196,12 @@ LTBOOL CSkillsButeMgr::Init(const char* szAttributeFile)
 		sprintf(s_aAttName, "%s%d", SMGR_RANK_DATA, m_nNumRanks);
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: skl is used after the loop, so it is declared before it
+	int skl; for (skl = 0; skl < kNumSkills; skl++)
+#else
 	for (int skl = 0; skl < kNumSkills; skl++)
+#endif
 	{
 		char szStr[512] ="";
 		m_buteMgr.GetString(SMGR_COST_TAG, szInternalSkillNames[skl],szStr,sizeof(szStr));

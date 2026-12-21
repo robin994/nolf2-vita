@@ -1117,8 +1117,15 @@ void CWeaponFX::PlayImpactSound()
 		}
 
         uint8 nVolume = IsLiquid(m_eCode) ? 50 : 100;
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary copy that the cast makes to the non-const reference parameter; the copy is made explicitly
+		LTVector vSoundPos = (LTVector)m_vPos;
+		g_pClientSoundMgr->PlaySoundFromPos(vSoundPos, pSnd, fSndRadius,
+			SOUNDPRIORITY_MISC_LOW, dwFlags, nVolume, fPitchShift);
+#else
 		g_pClientSoundMgr->PlaySoundFromPos((LTVector)m_vPos, pSnd, fSndRadius,
 			SOUNDPRIORITY_MISC_LOW, dwFlags, nVolume, fPitchShift);
+#endif
 	}
 }
 

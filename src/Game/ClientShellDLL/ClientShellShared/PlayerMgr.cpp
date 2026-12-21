@@ -65,7 +65,12 @@ namespace
 {
 	bool		g_bCinChangedNumModelShadows = false;
 	int			g_nCinSaveNumModelShadows = 0;
+#ifdef NOLF2SRC_VITA
+	// Vita: implicit int: C++ requires the type, which MSVC took as int
+	const int	g_kMaxNumberOfCinShadows = 10;
+#else
 	const		g_kMaxNumberOfCinShadows = 10;
+#endif
 	uint8		s_nLastCamType = CT_FULLSCREEN;
 	float       s_fDeadTimer    = 0.0f;
 	float       s_fDeathDelay   = 0.0f;
@@ -5072,7 +5077,12 @@ void CPlayerMgr::UpdateDynamicOccluders(HLOCALOBJ* pContainerArray, uint32 nNumC
 
 	// Find the occluder volumes fx that we wish to enable...
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	uint32 i; for (i =0; i < nNumContainers; i++)
+#else
 	for (uint32 i=0; i < nNumContainers; i++)
+#endif
 	{
 		// We only care about "visible" containers...
 

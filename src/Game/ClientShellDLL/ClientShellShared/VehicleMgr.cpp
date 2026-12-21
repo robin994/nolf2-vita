@@ -3275,7 +3275,13 @@ void CVehicleMgr::CalculateLureVehicleRotation(LTVector & vPlayerPYR,
 	float fAmount;
 	float fPitchPercent;
 	float fRollPercent;
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+	LTVector vUp = rRot.Up( );
+	GetContouringInfo( vPlayerF, vUp, fAmount, fPitchPercent, fRollPercent );
+#else
 	GetContouringInfo( vPlayerF, rRot.Up( ), fAmount, fPitchPercent, fRollPercent );
+#endif
 
 	vPYR.z = fAmount * fRollPercent;
 

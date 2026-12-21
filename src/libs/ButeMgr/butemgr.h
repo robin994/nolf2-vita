@@ -226,10 +226,18 @@ public:
 	void SetPoint(const char* szTagName, const char* szAttName, const CPoint& val);
 
 	CAVector& GetVector(const char* szTagName, const char* szAttName, CAVector& defVal);
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds a temporary default (CAVector(...)) to the non-const reference; this overload does the same: the temporary lives to the end of the caller's full expression, as there
+	CAVector& GetVector(const char* szTagName, const char* szAttName, CAVector&& defVal) { return GetVector(szTagName, szAttName, defVal); }
+#endif
 	CAVector& GetVector(const char* szTagName, const char* szAttName);
 	void SetVector(const char* szTagName, const char* szAttName, const CAVector& val);
 
 	CARange& GetRange(const char* szTagName, const char* szAttName, CARange& defVal);
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds a temporary default (CARange(...)) to the non-const reference; this overload does the same: the temporary lives to the end of the caller's full expression, as there
+	CARange& GetRange(const char* szTagName, const char* szAttName, CARange&& defVal) { return GetRange(szTagName, szAttName, defVal); }
+#endif
 	CARange& GetRange(const char* szTagName, const char* szAttName);
 	void SetRange(const char* szTagName, const char* szAttName, const CARange& val);
 

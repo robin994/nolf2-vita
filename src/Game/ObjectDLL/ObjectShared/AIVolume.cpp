@@ -2084,6 +2084,18 @@ BEGIN_CLASS(AIVolumeJunction)
 
 	PROP_DEFINEGROUP(VolumeNorthActions, PF_GROUP(2)) \
 
+#ifdef NOLF2SRC_VITA
+		// Vita: a stray empty macro argument, which MSVC lets through (warning C4002) and GCC refuses, is removed. What MSVC made of it does not matter: these flags (group, static list) are the level editor's, and nothing reads them at run time
+		ADD_STRINGPROP_FLAG(VolumeNorthAction1,				"",			PF_GROUP(2)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeNorthAction1Chance,			1.0f,		PF_GROUP(2)) \
+		ADD_STRINGPROP_FLAG(VolumeNorthAction2,				"",			PF_GROUP(2)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeNorthAction2Chance,			0.0f,		PF_GROUP(2)) \
+		ADD_STRINGPROP_FLAG(VolumeNorthAction3,				"",			PF_GROUP(2)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeNorthAction3Chance,			0.0f,		PF_GROUP(2)) \
+		ADD_STRINGPROP_FLAG(VolumeNorthAction4,				"",			PF_GROUP(2)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeNorthAction4Chance,			0.0f,		PF_GROUP(2)) \
+	
+#else
 		ADD_STRINGPROP_FLAG(VolumeNorthAction1,				"",			PF_GROUP(2)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeNorthAction1Chance,			1.0f,		PF_GROUP(2)) \
 		ADD_STRINGPROP_FLAG(VolumeNorthAction2,				"",	,		PF_GROUP(2)|PF_STATICLIST) \
@@ -2093,10 +2105,23 @@ BEGIN_CLASS(AIVolumeJunction)
 		ADD_STRINGPROP_FLAG(VolumeNorthAction4,				"",	,		PF_GROUP(2)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeNorthAction4Chance,			0.0f,		PF_GROUP(2)) \
 	
+#endif
 	ADD_STRINGPROP_FLAG(VolumeEast,							"",			PF_OBJECTLINK) \
 	
 	PROP_DEFINEGROUP(VolumeEastActions, PF_GROUP(3)) \
 
+#ifdef NOLF2SRC_VITA
+		// Vita: a stray empty macro argument, which MSVC lets through (warning C4002) and GCC refuses, is removed. What MSVC made of it does not matter: these flags (group, static list) are the level editor's, and nothing reads them at run time
+		ADD_STRINGPROP_FLAG(VolumeEastAction1,				"",			PF_GROUP(3)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeEastAction1Chance,			1.0f,		PF_GROUP(3)) \
+		ADD_STRINGPROP_FLAG(VolumeEastAction2,				"",			PF_GROUP(3)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeEastAction2Chance,			0.0f,		PF_GROUP(3)) \
+		ADD_STRINGPROP_FLAG(VolumeEastAction3,				"",			PF_GROUP(3)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeEastAction3Chance,			0.0f,		PF_GROUP(3)) \
+		ADD_STRINGPROP_FLAG(VolumeEastAction4,				"",			PF_GROUP(3)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeEastAction4Chance,			0.0f,		PF_GROUP(3)) \
+
+#else
 		ADD_STRINGPROP_FLAG(VolumeEastAction1,				"",			PF_GROUP(3)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeEastAction1Chance,			1.0f,		PF_GROUP(3)) \
 		ADD_STRINGPROP_FLAG(VolumeEastAction2,				"",	,		PF_GROUP(3)|PF_STATICLIST) \
@@ -2106,10 +2131,23 @@ BEGIN_CLASS(AIVolumeJunction)
 		ADD_STRINGPROP_FLAG(VolumeEastAction4,				"",	,		PF_GROUP(3)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeEastAction4Chance,			0.0f,		PF_GROUP(3)) \
 
+#endif
 	ADD_STRINGPROP_FLAG(VolumeSouth,						"",			PF_OBJECTLINK) \
 
 	PROP_DEFINEGROUP(VolumeSouthActions, PF_GROUP(4)) \
 
+#ifdef NOLF2SRC_VITA
+		// Vita: a stray empty macro argument, which MSVC lets through (warning C4002) and GCC refuses, is removed. What MSVC made of it does not matter: these flags (group, static list) are the level editor's, and nothing reads them at run time
+		ADD_STRINGPROP_FLAG(VolumeSouthAction1,				"",			PF_GROUP(4)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeSouthAction1Chance,			1.0f,		PF_GROUP(4)) \
+		ADD_STRINGPROP_FLAG(VolumeSouthAction2,				"",			PF_GROUP(4)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeSouthAction2Chance,			0.0f,		PF_GROUP(4)) \
+		ADD_STRINGPROP_FLAG(VolumeSouthAction3,				"",			PF_GROUP(4)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeSouthAction3Chance,			0.0f,		PF_GROUP(4)) \
+		ADD_STRINGPROP_FLAG(VolumeSouthAction4,				"",			PF_GROUP(4)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeSouthAction4Chance,			0.0f,		PF_GROUP(4)) \
+
+#else
 		ADD_STRINGPROP_FLAG(VolumeSouthAction1,				"",			PF_GROUP(4)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeSouthAction1Chance,			1.0f,		PF_GROUP(4)) \
 		ADD_STRINGPROP_FLAG(VolumeSouthAction2,				"",	,		PF_GROUP(4)|PF_STATICLIST) \
@@ -2119,10 +2157,23 @@ BEGIN_CLASS(AIVolumeJunction)
 		ADD_STRINGPROP_FLAG(VolumeSouthAction4,				"",	,		PF_GROUP(4)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeSouthAction4Chance,			0.0f,		PF_GROUP(4)) \
 
+#endif
 	ADD_STRINGPROP_FLAG(VolumeWest,							"",			PF_OBJECTLINK) \
 
 	PROP_DEFINEGROUP(VolumeWestActions, PF_GROUP(5)) \
 
+#ifdef NOLF2SRC_VITA
+		// Vita: a stray empty macro argument, which MSVC lets through (warning C4002) and GCC refuses, is removed. What MSVC made of it does not matter: these flags (group, static list) are the level editor's, and nothing reads them at run time
+		ADD_STRINGPROP_FLAG(VolumeWestAction1,				"",			PF_GROUP(5)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeWestAction1Chance,			1.0f,		PF_GROUP(5)) \
+		ADD_STRINGPROP_FLAG(VolumeWestAction2,				"",			PF_GROUP(5)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeWestAction2Chance,			0.0f,		PF_GROUP(5)) \
+		ADD_STRINGPROP_FLAG(VolumeWestAction3,				"",			PF_GROUP(5)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeWestAction3Chance,			0.0f,		PF_GROUP(5)) \
+		ADD_STRINGPROP_FLAG(VolumeWestAction4,				"",			PF_GROUP(5)|PF_STATICLIST) \
+		ADD_REALPROP_FLAG(VolumeWestAction4Chance,			0.0f,		PF_GROUP(5)) \
+
+#else
 		ADD_STRINGPROP_FLAG(VolumeWestAction1,				"",			PF_GROUP(5)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeWestAction1Chance,			1.0f,		PF_GROUP(5)) \
 		ADD_STRINGPROP_FLAG(VolumeWestAction2,				"",	,		PF_GROUP(5)|PF_STATICLIST) \
@@ -2132,6 +2183,7 @@ BEGIN_CLASS(AIVolumeJunction)
 		ADD_STRINGPROP_FLAG(VolumeWestAction4,				"",	,		PF_GROUP(5)|PF_STATICLIST) \
 		ADD_REALPROP_FLAG(VolumeWestAction4Chance,			0.0f,		PF_GROUP(5)) \
 
+#endif
 END_CLASS_DEFAULT_FLAGS_PLUGIN(AIVolumeJunction, AIVolume, NULL, NULL, CF_CLASSONLY, AIVolumeJunctionPlugin)
 
 CMDMGR_BEGIN_REGISTER_CLASS( AIVolumeJunction )
@@ -2256,7 +2308,12 @@ LTBOOL AIVolumeJunction::GetAction(CAI* pAI, uint8* pmskActionVolumes, AIVolume*
 	// Look for volumes with valid actions.
 
 	LTBOOL bSplitUp = LTFALSE;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iVolume is used after the loop, so it is declared before it
+	int iVolume; for (iVolume = 0 ; iVolume < kMaxVolumes ; ++iVolume )
+#else
 	for ( int iVolume = 0 ; iVolume < kMaxVolumes ; ++iVolume )
+#endif
 	{
 		// Ignore volumes that have been explored recently by others.
 
@@ -2416,7 +2473,12 @@ LTBOOL AIVolumeJunction::GetAction(CAI* pAI, uint8* pmskActionVolumes, AIVolume*
 	LTFLOAT fChance = GetRandom(0.f, lstVolumeActions[iVolume].fTotalChance);
 
 	fTotalChance = 0.f;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iAction is used after the loop, so it is declared before it
+	int iAction; for (iAction = 0 ; iAction < kMaxActionsPerVolume ; ++iAction )
+#else
 	for ( int iAction = 0 ; iAction < kMaxActionsPerVolume ; ++iAction )
+#endif
 	{
 		if( fChance < fTotalChance)
 		{

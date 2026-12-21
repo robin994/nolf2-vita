@@ -161,7 +161,12 @@ void CGameSoundMgr::GetRandomSoundFilename(const char* pTag, const char* pAttrib
 
 			// Check and to see if all the sounds are now marked...
 
+#ifdef NOLF2SRC_VITA
+			// Vita: VC6 for-scope: j is used after the loop, so it is declared before it
+			int j; for (j =0; j < nNumSounds; j++)
+#else
 			for (int j=0; j < nNumSounds; j++)
+#endif
 			{
 				sprintf(s_aAttName, "%s%d", pAttributeBase, j);
 				m_buteMgr.GetString(pTag, s_aAttName, szTempSnd, sizeof(szTempSnd));

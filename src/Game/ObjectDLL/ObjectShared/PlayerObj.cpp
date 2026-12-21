@@ -7223,7 +7223,12 @@ void CPlayerObj::TransferWeapons(Body *pBody, bool bRemove )
 		int nMaxWeapons = nLastWeaponCommandId - nFirstWeaponCommandId + 1;
 
 		//step through each potential player weapon...
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so i and nCommandId are declared before it
+		int i, nCommandId; for (i = 0, nCommandId = nFirstWeaponCommandId;
+#else
 		for (int i = 0, nCommandId = nFirstWeaponCommandId;
+#endif
 			  i < nMaxWeapons;
 			  ++i, ++nCommandId )
 		{
@@ -8341,7 +8346,12 @@ bool CPlayerObj::AcquireLevelDefaultWeapons( int nMissionId, int nLevelId )
 	}
 END HACK - for DM testing */
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < pMission->nNumDefaultWeapons; ++i )
+#else
 	for( int i = 0; i < pMission->nNumDefaultWeapons; ++i )
+#endif
 	{
 		int nWeaponId = pMission->aDefaultWeapons[i];
 	
@@ -8459,7 +8469,12 @@ bool CPlayerObj::AcquireLevelDefaultMods( int nMissionId, int nLevelId )
 	// Add the mission specific defaults...
 
 	const MOD *pMod = LTNULL;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < pMission->nNumDefaultMods; ++i )
+#else
 	for( int i = 0; i < pMission->nNumDefaultMods; ++i )
+#endif
 	{
 		int nModId = pMission->aDefaultMods[i];
 
@@ -8552,7 +8567,12 @@ bool CPlayerObj::AcquireLevelDefaultAmmo( int nMissionId, int nLevelId )
 	// Add the mission specific defaults...
 
 	const AMMO *pAmmo = LTNULL;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < pMission->nNumDefaultAmmo; ++i )
+#else
 	for( int i = 0; i < pMission->nNumDefaultAmmo; ++i )
+#endif
 	{
 		int nAmmoId = pMission->aDefaultAmmo[i];
 

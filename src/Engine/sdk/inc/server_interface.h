@@ -195,6 +195,10 @@ extern "C"
 	SERVERAPI void DeleteServer();
 
 #else
+#ifdef NOLF2SRC_VITA
+// Vita: the engine's server_interface.cpp defines these with SERVERAPI; the Vita links the server statically, so there is nothing to import or export
+	#define SERVERAPI
+#endif
 
 	SI_CREATESTATUS CreateServer(int version, LTGUID &appGuid, ServerInterface **ppServer);
 	void DeleteServer();

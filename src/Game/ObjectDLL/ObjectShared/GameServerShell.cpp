@@ -807,7 +807,12 @@ void CGameServerShell::SendObjectivesDataToClient( HCLIENT hClient )
     cMsg.Writeuint8((uint8)nNumObj);
 
 	//send list of general objectives
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	uint8 i; for (i = 0; i < m_Objectives.m_IDArray.size(); i++)
+#else
 	for (uint8 i = 0; i < m_Objectives.m_IDArray.size(); i++)
+#endif
 	{
         cMsg.Writeuint32((uint32)m_Objectives.m_IDArray[i]);
 	}

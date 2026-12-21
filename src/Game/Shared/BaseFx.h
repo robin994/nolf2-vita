@@ -191,6 +191,10 @@
 												m_vPos       = vPos;
 												m_rRot.Init();
 											}
+#ifdef NOLF2SRC_VITA
+											// Vita: MSVC binds a temporary position (LTVector(0,0,0)) to the non-const reference; this constructor does the same, through the one above
+											CLIENTFX_CREATESTRUCT(const char *sName, uint32 dwFlags, LTVector &&vPos) : CLIENTFX_CREATESTRUCT(sName, dwFlags, vPos) {}
+#endif
 
 											CLIENTFX_CREATESTRUCT(const char *sName, uint32 dwFlags, LTVector &vPos, LTRotation &rRot)
 											{

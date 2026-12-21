@@ -171,7 +171,12 @@ void CMenuIntel::GetIntelName(uint32 nTextId, char *pBuf, int nBufSize)
 		int i = 24;
 		int len = strlen(pBuf);
 		if (len <= i) i = len;
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: j is used after the loop, so it is declared before it
+		int j; for (j = 0; j < 3; j++)
+#else
 		for (int j = 0; j < 3; j++)
+#endif
 			pBuf[i+j] = '.';
 		pBuf[i+j] = 0;
 		

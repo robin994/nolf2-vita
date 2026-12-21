@@ -54,6 +54,11 @@ namespace
 	// in full screen is the game's), as the engine takes it
 	void ModernDesktopSize(uint32 *pWidth, uint32 *pHeight)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: the Vita's screen, the only desktop there is: 960x544
+		*pWidth = 960;
+		*pHeight = 544;
+#else
 		DEVMODE dm;
 		memset(&dm, 0, sizeof(dm));
 		dm.dmSize = sizeof(dm);
@@ -66,6 +71,7 @@ namespace
 		}
 		*pWidth = GetSystemMetrics(SM_CXSCREEN);
 		*pHeight = GetSystemMetrics(SM_CYSCREEN);
+#endif
 	}
 
 	uint8 ModernGetWindowMode()

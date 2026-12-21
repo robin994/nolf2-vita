@@ -2,7 +2,12 @@
 // image in memory (retail 0x10001150).
 
 #include "stdafx.h"
+#ifdef NOLF2SRC_VITA
+// Vita: only ParseWaveFile's types are needed, from the driver interface header: s_dx8.h is the DirectSound driver's (DirectSound, ACM)
+#include "iltsound.h"
+#else
 #include "s_dx8.h"
+#endif
 
 #define CHUNK_ID_RIFF			0x46464952
 #define CHUNK_ID_WAVE			0x45564157

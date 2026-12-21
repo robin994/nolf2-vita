@@ -62,12 +62,22 @@ private:
 bool CClientLightGroup::Load(ILTStream *pStream)
 {
 	uint16 nLength;
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC lets a cast of a variable to its own type stay an lvalue, so the value is read into the variable; the cast is dropped
+	*pStream >> nLength;
+#else
 	*pStream >> (uint16)nLength;
+#endif
 	m_nID = 0;
 	for (; nLength; --nLength)
 	{
 		uint8 nNextChar;
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC lets a cast of a variable to its own type stay an lvalue, so the value is read into the variable; the cast is dropped
+		*pStream >> nNextChar;
+#else
 		*pStream >> (uint8)nNextChar;
+#endif
 		m_nID *= 31;
 		m_nID += (uint32)nNextChar;
 	}
@@ -371,7 +381,12 @@ bool CWorldClientBSP::LoadRenderData(ILTStream *pStream)
 	world_bsp_shared->LightTable().ClearLightGroups();
 
 	uint32 nNumLightGroups;
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC lets a cast of a variable to its own type stay an lvalue, so the value is read into the variable; the cast is dropped
+	*pStream >> nNumLightGroups;
+#else
 	*pStream >> (uint32)nNumLightGroups;
+#endif
 	LT_MEM_TRACK_ALLOC(m_aLightGroups.reserve(nNumLightGroups), LT_MEM_TYPE_WORLD);
 	CClientLightGroup LightGroup;
 	for (; nNumLightGroups; --nNumLightGroups)

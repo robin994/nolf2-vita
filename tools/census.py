@@ -40,8 +40,12 @@ PROJECTS = {
 }
 
 # Defines of the Windows build that must not reach the Vita build.
+# __D3D and __D3DREND stay: every engine project defines them (the server
+# too), and they choose the D3D renderer's paths (texture loading in
+# dtxmgr.cpp, debug geometry, draw primitives), which the Vita keeps: render_a
+# runs on a Direct3D 8 subset over vitaGL.
 DROP_DEFINES = {"WIN32", "_WIN32", "_WINDOWS", "_WINDLL", "_USRDLL", "_AFXDLL",
-                "_MBCS", "_DEBUG", "_CONSOLE", "__D3D", "__D3DREND", "_LIB"}
+                "_MBCS", "_DEBUG", "_CONSOLE", "_LIB"}
 
 
 def read_flags():
@@ -72,11 +76,43 @@ def read_flags():
 
 
 FLAGS, CXX_FLAGS, C_FLAGS = read_flags()
+ALL_ERRORS = False
 
 
 def winpath(base, p):
     p = p.strip('"').replace("\\", "/")
     return os.path.normpath(os.path.join(base, p))
+
+
+# Sources the Windows build generates in a custom build step, with the same
+# tools on the host: the game's animation lexer and parser (flex and bison,
+# whose outputs are named .o there and #included by AnimationLex.cpp and
+# AnimationParse.cpp). They go to build/gen/<project>/, an include path of
+# the project. The CMake build does the same.
+GENERATED = {
+    "Game/ObjectDLL/ObjectShared/ObjectShared.dsp": [
+        # --never-interactive: AnimationLex.l asks for it with the macro
+        # YY_NEVER_INTERACTIVE, which the flex of the Windows build honoured
+        # and flex 2.6 ignores (it would call isatty, which the game's empty
+        # Game/Shared/unistd.h does not declare).
+        ["flex", "--never-interactive", "-Pyyanimation", "-o{gen}/AnimationLex.o", "AnimationLex.l"],
+        ["bison", "--defines={gen}/AnimationLexSymbols.h", "-pyyanimation",
+         "-o{gen}/AnimationParse.o", "AnimationParse.y"],
+    ],
+}
+
+
+def generate(path):
+    """Run the project's generation steps; return the include path to add."""
+    rel = os.path.relpath(path, SRC).replace(os.sep, "/")
+    if rel not in GENERATED:
+        return None
+    gen = os.path.join(ROOT, "build", "gen", os.path.splitext(os.path.basename(path))[0])
+    os.makedirs(gen, exist_ok=True)
+    for cmd in GENERATED[rel]:
+        subprocess.run([c.format(gen=gen) for c in cmd], cwd=os.path.dirname(path),
+                       check=True, capture_output=True)
+    return gen
 
 
 def parse_dsp(path):
@@ -111,12 +147,18 @@ def parse_dsp(path):
                 defines += [d.strip('"') for d in re.findall(r'/D\s*("[^"]+"|\S+)', l)]
     defines = [d for d in dict.fromkeys(defines) if d.split("=")[0] not in DROP_DEFINES]
     includes = [i for i in dict.fromkeys(includes) if "stlport" not in i.lower()]
+    gen = generate(path)
+    if gen:
+        includes.append(gen)
     return sources, includes, defines, forced
 
 
 def platform_file(path):
     rel = os.path.relpath(path, SRC).replace("\\", "/").lower()
-    return "/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")
+    # snddrv/s_dx8.cpp is the DirectSound and ACM sound driver, which the
+    # Vita's software mixer replaces (docs/PORT_PLAN.md, "Suono").
+    return ("/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")
+            or rel == "engine/snddrv/s_dx8.cpp")
 
 
 def compile_one(job, show=False):
@@ -136,22 +178,26 @@ def compile_one(job, show=False):
         cmd += ["-include", f]
     cmd += ["-x", "c++" if is_cxx else "c", src]
     if not os.path.exists(src):
-        return src, False, "missing source file"
+        return src, False, "missing source file", ([], [])
     if show:
         cmd = [c for c in cmd if c != "-w"]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         return r.stderr.replace(SRC + "/", "")
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-    first, context = "", []
+    first, context, errs = "", [], []
     for line in r.stderr.splitlines():
         if " error: " in line or "fatal error:" in line:
-            first = line
-            break
+            if not first:
+                first = line
+            errs.append(line)
+            continue
+        if first:
+            continue
         if line.startswith(("In file included from", "                 from")):
             context.append(line)
         elif not line.startswith(" "):
             context = []
-    return src, r.returncode == 0, first, context
+    return src, r.returncode == 0, first, (context, errs[1:] if ALL_ERRORS else [])
 
 
 def normalize(err):
@@ -171,7 +217,11 @@ def main():
                     help="compile only the sources whose path contains SUBSTR, with "
                     "warnings on, and print the compiler's output (the census uses -w, "
                     "which hides the cause of 'instantiating erroneous template')")
+    ap.add_argument("--all-errors", action="store_true",
+                    help="with --log, write every error of each file, not only the first")
     args = ap.parse_args()
+    global ALL_ERRORS
+    ALL_ERRORS = args.all_errors
 
     if args.show:
         for name, dsp in PROJECTS.items():
@@ -236,7 +286,7 @@ def main():
             for src in sorted(failures):
                 first, context = failures[src]
                 f.write(f"== {os.path.relpath(src, SRC)}\n")
-                for line in context + [first]:
+                for line in context[0] + [first] + context[1]:
                     f.write(line.replace(SRC + "/", "") + "\n")
         print(f"wrote {args.log}", file=sys.stderr)
 

@@ -82,7 +82,12 @@ BEGIN_CLASS( GadgetTarget )
 	ADD_REALPROP_FLAG( MaxTime, 0.0f, 0 )
 	ADD_STRINGPROP_FLAG( Command, "", PF_NOTIFYCHANGE )
 	ADD_STRINGPROP_FLAG( PowerOffCommand, "", PF_NOTIFYCHANGE )
+#ifdef NOLF2SRC_VITA
+    // Vita: MSVC drops an extra macro argument (warning C4002), GCC refuses it: the stray empty argument is removed
+    ADD_BOOLPROP_FLAG( StartOn, LTTRUE, 0 )
+#else
     ADD_BOOLPROP_FLAG( StartOn, LTTRUE, 0, )
+#endif
 	ADD_STRINGPROP_FLAG( Team, "NoTeam", PF_STATICLIST )
 
 END_CLASS_DEFAULT_FLAGS_PLUGIN( GadgetTarget, Prop, NULL, NULL, 0, CGadgetTargetPlugin )

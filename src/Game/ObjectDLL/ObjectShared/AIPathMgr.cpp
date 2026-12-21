@@ -368,7 +368,12 @@ LTBOOL CAIPathMgr::FindRandomPosition(CAI* pAI, AIVolume* pVolume, const LTVecto
 	uint8 iRand;
 	uint8 nNeighbors = pVolume->GetNumNeighbors();
 	AIVolumeNeighbor* apNeighbors[CAISpatialRepresentationMgr::kMaxNeighbors];
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iNeighbor is used after the loop, so it is declared before it
+	uint8 iNeighbor; for(iNeighbor =0; iNeighbor < pVolume->GetNumNeighbors(); ++iNeighbor )
+#else
 	for( uint8 iNeighbor=0; iNeighbor < pVolume->GetNumNeighbors(); ++iNeighbor )
+#endif
 	{
 		apNeighbors[iNeighbor] = LTNULL;
 	}

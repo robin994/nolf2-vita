@@ -106,7 +106,12 @@ void CAIGoalMgr::Save(ILTMessage_Write *pMsg)
 	GOAL_SCRIPT_LIST::iterator gsit;
 	for(gsit = m_lstScriptGoals.begin(); gsit != m_lstScriptGoals.end(); ++gsit)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6's vector iterator is a plain pointer; the standard one is not, so the element's address is taken
+		gss = &*gsit;
+#else
 		gss = gsit;
+#endif
 		SAVE_DWORD(gss->eGoalType);
 		SAVE_HSTRING(gss->hstrNameValuePairs);
 	}
@@ -159,7 +164,12 @@ void CAIGoalMgr::Load(ILTMessage_Read *pMsg)
 	CAIGoalAbstract* pGoal;
 	EnumAIGoalType eGoalType;
 	uint32 dwDamagePriority;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iGoal is used after the loop, so it is declared before it
+	uint32 iGoal; for(iGoal =0; iGoal < cGoals; ++iGoal)
+#else
 	for(uint32 iGoal=0; iGoal < cGoals; ++iGoal)
+#endif
 	{
 		LOAD_DWORD_CAST(eGoalType, EnumAIGoalType);
 		pGoal = AI_FACTORY_NEW_Goal( eGoalType );
@@ -203,7 +213,12 @@ void CAIGoalMgr::Load(ILTMessage_Read *pMsg)
 	GOAL_SCRIPT_LIST::iterator gsit;
 	for(gsit = m_lstScriptGoals.begin(); gsit != m_lstScriptGoals.end(); ++gsit)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6's vector iterator is a plain pointer; the standard one is not, so the element's address is taken
+		gss = &*gsit;
+#else
 		gss = gsit;
+#endif
 		LOAD_DWORD_CAST(gss->eGoalType, EnumAIGoalType);
 		LOAD_HSTRING(gss->hstrNameValuePairs);
 	}
@@ -1638,7 +1653,12 @@ CAIGoalAbstract* CAIGoalMgr::FindGoalByType(EnumAIGoalType eGoalType)
 EnumAIGoalType CAIGoalMgr::GetGoalTypeEnumFromName(const char* szGoalType)
 {
 	// Find goal by name.
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iGoalType is used after the loop, so it is declared before it
+	uint32 iGoalType; for(iGoalType =0; iGoalType < kGoal_Count; ++iGoalType)
+#else
 	for(uint32 iGoalType=0; iGoalType < kGoal_Count; ++iGoalType)
+#endif
 	{
 		if( stricmp(s_aszGoalTypes[iGoalType], szGoalType) == 0)
 		{

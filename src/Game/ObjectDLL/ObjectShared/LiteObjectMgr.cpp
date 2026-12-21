@@ -194,8 +194,18 @@ void CLiteObjectMgr::Clear()
 	m_aNameMap.clear();
 
 	// Clear the initial update list
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(m_aInitialUpdateObjects);
+#else
 	m_aInitialUpdateObjects.swap(TObjectList());
+#endif
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(m_aInitialUpdateObjectsLoad);
+#else
 	m_aInitialUpdateObjectsLoad.swap(TObjectList());
+#endif
 
 	// You're clean, now
 	SetDirty(eDirty_All, false);
@@ -374,7 +384,12 @@ void CLiteObjectMgr::PreStartWorld(bool bSwitchingWorlds)
 	else
 	{
 		m_aDeleteObjects.insert(m_aDeleteObjects.end(), m_aActiveObjects.begin(), m_aActiveObjects.end());
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+		TObjectList().swap(m_aActiveObjects);
+#else
 		m_aActiveObjects.swap(TObjectList());
+#endif
 	}
 	m_nNumActiveObjects = 0;
 
@@ -383,7 +398,12 @@ void CLiteObjectMgr::PreStartWorld(bool bSwitchingWorlds)
 	else
 	{
 		m_aDeleteObjects.insert(m_aDeleteObjects.end(), m_aInactiveObjects.begin(), m_aInactiveObjects.end());
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+		TObjectList().swap(m_aInactiveObjects);
+#else
 		m_aInactiveObjects.swap(TObjectList());
+#endif
 	}
 	m_nNumInactiveObjects = 0;
 
@@ -391,7 +411,12 @@ void CLiteObjectMgr::PreStartWorld(bool bSwitchingWorlds)
 	m_aNameMap.clear();
 
 	// Clear the initial update list
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(m_aInitialUpdateObjects);
+#else
 	m_aInitialUpdateObjects.swap(TObjectList());
+#endif
 
 	// You're clean, now
 	SetDirty(eDirty_All, false);
@@ -527,7 +552,12 @@ void CLiteObjectMgr::RemoveObjectList(TObjectList &aList)
 		}
 	}
 	// Forget...
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(aList);
+#else
 	aList.swap(TObjectList());
+#endif
 }
 
 GameBaseLite *CLiteObjectMgr::LoadObjectInfo(ILTMessage_Read *pMsg, uint32 nSerializeID)
@@ -590,7 +620,12 @@ void CLiteObjectMgr::HandlePendingInitialUpdates()
 			(*iCurObj)->InitialUpdate(INITIALUPDATE_SAVEGAME);
 	}
 	// Clear the list
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(m_aInitialUpdateObjectsLoad);
+#else
 	m_aInitialUpdateObjectsLoad.swap(TObjectList());
+#endif
 	// Send initial updates to all the objects that are waiting for one
 	iCurObj = m_aInitialUpdateObjects.begin();
 	for (; iCurObj != m_aInitialUpdateObjects.end(); ++iCurObj)
@@ -599,7 +634,12 @@ void CLiteObjectMgr::HandlePendingInitialUpdates()
 			(*iCurObj)->InitialUpdate(INITIALUPDATE_NORMAL);
 	}
 	// Clear the list
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	TObjectList().swap(m_aInitialUpdateObjects);
+#else
 	m_aInitialUpdateObjects.swap(TObjectList());
+#endif
 }
 
 void CLiteObjectMgr::HandlePendingDeletes()

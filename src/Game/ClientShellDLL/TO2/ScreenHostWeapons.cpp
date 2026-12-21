@@ -298,7 +298,12 @@ LTBOOL CScreenHostWeapons::FillAvailList()
 		}
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: nId is used after the loop, so it is declared before it
+	uint8 nId; for (nId = 0; nId <= g_pWeaponMgr->GetNumAmmoIds(); nId++)
+#else
 	for (uint8 nId = 0; nId <= g_pWeaponMgr->GetNumAmmoIds(); nId++)
+#endif
 	{
 		AMMO const *pAmmo = g_pWeaponMgr->GetAmmo( nId );
 		if (pAmmo && pAmmo->bCanServerRestrict)

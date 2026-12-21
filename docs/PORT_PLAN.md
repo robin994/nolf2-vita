@@ -62,7 +62,9 @@ docs/           questo piano, census.md
 5. **Flag**, in `vita/flags.txt`: un solo file, letto sia da
    `vita/CMakeLists.txt` sia da `tools/census.py`, così il census misura lo
    stesso codice del build. `__LINUX` (lo switch "non Windows" di Monolith),
-   `NOLF2SRC_VITA`, `NOLF2SRC_MODERN`, `_FINAL`; `-fsigned-char` (`int8` è
+   `NOLF2SRC_VITA`, `NOLF2SRC_MODERN`, `_FINAL`; `src/nolf2src` su ogni
+   percorso di include, come fa `build/env.sh` di upstream
+   (`../modern/xinput/clientpad.h` si risolve da lì); `-fsigned-char` (`int8` è
    `char`); **`-fno-short-enums`**, perché arm-vita-eabi di default fa gli
    enum piccoli di un byte, mentre MSVC li fa sempre di 4 e le struct del
    gioco sono disposte così; `-fno-strict-aliasing`; RTTI attivo (il gioco usa
@@ -84,7 +86,11 @@ docs/           questo piano, census.md
    serve un passo che corregga il case degli include.
 7. **Strumenti per i blocchi.** `tools/vitablock.py` avvolge righe di `src/`
    in un blocco `NOLF2SRC_VITA` con l'originale nel `#else` (rifiuta
-   intervalli con `#if` sbilanciati e blocchi annidati).
+   intervalli con `#if` sbilanciati, blocchi annidati e più di 300 righe
+   senza `--big`). Due forme in più: `--first` mette un ramo
+   `#if defined(NOLF2SRC_VITA)` davanti a un `#if` esistente (che diventa
+   `#elif`), `--add` aggiunge righe senza `#else`. `tools/unvitablock.py`
+   annulla i blocchi di un file scelti dal testo del commento.
    `tools/check_vita_blocks.py` verifica la convenzione 1 su tutto `src/`:
    togliendo i blocchi si deve riottenere il file dell'import. Va lanciato
    prima di ogni commit.
@@ -121,8 +127,19 @@ docs/           questo piano, census.md
   con FFmpeg cross-compilato per arm-vita-eabi e la decodifica su un core
   dedicato.
 - **Input.** Il layer XInput della build modern (`src/modern/xinput`,
-  `##gamepad`) su `sceCtrl`: stick analogici, trigger su L/R, touch per i
-  menu solo se serve.
+  `##gamepad`) su `sceCtrl`: `vita/platform/vita_padread.h` dà le stesse tre
+  funzioni di `padread.h` sullo stesso stato XInput, così `gamepad_device.h`
+  e `clientpad.cpp` non cambiano. Croce/cerchio/quadrato/triangolo sono
+  A/B/X/Y, L/R le spalle (anche L1/R1 e L2/R2 di un controller della PS
+  TV, che per L2/R2 riporta gli stessi bit di L/R), START/SELECT
+  START/BACK, L3/R3 i click degli stick (solo PS TV). I grilletti XInput
+  restano sempre rilasciati, anche su PS TV: cosa li sostituisce (touch
+  posteriore, combinazioni) è una scelta dello schema di controllo, da fare
+  in F4. Touch per i menu solo se serve.
+- **Rete.** Il driver UDP ha già i rami `__LINUX` di un build a socket BSD
+  (`fcntl`, `close`, `errno`), che la libc di VitaSDK fornisce su SceNet.
+  `vita/platform/sys/linux/socket.h` aggiunge solo i nomi Winsock usati
+  fuori da quei rami; `sceNetInit`/`sceNetCtlInit` li fa il layer in F2.
 - **Layer di sistema del motore.** Sotto `__LINUX` il motore include
   `sys/linux/*.h` (`dsys.h`, `systhread.h`, `syscounter.h`, …). Quei nomi
   sono l'aggancio: i file in `vita/platform/sys/linux/` sono scritti per la
@@ -150,7 +167,7 @@ docs/           questo piano, census.md
 | # | Fase | Criterio di uscita | Stato |
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
-| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 800/1027 (portabili 788/915) |
+| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 929/1027 (portabili 913/914: resta `cuivectorfont.cpp`) |
 | F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
@@ -172,6 +189,11 @@ docs/           questo piano, census.md
 | R9 | **Scatti** dalla compilazione degli shader ffp di vitaGL | Shader GXM precompilati per le combinazioni di stati di `render_a` |
 | R10 | **Enum di 4 byte contro le librerie VitaSDK**, compilate con enum piccoli | Il port usa `-fno-short-enums` ovunque. Al confine con l'SDK si passano interi, mai struct con campi enum dell'SDK; il linker avverte delle dimensioni diverse (`--no-enum-size-warning` solo dopo averle controllate) |
 | R11 | **I rami `__LINUX` sono del server dedicato Linux**, non di un client: alcuni tolgono suono o rendering, altri sono stub | Ogni sito `__LINUX` è classificato (note F1). Mai fidarsi di uno stub Linux: si confronta con il ramo Windows |
+| R12 | **Binding di VC6 da `T*` a `const T*&`**: `PolyGridFX.cpp` passa `float*`/`uint8*` a funzioni che li prendono per riferimento e li avanzano; il port assume che VC6 legasse il riferimento direttamente (avanzando il puntatore del chiamante) | Verifica visiva sull'acqua (poligrid) in F3, contro la build PC |
+| R13 | **Schermata di caricamento su un thread** (`CreateThread`, eventi) che disegna mentre il thread principale carica: con un solo contesto vitaGL il rendering da due thread non è sicuro | In F2: o il contesto passa al thread di caricamento per la sua durata, o il thread principale disegna tra un passo e l'altro del caricamento; si sceglie misurando |
+| R14 | **Font vettoriali** (`cuivectorfont.cpp`): rasterizzano TrueType con GDI | Serve un rasterizzatore (FreeType o stb_truetype) che dia gli stessi glifi; decisione da prendere prima della F3 |
+| R15 | **Filtri EAX 2.0** (`USE_EAX20_HARDWARE_FILTERS`, attivi su x86 e quindi anche sulla Vita) | Il mixer software deve implementare occlusione e riverbero che il gioco chiede, o il suono non sarà fedele |
+| R16 | **Nomi esportati dalle DLL** in collisione nel link statico (stessi simboli in CShell, Object, ClientFx) | Vedi R5: link parziale e localizzazione; inventario dei simboli con `nm` in F2 |
 
 ## Note di avanzamento
 
@@ -257,3 +279,46 @@ docs/           questo piano, census.md
   lasciava passare, quindi quei casi emergono dal census e si correggono uno
   per uno (`ObjArray`, `BankedList`).
 
+### F1, 2026-12-21 (seconda parte)
+
+- Census: da 800 a 929/1027 (portabili da 788 a 913/914). Resta
+  `cuivectorfont.cpp` (GDI, rischio R14). `snddrv/s_dx8.cpp`, il driver
+  DirectSound/ACM, ora conta come piattaforma: lo sostituisce il mixer.
+- **`__D3D` e `__D3DREND`** restano definiti come in tutti i `.dsp` del
+  motore per Windows: F0 li toglieva, e così spegneva codice del client che
+  il renderer `render_a` (tenuto) richiede.
+- **Parser delle animazioni**: generato con flex `--never-interactive` (flex
+  2.6 ignora `YY_NEVER_INTERACTIVE` e chiamerebbe `isatty`) e bison, in
+  `build/gen/ObjectShared`.
+- **Comportamenti di MSVC riprodotti** nei blocchi `NOLF2SRC_VITA`: scope
+  del `for` di VC6 (~54 variabili portate prima del ciclo, con
+  `tools/fix_for_scope.py`, poi a mano dove il `for` dichiara più
+  variabili), temporanei legati a riferimenti non const (overload rvalue che
+  inoltrano come lvalue, o temporanei con nome), cast di una variabile al
+  proprio tipo usati come lvalue, `super` privato accessibile (in
+  `AIGoalObstruct.cpp` le chiamate nominano la classe base, così il formato
+  dei salvataggi non cambia), argomenti in più nelle macro (ignorati da
+  MSVC), `abs` di una differenza senza segno (convertita a `int`: il valore assoluto della differenza con segno, che è ciò che il controllo di tolleranza vuole),
+  `hash<string>` di STLport (`__stl_hash_string`), iteratori di `vector`
+  usati come puntatori.
+- **Codice di Windows senza equivalente sulla Vita**, sostituito da quello
+  che succede quando su Windows fallisce: `LauncherServerApp` (niente
+  `NOLF2Srv.exe`), dimensione e posizione della finestra
+  (`SetWindowSize`: la finestra è lo schermo), `LaunchSierraUp`, le
+  finestre di dialogo di `AssertMgr`, `DllMain` di ClientFx, la list box
+  degli IP di `IpMgr`. `ModernDesktopSize` è 960×544.
+- **Win32 da emulare nel layer** (dichiarato in `vita/compat`, da
+  implementare in F2 per il link): eventi e thread (la schermata di
+  caricamento, R13); una sola finestra e il suo message pump
+  (`WndProc`/`CallWindowProc`/`HANDLE_MSG`), alimentato da pad, touch e IME;
+  stringhe e risorse (`LoadString`, `FindResource`) lette dalle risorse PE
+  del `CRes.dll` dell'utente; `FormatMessage` con gli inserti `%1` (non
+  `printf`); il sottoinsieme di file di kernel32 (`CreateDirectory`,
+  `DeleteFile`, `CopyFile`, `OpenFile`, …) attraverso la traduzione dei
+  percorsi; `GetAsyncKeyState` sul pad; le funzioni `_mbs*`;
+  `CoCreateGuid`; `wsprintf` e `lstr*`.
+- Nuovi header: `mmreg.h`/`mmsystem.h` (`WAVEFORMATEX` impacchettato a
+  1 byte, dimensioni verificate con `static_assert`), `dsound.h` e
+  `dmusici.h` (solo interfacce dichiarate), `windowsx.h`, `dinput.h`,
+  `mbstring.h`; `vita/platform/sys/linux/socket.h` e
+  `vita/platform/vita_padread.h`.

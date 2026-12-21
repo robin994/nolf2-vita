@@ -15,6 +15,8 @@
 #define _WINDOWS_  /* Microsoft's guard: code tests it to know RECT etc. exist */
 
 #include <stdint.h>
+#include <stddef.h>
+#include <stdarg.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,6 +42,10 @@ typedef intptr_t        LPARAM;
 typedef intptr_t        LRESULT;
 typedef intptr_t        INT_PTR;
 typedef uintptr_t       UINT_PTR;
+typedef intptr_t        LONG_PTR;
+typedef uintptr_t       ULONG_PTR;
+typedef uintptr_t       DWORD_PTR;
+typedef size_t          SIZE_T;
 typedef long long       LONGLONG;
 typedef unsigned long long ULONGLONG;
 typedef unsigned short  WCHAR;
@@ -78,6 +84,7 @@ typedef void     *HGDIOBJ;
 typedef void     *HGLOBAL;
 
 #define WINAPI
+#define WINAPIV
 #define APIENTRY
 #define CALLBACK
 #define PASCAL
@@ -260,6 +267,226 @@ DWORD WINAPI GetModuleFileNameA(HMODULE module, LPSTR out, DWORD size);
 #define VK_LMENU      0xA4
 #define VK_RMENU      0xA5
 
+/* Key state (the benchmark's Esc check, the game's VK polling): implemented
+ * in the platform input layer, which maps the pad to these VK codes. Bit 15
+ * set = down, as in Win32. Without that mapping they would read 0 (never
+ * pressed). */
+SHORT WINAPI GetAsyncKeyState(int vk);
+SHORT WINAPI GetKeyState(int vk);
+
+/* String helpers of kernel32/user32: vita/platform/win32.c (wsprintf takes
+ * a subset of printf's format, so vsprintf implements it exactly). */
+int   WINAPIV wsprintfA(LPSTR out, LPCSTR fmt, ...);
+#define wsprintf wsprintfA
+LPSTR WINAPI lstrcpyA(LPSTR dst, LPCSTR src);
+LPSTR WINAPI lstrcpynA(LPSTR dst, LPCSTR src, int n);
+LPSTR WINAPI lstrcatA(LPSTR dst, LPCSTR src);
+int   WINAPI lstrlenA(LPCSTR s);
+int   WINAPI lstrcmpA(LPCSTR a, LPCSTR b);
+int   WINAPI lstrcmpiA(LPCSTR a, LPCSTR b);
+#define lstrcpy  lstrcpyA
+#define lstrcpyn lstrcpynA
+#define lstrcat  lstrcatA
+#define lstrlen  lstrlenA
+#define lstrcmp  lstrcmpA
+#define lstrcmpi lstrcmpiA
+
+/* Resource ids as names (the cursor resource): the value is the id. */
+#define MAKEINTRESOURCEA(i) ((LPSTR)(ULONG_PTR)(WORD)(i))
+#define MAKEINTRESOURCE MAKEINTRESOURCEA
+
+/* Kernel objects: events and threads (the game's loading screen runs a
+ * thread and talks to it with manual-reset events). vita/platform/win32_sync.c
+ * implements them on sceKernel event flags and threads, with Win32's
+ * semantics: manual and auto reset, a thread handle is signalled when the
+ * thread ends, CloseHandle releases either. */
+typedef struct _SECURITY_ATTRIBUTES {
+	DWORD  nLength;
+	LPVOID lpSecurityDescriptor;
+	BOOL   bInheritHandle;
+} SECURITY_ATTRIBUTES, *LPSECURITY_ATTRIBUTES;
+typedef DWORD (WINAPI *LPTHREAD_START_ROUTINE)(LPVOID param);
+#ifndef INFINITE
+#define INFINITE 0xFFFFFFFF
+#endif
+#define WAIT_OBJECT_0  0x00000000L
+#define WAIT_ABANDONED 0x00000080L
+#define WAIT_TIMEOUT   0x00000102L
+#define WAIT_FAILED    0xFFFFFFFFL
+HANDLE WINAPI CreateEventA(LPSECURITY_ATTRIBUTES sa, BOOL manual_reset, BOOL initial_state, LPCSTR name);
+#define CreateEvent CreateEventA
+BOOL   WINAPI SetEvent(HANDLE event);
+BOOL   WINAPI ResetEvent(HANDLE event);
+DWORD  WINAPI WaitForSingleObject(HANDLE object, DWORD timeout_ms);
+HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID param, DWORD flags, LPDWORD thread_id);
+BOOL   WINAPI CloseHandle(HANDLE object);
+/* GDI's object release. The loading screen calls it on its two events (a
+ * Win32 bug: GDI refuses them and they stay open); the Vita does the same,
+ * nothing, and returns FALSE. */
+BOOL   WINAPI DeleteObject(HANDLE object);
+
+/* One window and its messages. The client takes its input through its
+ * window procedure (CGameClientShell's HandleWindowMessage, installed with
+ * SetWindowLong and chained with CallWindowProc): the Vita platform layer
+ * keeps a single window that has a procedure, and delivers the pad, touch
+ * and on-screen keyboard to it as these messages, so the menus, the chat
+ * line and the console work as on the PC. vita/platform/win32_window.c. */
+#define WM_CREATE        0x0001
+#define WM_DESTROY       0x0002
+#define WM_MOVE          0x0003
+#define WM_SIZE          0x0005
+#define WM_ACTIVATE      0x0006
+#define WM_SETFOCUS      0x0007
+#define WM_KILLFOCUS     0x0008
+#define WM_SETREDRAW     0x000B
+#define WM_PAINT         0x000F
+#define WM_CLOSE         0x0010
+#define WM_QUIT          0x0012
+#define WM_ERASEBKGND    0x0014
+#define WM_ACTIVATEAPP   0x001C
+#define WM_SETCURSOR     0x0020
+#define WM_NCACTIVATE    0x0086
+#define WM_KEYDOWN       0x0100
+#define WM_KEYUP         0x0101
+#define WM_CHAR          0x0102
+#define WM_DEADCHAR      0x0103
+#define WM_SYSKEYDOWN    0x0104
+#define WM_SYSKEYUP      0x0105
+#define WM_SYSCHAR       0x0106
+#define WM_COMMAND       0x0111
+#define WM_SYSCOMMAND    0x0112
+#define WM_TIMER         0x0113
+#define WM_MOUSEMOVE     0x0200
+#define WM_LBUTTONDOWN   0x0201
+#define WM_LBUTTONUP     0x0202
+#define WM_LBUTTONDBLCLK 0x0203
+#define WM_RBUTTONDOWN   0x0204
+#define WM_RBUTTONUP     0x0205
+#define WM_RBUTTONDBLCLK 0x0206
+#define WM_MOUSEWHEEL    0x020A
+#define WM_USER          0x0400
+#define MK_LBUTTON 0x0001
+#define MK_RBUTTON 0x0002
+#define MK_SHIFT   0x0004
+#define MK_CONTROL 0x0008
+#define GWL_WNDPROC  (-4)
+#define GWL_USERDATA (-21)
+#define PM_NOREMOVE 0x0000
+#define PM_REMOVE   0x0001
+typedef LRESULT (CALLBACK *WNDPROC)(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+typedef INT_PTR (WINAPI *FARPROC)();
+typedef struct tagMSG {
+	HWND   hwnd;
+	UINT   message;
+	WPARAM wParam;
+	LPARAM lParam;
+	DWORD  time;
+	POINT  pt;
+} MSG, *LPMSG, *PMSG;
+LRESULT WINAPI CallWindowProcA(WNDPROC proc, HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LRESULT WINAPI DefWindowProcA(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LONG    WINAPI SetWindowLongA(HWND hwnd, int index, LONG value);
+LONG    WINAPI GetWindowLongA(HWND hwnd, int index);
+BOOL    WINAPI PostMessageA(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+LRESULT WINAPI SendMessageA(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+BOOL    WINAPI PeekMessageA(LPMSG msg, HWND hwnd, UINT first, UINT last, UINT remove);
+BOOL    WINAPI GetCursorPos(LPPOINT pt);
+BOOL    WINAPI SetCursorPos(int x, int y);
+BOOL    WINAPI ClipCursor(const RECT *rect);
+int     WINAPI ShowCursor(BOOL show);
+HCURSOR WINAPI SetCursor(HCURSOR cursor);
+BOOL    WINAPI GetWindowRect(HWND hwnd, LPRECT rect);
+BOOL    WINAPI GetClientRect(HWND hwnd, LPRECT rect);
+HWND    WINAPI SetFocus(HWND hwnd);
+HWND    WINAPI GetFocus(void);
+#define CallWindowProc CallWindowProcA
+#define DefWindowProc  DefWindowProcA
+#define SetWindowLong  SetWindowLongA
+#define GetWindowLong  GetWindowLongA
+#define PostMessage    PostMessageA
+#define SendMessage    SendMessageA
+#define PeekMessage    PeekMessageA
+
+/* Strings of the game's resource DLL (CRes.dll: the localized text, by id).
+ * The platform layer reads the string table out of the user's own CRes.dll
+ * (the PE file's resource section, as data: nothing in it is run), so the
+ * text is the PC game's, in its language. vita/platform/win32_resource.c. */
+int   WINAPI LoadStringA(HINSTANCE module, UINT id, LPSTR out, int size);
+#define LoadString LoadStringA
+/* The same DLL's other resources (the credits' "TEXT"): found and read out of
+ * its resource section in the same way; LockResource gives the bytes. */
+DECLARE_HANDLE(HRSRC);
+typedef HANDLE HGLOBAL;
+HRSRC   WINAPI FindResourceA(HMODULE module, LPCSTR name, LPCSTR type);
+HGLOBAL WINAPI LoadResource(HMODULE module, HRSRC res);
+LPVOID  WINAPI LockResource(HGLOBAL res);
+DWORD   WINAPI SizeofResource(HMODULE module, HRSRC res);
+#define FindResource FindResourceA
+
+/* A new GUID (ole32; the player profile's id): random, version 4, from the
+ * Vita's random number generator. */
+HRESULT WINAPI CoCreateGuid(GUID *guid);
+/* FORMAT_MESSAGE_FROM_STRING with %1..%99 inserts (and %n!fmt!), the way the
+ * game formats its localized strings: implemented as Win32 documents it (not
+ * as printf, whose syntax differs). */
+#define FORMAT_MESSAGE_ALLOCATE_BUFFER 0x00000100
+#define FORMAT_MESSAGE_IGNORE_INSERTS  0x00000200
+#define FORMAT_MESSAGE_FROM_STRING     0x00000400
+#define FORMAT_MESSAGE_FROM_HMODULE    0x00000800
+#define FORMAT_MESSAGE_FROM_SYSTEM     0x00001000
+#define FORMAT_MESSAGE_ARGUMENT_ARRAY  0x00002000
+DWORD WINAPI FormatMessageA(DWORD flags, LPCVOID source, DWORD id, DWORD lang, LPSTR out, DWORD size, va_list *args);
+#define FormatMessage FormatMessageA
+
+/* Files and directories (CWinUtil: the save slots are copied, emptied and
+ * removed with these). vita/platform/win32_file.c, through the platform's
+ * path translation (backslashes, case, the game's data directory). There is
+ * no CD drive: GetDriveType answers DRIVE_NO_ROOT_DIR for drive letters. */
+#define DRIVE_UNKNOWN     0
+#define DRIVE_NO_ROOT_DIR 1
+#define DRIVE_REMOVABLE   2
+#define DRIVE_FIXED       3
+#define DRIVE_REMOTE      4
+#define DRIVE_CDROM       5
+#define DRIVE_RAMDISK     6
+UINT  WINAPI GetDriveTypeA(LPCSTR root);
+#define GetDriveType GetDriveTypeA
+#define SEM_FAILCRITICALERRORS 0x0001
+#define SEM_NOGPFAULTERRORBOX  0x0002
+#define SEM_NOOPENFILEERRORBOX 0x8000
+UINT  WINAPI SetErrorMode(UINT mode);
+BOOL  WINAPI CreateDirectoryA(LPCSTR path, LPSECURITY_ATTRIBUTES sa);
+BOOL  WINAPI RemoveDirectoryA(LPCSTR path);
+BOOL  WINAPI DeleteFileA(LPCSTR path);
+BOOL  WINAPI CopyFileA(LPCSTR from, LPCSTR to, BOOL fail_if_exists);
+BOOL  WINAPI MoveFileA(LPCSTR from, LPCSTR to);
+#define CreateDirectory CreateDirectoryA
+#define RemoveDirectory RemoveDirectoryA
+#define DeleteFile      DeleteFileA
+#define CopyFile        CopyFileA
+#define MoveFile        MoveFileA
+typedef int HFILE;
+#define HFILE_ERROR     ((HFILE)-1)
+#define OFS_MAXPATHNAME 128
+typedef struct _OFSTRUCT {
+	BYTE cBytes;
+	BYTE fFixedDisk;
+	WORD nErrCode;
+	WORD Reserved1;
+	WORD Reserved2;
+	CHAR szPathName[OFS_MAXPATHNAME];
+} OFSTRUCT, *LPOFSTRUCT, *POFSTRUCT;
+#define OF_READ  0x0000
+#define OF_EXIST 0x4000
+HFILE WINAPI OpenFile(LPCSTR path, LPOFSTRUCT ofs, UINT style);
+/* A debugger break: the Vita build has no debugger attached; the platform
+ * logs it and goes on. */
+void  WINAPI DebugBreak(void);
+/* The one window's focus and title (CWinUtil::GetFocusWindow). */
+HWND  WINAPI GetForegroundWindow(void);
+int   WINAPI GetWindowTextA(HWND hwnd, LPSTR out, int size);
+#define GetWindowText GetWindowTextA
+
 #define ZeroMemory(p, n)    memset((p), 0, (n))
 #define CopyMemory(d, s, n) memcpy((d), (s), (n))
 #define FillMemory(p, n, v) memset((p), (v), (n))
@@ -267,6 +494,12 @@ DWORD WINAPI GetModuleFileNameA(HMODULE module, LPSTR out, DWORD size);
 
 #ifdef __cplusplus
 }
+#endif
+
+/* The Windows SDK's windows.h includes mmsystem.h (the wave formats) unless
+ * WIN32_LEAN_AND_MEAN: the engine's sound headers rely on it. */
+#ifndef WIN32_LEAN_AND_MEAN
+#include <mmsystem.h>
 #endif
 
 #endif /* NOLF2_VITA_WINDOWS_H */

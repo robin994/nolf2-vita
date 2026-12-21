@@ -105,7 +105,12 @@ void CHUDDecision::Show(ILTMessage_Read *pMsg)
 		LTBOOL bForce = (LTBOOL)pMsg->Readuint8();
 		g_pLTClient->CPrint("CHUDDecision::Show() : show");
 		//read in the message
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		int i; for (i =0; i < MAX_DECISION_CHOICES; i++)
+#else
 		for (int i=0; i < MAX_DECISION_CHOICES; i++)
+#endif
 		{
 			nID[i] = pMsg->Readuint32();
 		}

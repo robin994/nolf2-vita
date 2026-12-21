@@ -1066,8 +1066,20 @@ void DAMAGEFX::Update( float fElapsedTime )
 
 	{
 		bool bForce = ( !m_bActive && !m_bUpdateSoundAndVisuals && !m_bFade);
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+		LTVector vTintColor = UpdateTintColor();
+		g_pDamageFXMgr->SetDamageFXTintColor( vTintColor, bForce );
+#else
 		g_pDamageFXMgr->SetDamageFXTintColor( UpdateTintColor(), bForce );
+#endif
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+		LTVector vLightScale = UpdateLightScale();
+		g_pDamageFXMgr->SetDamageFXLightScale( vLightScale, bForce );
+#else
 		g_pDamageFXMgr->SetDamageFXLightScale( UpdateLightScale(), bForce );
+#endif
 
 		fFovX += m_fFOVXOffset * m_fMoveMult;
 		fFovY += m_fFOVYOffset * m_fMoveMult;

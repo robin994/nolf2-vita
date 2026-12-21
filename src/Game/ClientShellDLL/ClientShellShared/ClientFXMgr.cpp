@@ -582,7 +582,12 @@ void CClientFXMgr::ApplyEffectStartingOffset(CBaseFX* pFX, const FX_KEY* pKey)
 
 	//now actually update
 	
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: fCurrTime is used after the loop, so it is declared before it
+	float fCurrTime; for(fCurrTime = 0.0f; fCurrTime + fTimeInc <= fOffsetAmount; fCurrTime += fTimeInc)
+#else
 	for(float fCurrTime = 0.0f; fCurrTime + fTimeInc <= fOffsetAmount; fCurrTime += fTimeInc)
+#endif
 	{
 		pFX->Update(fTimeInc);
 

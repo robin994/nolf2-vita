@@ -1373,7 +1373,12 @@ const CAnimation& CAnimationMgr::FindAnimation(const CAnimationProps& Props,
 	// (A linear search is what we used to do anyway).
 	if(cAnims == 0)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: iAnimation is used after the loop, so it is declared before it
+		uint32 iAnimation; for(iAnimation =0; iAnimation < m_cAnimations; ++iAnimation)
+#else
 		for(uint32 iAnimation=0; iAnimation < m_cAnimations; ++iAnimation)
+#endif
 		{
 			if( m_aAnimations[iAnimation].GetProps() == props )
 			{

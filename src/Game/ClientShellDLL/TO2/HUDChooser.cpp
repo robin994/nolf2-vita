@@ -69,7 +69,12 @@ LTBOOL CHUDWpnChooser::Init()
 	UpdateLayout();
 
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	uint8 i; for(i = 0; i < kMaxClasses; ++i )
+#else
 	for( uint8 i = 0; i < kMaxClasses; ++i )
+#endif
 	{
 		g_pDrawPrim->SetRGBA( &m_ClassPoly[i], argbWhite );
 		
@@ -104,7 +109,12 @@ void CHUDWpnChooser::Render()
 
 	SetRenderState();
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: n is used after the loop, so it is declared before it
+	uint8 n; for (n = 0; n < kMaxClasses; n++)
+#else
 	for (uint8 n = 0; n < kMaxClasses; n++)
+#endif
 	{
 //		if (n != m_nClass)
 //		{
@@ -185,7 +195,12 @@ void CHUDWpnChooser::Update()
 	g_pDrawPrim->SetXYWH( &m_ClassPoly[m_nClass], fBaseX, 0.0f, fBaseWidth, fHeight );
 
 	float x = fBaseX;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: n is used after the loop, so it is declared before it
+	uint8 n; for (n = m_nClass; n > 0; n--)
+#else
 	for (uint8 n = m_nClass; n > 0; n--)
+#endif
 	{
 		x -= fHeight;
 		g_pDrawPrim->SetXYWH( &m_ClassPoly[n-1], x, 0.0f, fHeight, fHeight );

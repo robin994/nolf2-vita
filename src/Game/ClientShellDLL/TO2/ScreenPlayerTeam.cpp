@@ -280,7 +280,12 @@ void CScreenPlayerTeam::UpdateTeam()
 
 	CLTGUITextCtrl* pItem;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: nTeam is used after the loop, so it is declared before it
+	uint8 nTeam; for (nTeam = 0; nTeam < 2; nTeam++)
+#else
 	for (uint8 nTeam = 0; nTeam < 2; nTeam++)
+#endif
 	{
 		m_pPlayers[nTeam]->RemoveAll();
 	}

@@ -1026,7 +1026,12 @@ static inline void CalcSample(float* pCurr, const float* pPrev, float fVelocCoef
 }
 
 //outputs a standard height to the buffer and moves both pointers forward
+#ifdef NOLF2SRC_VITA
+// Vita: the callers pass float*, which VC6 bound to this reference directly (its non-standard qualification conversion), so the call moves the caller's pointer forward: the reference takes the caller's type, and the body only reads through it
+static inline void OutputHeight(char*& pOut, float*& pCurr)
+#else
 static inline void OutputHeight(char*& pOut, const float*& pCurr)
+#endif
 {
 	*pOut = (char)*pCurr;
 	pOut++;
@@ -1034,7 +1039,12 @@ static inline void OutputHeight(char*& pOut, const float*& pCurr)
 }
 
 //outputs a dampened standard height to the buffer and moves all pointers forward
+#ifdef NOLF2SRC_VITA
+// Vita: the callers pass float* and uint8*, which VC6 bound to these references directly (its non-standard qualification conversion), so the calls move the callers' pointers forward, as the function says: the references take the callers' types, and the body only reads through them
+static inline void OutputDampenedHeight(char*& pOut, float*& pCurr, uint8*& pDampen)
+#else
 static inline void OutputDampenedHeight(char*& pOut, const float*& pCurr, const uint8*& pDampen)
+#endif
 {
 	*pOut = (char)(((int32)((*pCurr) * (*pDampen))) >> 8);
 	pOut++;

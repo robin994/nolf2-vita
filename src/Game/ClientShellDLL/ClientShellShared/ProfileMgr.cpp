@@ -458,7 +458,12 @@ void CUserProfile::LoadControls()
 
 	m_bUseJoystick = (LTBOOL)m_buteMgr.GetInt(s_aTagName,"UseJoystick",0);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: a is used after the loop, so it is declared before it
+	int a; for (a = 0; a < g_pProfileMgr->GetNumAxis(); a++)
+#else
 	for (int a = 0; a < g_pProfileMgr->GetNumAxis(); a++)
+#endif
 	{
 		CDeviceAxisData *pAxisData = g_pProfileMgr->GetAxisData(a);
 		uint8 nDef = 0;
@@ -1240,7 +1245,12 @@ void CUserProfile::ApplyJoystick()
 	LTRESULT result = g_pLTClient->GetDeviceName(devType, strJoystick, 127);
 	if (result != LT_OK) return;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: a is used after the loop, so it is declared before it
+	int a; for (a = 0; a < g_pProfileMgr->GetNumAxis(); a++)
+#else
 	for (int a = 0; a < g_pProfileMgr->GetNumAxis(); a++)
+#endif
 	{
 		CDeviceAxisData *pAxisData = g_pProfileMgr->GetAxisData(a);
 		if (!pAxisData || m_nAxis[a] == eJoystick_None) continue;

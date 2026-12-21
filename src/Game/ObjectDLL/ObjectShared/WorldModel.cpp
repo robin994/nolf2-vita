@@ -1280,7 +1280,13 @@ bool WorldModel::CreateServerMark(CLIENTWEAPONFX & theStruct)
 		// Since this mark is already attached to us, remove the attachment
 		DetachObject( pMoveMark->m_hObject );
 
+#ifdef NOLF2SRC_VITA
+		// Vita: MSVC binds the temporary copy that the cast makes to the non-const reference parameter; the copy is made explicitly
+		CLIENTWEAPONFX cwfx = (CLIENTWEAPONFX)theStruct;
+		if( !AttachServerMark( *pMoveMark, cwfx))
+#else
 		if( !AttachServerMark( *pMoveMark, (CLIENTWEAPONFX)theStruct))
+#endif
 		{
 			g_pLTServer->RemoveObject( pMoveMark->m_hObject );
 			RemoveMarkFromList( pMoveMark->m_hObject );
@@ -1330,7 +1336,13 @@ bool WorldModel::CreateServerMark(CLIENTWEAPONFX & theStruct)
         g_pLTServer->ScaleObject(pMark->m_hObject, &vScale);
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary copy that the cast makes to the non-const reference parameter; the copy is made explicitly
+	CLIENTWEAPONFX cwfx = (CLIENTWEAPONFX)theStruct;
+	if( !AttachServerMark( *pMark, cwfx))
+#else
 	if( !AttachServerMark( *pMark, (CLIENTWEAPONFX)theStruct))
+#endif
 	{
 		g_pLTServer->RemoveObject( pMark->m_hObject );
 		pMark = NULL;

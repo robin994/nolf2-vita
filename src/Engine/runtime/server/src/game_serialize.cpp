@@ -340,7 +340,12 @@ static void sm_SaveObjectData(LTObject *pObj, ILTStream *pStream, uint32 dwParam
 	// Make sure our buffer is large enough.
 	uint32 nBufferSize = (LTMAX(nSpecialEffectLen, nObjectMsgLen) + 7) / 8;
 	s_cTempBuffer.resize(nBufferSize);
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6's vector iterator is a plain pointer: data() is the same pointer (begin() of the buffer)
+	uint8 *pTempBuffer = s_cTempBuffer.data();
+#else
 	uint8 *pTempBuffer = s_cTempBuffer.begin();
+#endif
 
 	if ((nSpecialEffectLen + nObjectMsgLen) > k_nSuspiciousObjectSize)
 	{
@@ -711,7 +716,12 @@ static LTRESULT sm_CreateNextObject(ILTStream *pStream,
 
 		// Make sure our buffer is large enough.
 		s_cTempBuffer.resize(nMessageBytes);
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6's vector iterator is a plain pointer: data() is the same pointer (begin() of the buffer)
+		uint8 *pTempBuffer = s_cTempBuffer.data();
+#else
 		uint8 *pTempBuffer = s_cTempBuffer.begin();
+#endif
 
 		pStream->Read(pTempBuffer, nMessageBytes);
 		CPacket_Write cTempMsg;
@@ -866,7 +876,12 @@ static LTRESULT sm_RestoreNextObject(ILTStream *pStream, LTObject *pObj, uint32 
 
 	// Make sure our buffer is large enough.
 	s_cTempBuffer.resize(nObjectMsgBytes);
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6's vector iterator is a plain pointer: data() is the same pointer (begin() of the buffer)
+	uint8 *pTempBuffer = s_cTempBuffer.data();
+#else
 	uint8 *pTempBuffer = s_cTempBuffer.begin();
+#endif
 
 	pStream->Read(pTempBuffer, nObjectMsgBytes);
 	CPacket_Write cTempMsg;
@@ -1160,7 +1175,12 @@ void sm_SaveObjects(ILTStream *pStream, ObjectList *pList, uint32 dwParam, uint3
     delete [] pObjects;
 
 	// Free the temporary buffer.
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	std::vector<uint8>().swap(s_cTempBuffer);
+#else
 	s_cTempBuffer.swap(std::vector<uint8>());
+#endif
 }
 
 LTRESULT sm_RestoreConsoleVars(ILTStream *pStream)
@@ -1286,7 +1306,12 @@ LTRESULT sm_RestoreObjects(ILTStream *pStream, uint32 dwParam, uint32 flags)
     dfree(pObjects);
 
 	// Delete our temporary buffer.
+#ifdef NOLF2SRC_VITA
+	// Vita: MSVC binds the temporary to swap's non-const reference; the swap is the same with the roles exchanged (the container ends up empty, the temporary takes the old contents away)
+	std::vector<uint8>().swap(s_cTempBuffer);
+#else
 	s_cTempBuffer.swap(std::vector<uint8>());
+#endif
 
     if (dResult != LT_OK && dResult != LT_FINISHED)
 	{// Was there an error?

@@ -176,7 +176,12 @@ void CMenuMission::OnFocus(LTBOOL bFocus)
 			}
 		}
 
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		int i; for (i = pObj->m_IDArray.size()-1; i >= 0 ; i--)
+#else
 		for (int i = pObj->m_IDArray.size()-1; i >= 0 ; i--)
+#endif
 		{
 			CObjectiveCtrl* pCtrl = LTNULL;
 			uint32 objID = pObj->m_IDArray[i];

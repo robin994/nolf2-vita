@@ -35,7 +35,10 @@
 // screen near z -- use this value if you want your polygons to draw
 // in front of everything
 
-#ifdef _WIN32
+#if defined(NOLF2SRC_VITA)
+// Vita: the PC value: the Vita build is the PC game
+#define SCREEN_NEAR_Z       0.0
+#elif defined(_WIN32)
 #define SCREEN_NEAR_Z       0.0
 #endif
 

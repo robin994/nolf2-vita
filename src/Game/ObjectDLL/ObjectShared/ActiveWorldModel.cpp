@@ -1347,7 +1347,13 @@ void ActiveWorldModel::SetPowerOn( )
 			LTVector	vTestPos1, vTestPos2;
 			LTRotation	rTestRot;
 
+#ifdef NOLF2SRC_VITA
+			// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+			LTVector vFinalPos1(0,0,0);
+			CalculateNewPosRot( vTestPos1, rTestRot, vFinalPos1, m_fPowerOnTime, cf100Percent );
+#else
 			CalculateNewPosRot( vTestPos1, rTestRot, LTVector(0,0,0), m_fPowerOnTime, cf100Percent );
+#endif
 
 			// Calculate the AWM's position if it rotated in opposite direction...
 
@@ -1355,7 +1361,13 @@ void ActiveWorldModel::SetPowerOn( )
 			m_fYaw		= m_vInitOnAngles.y == 0.0f ? 0.0f : m_vInitOnAngles.y > 0.0f ? -1 : 1;
 			m_fRoll		= m_vInitOnAngles.z == 0.0f ? 0.0f : m_vInitOnAngles.y > 0.0f ? -1 : 1;
 
+#ifdef NOLF2SRC_VITA
+			// Vita: MSVC binds the temporary to the non-const reference parameter; it is given a name, with the same lifetime and value
+			LTVector vFinalPos2(0,0,0);
+			CalculateNewPosRot( vTestPos2, rTestRot, vFinalPos2, m_fPowerOnTime, cf100Percent );
+#else
 			CalculateNewPosRot( vTestPos2, rTestRot, LTVector(0,0,0), m_fPowerOnTime, cf100Percent );
+#endif
 
 			// Restore the real angles...
 

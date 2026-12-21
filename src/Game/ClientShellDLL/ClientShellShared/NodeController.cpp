@@ -593,7 +593,12 @@ void CNodeController::HandleNodeControlLipSync( char const* pszSoundFile, LTFLOA
 
 	int32 aiNodeControls[kMaxNodeControls];
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: iBone is used after the loop, so it is declared before it
+	uint32 iBone; for (iBone = 0 ; iBone < cBones ; iBone++ )
+#else
 	for ( uint32 iBone = 0 ; iBone < cBones ; iBone++ )
+#endif
 	{
 		char szBone[256];
 

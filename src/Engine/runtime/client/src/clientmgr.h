@@ -36,7 +36,12 @@ class CLTRealVideoMgr;
 #include "motion.h"
 #endif
 
-#ifndef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the client needs it as on Windows (__LINUX here means the Linux dedicated server, which has no client)
+#ifndef __SOUNDMGR_H__
+#include "soundmgr.h"
+#endif
+#elif !defined(__LINUX)
 #ifndef __SOUNDMGR_H__
 #include "soundmgr.h"
 #endif

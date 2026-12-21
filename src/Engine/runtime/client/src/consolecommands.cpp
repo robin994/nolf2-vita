@@ -653,7 +653,12 @@ static void con_ReadHistory(int argc, char *argv[])
 	while ( !feof( fInput ) )
 	{
 		// Read a line from the file
+#ifdef NOLF2SRC_VITA
+		// Vita: an ordered comparison of fgets' pointer with 0 means not NULL, which is how it is written
+		if ( fgets( aBuffer, MAX_CONSOLE_TEXTLEN, fInput ) != NULL )
+#else
 		if ( fgets( aBuffer, MAX_CONSOLE_TEXTLEN, fInput ) > 0 )
+#endif
 		{
 			int iLength = strlen( aBuffer );
 			// Remove trailing newlines

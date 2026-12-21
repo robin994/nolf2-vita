@@ -21,7 +21,10 @@
 #include "s_client.h"
 #include "servermgr.h"
 
-#ifndef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the client needs it as on Windows (__LINUX here means the Linux dedicated server, which has no client)
+     #include "renderstruct.h"
+#elif !defined(__LINUX)
      #include "renderstruct.h"
 #endif
 

@@ -58,7 +58,15 @@ void CreateClientWeaponFX(CLIENTWEAPONFX & theStruct)
 				{
 					if (WFX_MARK & pAmmo->pImpactFX->nFlags)
 					{
+#ifdef NOLF2SRC_VITA
+                        // Vita: MSVC binds the temporary copy that the cast makes to the non-const reference parameter; the copy is made explicitly
+						{
+							CLIENTWEAPONFX cwfx = (CLIENTWEAPONFX)theStruct;
+							CreateServerMark(cwfx);
+						}
+#else
                         CreateServerMark((CLIENTWEAPONFX)theStruct);
+#endif
 					}
 				}
 

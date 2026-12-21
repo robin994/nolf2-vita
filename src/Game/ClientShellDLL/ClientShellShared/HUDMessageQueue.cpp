@@ -59,7 +59,12 @@ LTBOOL CHUDMessageQueue::Init()
 	fmt.sString = "";
 	fmt.fDuration = 0.0f;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for (i = 0; i < m_nMaxActiveMsgs; i++)
+#else
 	for (int i = 0; i < m_nMaxActiveMsgs; i++)
+#endif
 	{
 		CHUDMessage *pMsg = debug_new(CHUDMessage);
 		if (pMsg->Create(fmt))

@@ -9,6 +9,7 @@
  * changed to __gnu_cxx::hash in a NOLF2SRC_VITA block (libs/ButeMgr). */
 #pragma once
 #include <backward/hash_set>
+#include "nolf2_hash_string.h"
 namespace std {
 using __gnu_cxx::hash_set;
 using __gnu_cxx::hash_multiset;

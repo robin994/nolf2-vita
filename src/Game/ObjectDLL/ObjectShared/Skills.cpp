@@ -105,7 +105,12 @@ void CSkills::MultiplayerInit(ILTMessage_Read *pMsg)
 {
 	uint32 nLevels[kNumSkills];
 
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: nSkill is used after the loop, so it is declared before it
+	uint8 nSkill; for (nSkill = 0; nSkill < kNumSkills; nSkill++)
+#else
 	for (uint8 nSkill = 0; nSkill < kNumSkills; nSkill++)
+#endif
 	{
 		nLevels[nSkill] = pMsg->Readuint8();
 	}

@@ -26,7 +26,12 @@ public:
 	}
 
 	//copy constructor
+#ifdef NOLF2SRC_VITA
+	// Vita: 'typename T' is not a type argument (MSVC took it as T): written as T
+	CPolyGridBuffer(const CPolyGridBuffer<T>& rhs) :
+#else
 	CPolyGridBuffer(const CPolyGridBuffer<typename T>& rhs) :
+#endif
 		m_pData(NULL), m_nWidth(0), m_nHeight(0), m_bOwnBuffer(false)
 	{
 		*this = rhs;
@@ -85,7 +90,12 @@ public:
 	}
 
 	//assignement operator
+#ifdef NOLF2SRC_VITA
+	// Vita: 'typename T' is not a type argument (MSVC took it as T): written as T
+	CPolyGridBuffer<T>& operator=(const CPolyGridBuffer<T>& rhs)
+#else
 	CPolyGridBuffer<typename T>& operator=(const CPolyGridBuffer<typename T>& rhs)
+#endif
 	{
 		if(Resize(rhs.GetWidth(), rhs.GetHeight()))
 		{

@@ -62,3 +62,7 @@ include vita/platform/d3d8
 include src/Engine/sdk/inc
 include src/libs/stdlith
 include src/libs/lith
+# Upstream's build puts src/nolf2src/ on every compiler's include path
+# (build/env.sh): its headers are included by name, and the modern build's
+# "../modern/xinput/clientpad.h" resolves through it to src/modern/.
+include src/nolf2src

@@ -320,9 +320,19 @@ LTBOOL	CPerformanceMgr::IsCurrentConfig(int nCfg,bool bIgnoreResolution)
 
 int CPerformanceMgr::GetDetailLevel(const int* pOffsetArray)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: level is used after the loop, so it is declared before it
+	int level; for (level = 0; level < kNumDetailLevels; level++)
+#else
 	for (int level = 0; level < kNumDetailLevels; level++)
+#endif
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: grp is used after the loop, so it is declared before it
+		int grp; for (grp = 0; grp < kNumTextureGroups; grp++)
+#else
 		for (int grp = 0; grp < kNumTextureGroups; grp++)
+#endif
 		{
 			if (pOffsetArray[grp] != sTextureGroups[grp].nSetting[level])
 				break;

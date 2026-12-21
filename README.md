@@ -20,7 +20,9 @@ binario viene distribuito finché i termini non sono chiari.
 | `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
 | `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
 | `tools/fix_token_paste.py` | correzione meccanica applicata all'import |
-| `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` |
+| `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` (`--first`, `--add`; rifiuta più di 300 righe senza `--big`) |
+| `tools/unvitablock.py` | annulla i blocchi `NOLF2SRC_VITA` di un file il cui commento contiene un testo (per un blocco messo alle righe sbagliate) |
+| `tools/fix_for_scope.py` | dal log del census, porta prima del `for` le variabili usate dopo il ciclo (scope del `for` di VC6) |
 | `tools/check_vita_blocks.py` | verifica che ogni modifica a `src/` sia in un blocco `NOLF2SRC_VITA` (da lanciare prima di ogni commit) |
 | `tools/probe/` | diagnostico vitaGL / core / tempi di frame (NOLF20001) |
 
@@ -44,6 +46,11 @@ della compilazione di tutto il resto:
 ```sh
 python3 -I tools/census.py            # --log FILE: primo errore di ogni file, con la catena di include
 ```
+
+`--all-errors` scrive nel log tutti gli errori di ogni file; `--show FILE`
+compila un solo file con i warning attivi. Il census genera con flex e
+bison (dell'host) il parser delle animazioni di `ObjectShared` in
+`build/gen/ObjectShared`, come fa il build Windows.
 
 Per aggiornare il codice upstream (su un albero pulito, poi riapplicare le
 modifiche del port):

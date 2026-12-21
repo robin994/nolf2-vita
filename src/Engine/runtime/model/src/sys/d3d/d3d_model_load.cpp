@@ -10,7 +10,10 @@
 #include "conparse.h"
 #include "ltb.h"
 
-#ifndef __LINUX
+#if defined(NOLF2SRC_VITA)
+// Vita: the client needs it as on Windows (__LINUX here means the Linux dedicated server, which has no client)
+#include "render.h"
+#elif !defined(__LINUX)
 #include "render.h"
 #endif
 

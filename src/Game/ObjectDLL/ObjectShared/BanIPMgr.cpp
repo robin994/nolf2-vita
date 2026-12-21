@@ -122,7 +122,12 @@ bool BanIPMgr::ConvertClientIPFromString( char const* pszBanIP, ClientIP& banned
 	// Break the string up into the four parts.
 	char* pszToken = strtok( szBanIP, "." );
 	bool bWildCard = false;
+#ifdef NOLF2SRC_VITA
+	// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+	int i; for(i = 0; i < 4 && pszToken; i++ )
+#else
 	for( int i = 0; i < 4 && pszToken; i++ )
+#endif
 	{
 		// Check if there's a wildcard character in there.
 		// If so, we can stop converting since the rest
@@ -404,7 +409,12 @@ bool BanIPMgr_Impl::IsClientBanned( HCLIENT hClient )
 		ClientIP const& bannedIP = *iter;
 		bool bBanned = false;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: VC6 for-scope: i is used after the loop, so it is declared before it
+		int i; for(i = 0; i < 4; i++ )
+#else
 		for( int i = 0; i < 4; i++ )
+#endif
 		{
 			// Check if no IP's allowed with this part.
 			if( bannedIP.m_nPart[i] == ( uint8 )-1 )

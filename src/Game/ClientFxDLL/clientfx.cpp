@@ -126,6 +126,10 @@ void*				g_pCreateClientFxUserData;
 extern "C"
 {
 
+#ifdef NOLF2SRC_VITA
+// Vita: no DllMain: the Vita build links the modules statically (one eboot), and this one did nothing
+
+#else
 bool APIENTRY DllMain( HANDLE hModule, 
                        uint32  ul_reason_for_call, 
                        LPVOID lpReserved
@@ -142,6 +146,7 @@ bool APIENTRY DllMain( HANDLE hModule,
     }
     return true;
 }
+#endif
 
 //------------------------------------------------------------------
 //
