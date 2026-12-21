@@ -414,7 +414,14 @@ LTRESULT dsi_SetRenderMode(RMode *pMode) {
     char message[256];
     
     if (r_TermRender(1, false) != LT_OK) {
+#ifdef NOLF2SRC_VITA
+        // Vita: an ARM va_list is a structure, not a pointer that can be null: an empty one, as the message has no inserts
+        va_list vaNone;
+        memset(&vaNone, 0, sizeof(vaNone));
+        dsi_SetupMessage(message, sizeof(message)-1, LT_UNABLETORESTOREVIDEO, vaNone);
+#else
         dsi_SetupMessage(message, sizeof(message)-1, LT_UNABLETORESTOREVIDEO, LTNULL);
+#endif
         dsi_OnClientShutdown(message);
         RETURN_ERROR(0, SetRenderMode, LT_UNABLETORESTOREVIDEO);
     }

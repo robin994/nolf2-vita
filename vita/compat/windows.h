@@ -245,6 +245,45 @@ DWORD  WINAPI SetFilePointer(HANDLE file, LONG distance, LONG *distance_high, DW
 DWORD  WINAPI GetFileSize(HANDLE file, LPDWORD size_high);
 #define CreateFile CreateFileA
 
+/* Languages (FormatMessage's language argument; the layer has one). */
+#define LANG_NEUTRAL    0x00
+#define SUBLANG_DEFAULT 0x01
+#define MAKELANGID(p, s) ((((WORD)(s)) << 10) | (WORD)(p))
+
+/* COM (the engine initializes it for DirectX): nothing to start. */
+HRESULT WINAPI CoInitialize(LPVOID reserved);
+void    WINAPI CoUninitialize(void);
+
+/* The screen and the window's show state: the Vita's screen, 960x544,
+ * always shown (vita/platform/win32/win32_window.cpp). */
+#define SW_HIDE     0
+#define SW_SHOWNORMAL 1
+#define SW_SHOW     5
+#define SW_MINIMIZE 6
+#define SW_RESTORE  9
+BOOL WINAPI ShowWindow(HWND hwnd, int cmd);
+void WINAPI PostQuitMessage(int code);
+#define SM_CXSCREEN 0
+#define SM_CYSCREEN 1
+int  WINAPI GetSystemMetrics(int index);
+#define ENUM_CURRENT_SETTINGS  ((DWORD)-1)
+#define ENUM_REGISTRY_SETTINGS ((DWORD)-2)
+typedef struct _devicemodeA {
+	WORD  dmSize;
+	DWORD dmFields;
+	DWORD dmBitsPerPel;
+	DWORD dmPelsWidth;
+	DWORD dmPelsHeight;
+	DWORD dmDisplayFrequency;
+} DEVMODEA, DEVMODE, *LPDEVMODE;
+BOOL WINAPI EnumDisplaySettingsA(LPCSTR device, DWORD mode, DEVMODEA *dm);
+#define EnumDisplaySettings EnumDisplaySettingsA
+
+/* The keyboard state and a key's character (the console's command line):
+ * the state the input layer keeps, the US layout. */
+BOOL WINAPI GetKeyboardState(BYTE *state);
+int  WINAPI ToAscii(UINT vk, UINT scan, const BYTE *state, LPWORD out, UINT flags);
+
 /* The temporary folder (the engine copies files out of the .rez to it):
  * temp\ in the game's data folder. */
 DWORD WINAPI GetTempPathA(DWORD size, LPSTR out);
@@ -362,6 +401,9 @@ int   WINAPI lstrcmpiA(LPCSTR a, LPCSTR b);
 /* Resource ids as names (the cursor resource): the value is the id. */
 #define MAKEINTRESOURCEA(i) ((LPSTR)(ULONG_PTR)(WORD)(i))
 #define MAKEINTRESOURCE MAKEINTRESOURCEA
+#define RT_STRING       MAKEINTRESOURCE(6)
+#define RT_RCDATA       MAKEINTRESOURCE(10)
+#define RT_MESSAGETABLE MAKEINTRESOURCE(11)
 
 /* Kernel objects: events and threads (the game's loading screen runs a
  * thread and talks to it with manual-reset events). vita/platform/win32_sync.c
@@ -566,6 +608,82 @@ int   WINAPI GetWindowTextA(HWND hwnd, LPSTR out, int size);
 #define CopyMemory(d, s, n) memcpy((d), (s), (n))
 #define FillMemory(p, n, v) memset((p), (v), (n))
 #define MoveMemory(d, s, n) memmove((d), (s), (n))
+
+/* The main window's class and its creation (the engine's client.cpp): the
+ * Vita's one window, full screen, 960x544 (vita/platform/win32). */
+typedef struct tagWNDCLASSA {
+	UINT      style;
+	WNDPROC   lpfnWndProc;
+	int       cbClsExtra;
+	int       cbWndExtra;
+	HINSTANCE hInstance;
+	HICON     hIcon;
+	HCURSOR   hCursor;
+	HBRUSH    hbrBackground;
+	LPCSTR    lpszMenuName;
+	LPCSTR    lpszClassName;
+} WNDCLASSA, WNDCLASS;
+#define CS_VREDRAW 0x0001
+#define CS_HREDRAW 0x0002
+#define CS_DBLCLKS 0x0008
+#define WS_OVERLAPPED  0x00000000L
+#define WS_POPUP       0x80000000L
+#define WS_VISIBLE     0x10000000L
+#define WS_CAPTION     0x00C00000L
+#define WS_SYSMENU     0x00080000L
+#define WS_MINIMIZEBOX 0x00020000L
+#define WS_MAXIMIZEBOX 0x00010000L
+#define IDI_APPLICATION MAKEINTRESOURCE(32512)
+#define IDC_ARROW       MAKEINTRESOURCE(32512)
+#define BLACK_BRUSH 4
+typedef WORD ATOM;
+ATOM    WINAPI RegisterClassA(const WNDCLASSA *wc);
+#define RegisterClass RegisterClassA
+HWND    WINAPI CreateWindowExA(DWORD exstyle, LPCSTR cls, LPCSTR name, DWORD style, int x, int y,
+	int w, int h, HWND parent, HMENU menu, HINSTANCE inst, LPVOID param);
+#define CreateWindowA(cls, name, style, x, y, w, h, parent, menu, inst, param) \
+	CreateWindowExA(0, cls, name, style, x, y, w, h, parent, menu, inst, param)
+#define CreateWindow CreateWindowA
+BOOL    WINAPI DestroyWindow(HWND hwnd);
+HWND    WINAPI GetDesktopWindow(void);
+BOOL    WINAPI IsIconic(HWND hwnd);
+HICON   WINAPI LoadIconA(HINSTANCE inst, LPCSTR name);
+#define LoadIcon LoadIconA
+HCURSOR WINAPI LoadCursorA(HINSTANCE inst, LPCSTR name);
+#define LoadCursor LoadCursorA
+HGDIOBJ WINAPI GetStockObject(int index);
+BOOL    WINAPI TranslateMessage(const MSG *msg);
+LRESULT WINAPI DispatchMessageA(const MSG *msg);
+#define DispatchMessage DispatchMessageA
+
+/* Painting: the renderer draws the window; WM_PAINT only validates it. */
+typedef struct tagPAINTSTRUCT {
+	HDC  hdc;
+	BOOL fErase;
+	RECT rcPaint;
+	BOOL fRestore;
+	BOOL fIncUpdate;
+	BYTE rgbReserved[32];
+} PAINTSTRUCT;
+HDC  WINAPI BeginPaint(HWND hwnd, PAINTSTRUCT *ps);
+BOOL WINAPI EndPaint(HWND hwnd, const PAINTSTRUCT *ps);
+
+/* WM_SYSCOMMAND's commands (the window menu, the screen saver). */
+#define SC_KEYMENU      0xF100
+#define SC_CLOSE        0xF060
+#define SC_SCREENSAVE   0xF140
+#define SC_MONITORPOWER 0xF170
+
+/* The process: its priority class (the engine's HighPriority console
+ * variable). The Vita's game runs at its own priority: accepted, unchanged. */
+#define NORMAL_PRIORITY_CLASS 0x00000020
+#define HIGH_PRIORITY_CLASS   0x00000080
+HANDLE WINAPI GetCurrentProcess(void);
+BOOL   WINAPI SetPriorityClass(HANDLE process, DWORD cls);
+
+/* The working directory (the -workingdir argument). */
+BOOL WINAPI SetCurrentDirectoryA(LPCSTR path);
+#define SetCurrentDirectory SetCurrentDirectoryA
 
 #ifdef __cplusplus
 }

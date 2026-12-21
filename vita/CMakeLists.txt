@@ -136,7 +136,8 @@ nolf2_dsp_library(lt_engine Lithtech)
 # The engine's platform files written for the Vita, in place of sys/win
 # ones that are Windows through and through (vita/platform/kernel)
 target_sources(lt_engine PRIVATE
-  ${NOLF2_VITA}/platform/kernel/ltthread_vita.cpp)
+  ${NOLF2_VITA}/platform/kernel/ltthread_vita.cpp
+  ${NOLF2_VITA}/platform/kernel/text_mgr_vita.cpp)
 nolf2_dsp_library(lt_ui Lib_UI)
 nolf2_dsp_library(lt_iltsound Lib_ILTSound)
 nolf2_dsp_library(game_clientshellshared ClientShellShared)

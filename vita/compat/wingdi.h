@@ -105,6 +105,9 @@ typedef struct tagTEXTMETRICA {
 	BYTE tmCharSet;
 } TEXTMETRICA, TEXTMETRIC;
 
+typedef DWORD COLORREF;
+#define RGB(r, g, b) ((COLORREF)(((BYTE)(r) | ((WORD)((BYTE)(g)) << 8)) | (((DWORD)(BYTE)(b)) << 16)))
+
 /* kernel32's MulDiv: a * b / c in 64 bits, rounded to the nearest integer
  * (half away from zero), -1 when c is 0 or the result does not fit in an
  * int. The font code turns 8-bit coverage into 4-bit alpha with it, so a

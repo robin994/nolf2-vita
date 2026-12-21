@@ -2,7 +2,12 @@
 #include "bdefs.h"
 #include "videomgr.h"
 
+#ifdef NOLF2SRC_VITA
+// Vita: the Bink player is Direct3D's: not compiled on the Vita (CreateVideoMgr below)
+// (no Bink player)
+#else
 #include "binkvideomgrimpl.h"
+#endif
 
 extern int32 g_CV_VideoDebug;
 
@@ -56,6 +61,10 @@ void VideoMgr::OnRenderTerm()
 // -------------------------------------------------------------------------------- //
 VideoMgr* CreateVideoMgr( const char *pszName )
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: there is no Bink for the Vita yet (its player is Direct3D's): no video manager, the answer the engine already takes when bink32.dll fails, so the intro movies are skipped (docs/PORT_PLAN.md, gap G-video)
+	(void)pszName;
+#else
 	bool want_bink    = (stricmp( pszName, "BINK" ) == 0);
 
 	// load bink
@@ -81,6 +90,7 @@ VideoMgr* CreateVideoMgr( const char *pszName )
 		}
 
 	}
+#endif
   
 	return LTNULL;
 }

@@ -5,24 +5,15 @@
 # --- Lithtech: Engine/runtime/winbuild/lithtech/Lithtech.dsp
 # Replaced by the Vita platform layer, not compiled:
 #   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
-#   Engine/runtime/kernel/src/sys/win/client.cpp
 #   Engine/runtime/model/src/sys/d3d/d3d_model_load.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
-#   Engine/runtime/kernel/src/sys/win/dsys_interface.cpp
 #   Engine/runtime/kernel/src/sys/win/input.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusic_impl.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
 #   Engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp
 #   Engine/runtime/kernel/src/sys/win/ltthread.cpp
-#   Engine/runtime/kernel/src/sys/win/musicdriver.cpp
-#   Engine/runtime/kernel/src/sys/win/render.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
-#   Engine/runtime/kernel/net/src/sys/win/udpdriver.cpp
-#   Engine/runtime/kernel/src/sys/win/version_resource.cpp
-#   Engine/runtime/kernel/src/sys/win/videomgr.cpp
-#   Engine/runtime/client/src/sys/win/winclientde_impl.cpp
-#   Engine/runtime/client/src/sys/win/winconsole_impl.cpp
 #   Engine/runtime/kernel/src/sys/win/lt_cursor_impl.cpp
 set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/controlfilemgr/controlfilemgr.cpp
@@ -31,6 +22,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/kernel/src/sys/win/bindmgr.cpp
   Engine/runtime/shared/src/classbind.cpp
   Engine/runtime/server/src/classmgr.cpp
+  Engine/runtime/kernel/src/sys/win/client.cpp
   Engine/runtime/client/src/client_formatmgr.cpp
   Engine/runtime/client/src/client_graphmgr.cpp
   Engine/runtime/client/src/client_ticks.cpp
@@ -58,6 +50,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/debuggraphmgr.cpp
   Engine/runtime/shared/src/dhashtable.cpp
   Engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp
+  Engine/runtime/kernel/src/sys/win/dsys_interface.cpp
   Engine/runtime/shared/src/dtxmgr.cpp
   Engine/runtime/kernel/src/sys/win/dutil.cpp
   Engine/runtime/shared/src/engine_vars.cpp
@@ -103,6 +96,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/motion.cpp
   Engine/runtime/shared/src/moveobject.cpp
   Engine/runtime/shared/src/moveplayer.cpp
+  Engine/runtime/kernel/src/sys/win/musicdriver.cpp
   Engine/runtime/kernel/net/src/netmgr.cpp
   Engine/runtime/shared/src/nexus.cpp
   Engine/runtime/shared/src/objectmgr.cpp
@@ -113,6 +107,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/client/src/polygrid.cpp
   Engine/runtime/client/src/predict.cpp
   Engine/runtime/shared/src/ratetracker.cpp
+  Engine/runtime/kernel/src/sys/win/render.cpp
   Engine/runtime/server/src/s_client.cpp
   Engine/runtime/server/src/s_concommand.cpp
   Engine/runtime/server/src/s_intersect.cpp
@@ -142,9 +137,14 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/shared/src/strtools.cpp
   Engine/runtime/kernel/src/sys/win/timemgr.cpp
   Engine/runtime/model/src/transformmaker.cpp
+  Engine/runtime/kernel/net/src/sys/win/udpdriver.cpp
   Engine/runtime/shared/src/version_info.cpp
+  Engine/runtime/kernel/src/sys/win/version_resource.cpp
+  Engine/runtime/kernel/src/sys/win/videomgr.cpp
   Engine/runtime/client/src/volumeeffect.cpp
   Engine/runtime/sound/src/wave.cpp
+  Engine/runtime/client/src/sys/win/winclientde_impl.cpp
+  Engine/runtime/client/src/sys/win/winconsole_impl.cpp
   Engine/runtime/world/src/world_tree.cpp
   Engine/runtime/world/src/world_blind_object_data.cpp
   Engine/runtime/world/src/world_blocker_data.cpp

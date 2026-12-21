@@ -1287,6 +1287,15 @@ void CConsole::OnKeyPress(uint32 key)
 #define MODERN_CONSOLE_MAXSIZE		80		// the font's letter sizes are 8-bit
 #define MODERN_CONSOLE_MAXMATCHES	512
 
+#ifdef NOLF2SRC_VITA
+// Vita: the Vita has no installed fonts to look through (no GDI): the default face, which the font manager reads only from a font file, so with none the console keeps its bitmap font, as when Windows makes no font
+// The face the console asks for; the Vita has no installed fonts to look
+// through, so it is the default of the list Windows looks through
+static const char *ModernConsoleFace()
+{
+	return "Courier New";
+}
+#else
 static int CALLBACK ModernFontFound( const LOGFONT *pFont, const TEXTMETRIC *pMetric, DWORD nType, LPARAM lParam )
 {
 	*(bool *)lParam = true;
@@ -1321,6 +1330,7 @@ static const char *ModernConsoleFace()
 	ReleaseDC( NULL, hDC );
 	return pFace;
 }
+#endif
 
 bool CConsole::ModernMakeFont( uint32 nScreenHeight )
 {

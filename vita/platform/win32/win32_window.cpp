@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <pthread.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "win32_internal.h"
@@ -20,6 +21,9 @@ struct Window
 
 Window g_Window;
 WNDPROC g_Proc;
+WNDPROC g_ClassProc;      // RegisterClass's procedure
+bool g_Created;           // CreateWindow made the window
+char g_Title[256];
 LONG g_UserData;
 
 // Messages posted, waiting for PeekMessage
@@ -242,7 +246,7 @@ int WINAPI GetWindowTextA(HWND hwnd, LPSTR out, int size)
 {
 	if (!IsWindow(hwnd) || size <= 0)
 		return 0;
-	return (int)strlen(lstrcpynA(out, NOLF2_WINDOW_TITLE, size));
+	return (int)strlen(lstrcpynA(out, g_Title[0] ? g_Title : NOLF2_WINDOW_TITLE, size));
 }
 
 SHORT WINAPI GetAsyncKeyState(int vk)
@@ -263,6 +267,182 @@ SHORT WINAPI GetKeyState(int vk)
 	if (vk < 0 || vk > 255)
 		return 0;
 	return g_Keys[vk];
+}
+
+BOOL WINAPI ShowWindow(HWND hwnd, int)
+{
+	// Always shown: the previous state is "visible"
+	return IsWindow(hwnd);
+}
+
+void WINAPI PostQuitMessage(int code)
+{
+	PostMessageA(nolf2_main_window(), WM_QUIT, (WPARAM)code, 0);
+}
+
+int WINAPI GetSystemMetrics(int index)
+{
+	switch (index)
+	{
+	case SM_CXSCREEN: return NOLF2_SCREEN_WIDTH;
+	case SM_CYSCREEN: return NOLF2_SCREEN_HEIGHT;
+	default: return 0;
+	}
+}
+
+BOOL WINAPI EnumDisplaySettingsA(LPCSTR, DWORD mode, DEVMODEA* dm)
+{
+	// One mode, the screen's
+	if (mode != ENUM_CURRENT_SETTINGS && mode != ENUM_REGISTRY_SETTINGS && mode != 0)
+		return FALSE;
+	dm->dmBitsPerPel = 32;
+	dm->dmPelsWidth = NOLF2_SCREEN_WIDTH;
+	dm->dmPelsHeight = NOLF2_SCREEN_HEIGHT;
+	dm->dmDisplayFrequency = 60;
+	return TRUE;
+}
+
+BOOL WINAPI GetKeyboardState(BYTE* state)
+{
+	// Win32: bit 7 down, bit 0 toggled (the lock keys)
+	for (int i = 0; i < 256; ++i)
+		state[i] = (g_Keys[i] & 0x8000) ? 0x80 : 0;
+	return TRUE;
+}
+
+int WINAPI ToAscii(UINT vk, UINT, const BYTE* state, LPWORD out, UINT)
+{
+	// The US layout, as the PC game's default keyboard
+	bool shift = (state[VK_SHIFT] & 0x80) != 0;
+	char c = 0;
+	if (vk >= 'A' && vk <= 'Z')
+		c = (char)(shift ? vk : vk + ('a' - 'A'));
+	else if (vk >= '0' && vk <= '9')
+		c = shift ? ")!@#$%^&*("[vk - '0'] : (char)vk;
+	else if (vk == VK_SPACE)
+		c = ' ';
+	else if (vk == VK_RETURN)
+		c = '\r';
+	else if (vk == VK_BACK)
+		c = '\b';
+	else if (vk == VK_TAB)
+		c = '\t';
+	else if (vk == VK_ESCAPE)
+		c = 27;
+	else
+	{
+		static const struct { UINT vk; char plain, shifted; } s_Oem[] = {
+			{ 0xBA, ';', ':' }, { 0xBB, '=', '+' }, { 0xBC, ',', '<' }, { 0xBD, '-', '_' },
+			{ 0xBE, '.', '>' }, { 0xBF, '/', '?' }, { 0xC0, '`', '~' }, { 0xDB, '[', '{' },
+			{ 0xDC, '\\', '|' }, { 0xDD, ']', '}' }, { 0xDE, '\'', '"' },
+		};
+		for (const auto& o : s_Oem)
+			if (o.vk == vk)
+				c = shift ? o.shifted : o.plain;
+	}
+	if (!c)
+		return 0;
+	*out = (WORD)(unsigned char)c;
+	return 1;
+}
+
+ATOM WINAPI RegisterClassA(const WNDCLASSA* wc)
+{
+	// The one class: its procedure becomes the window's at CreateWindow
+	if (!wc || !wc->lpfnWndProc)
+	{
+		nolf2_set_last_error(ERROR_INVALID_PARAMETER);
+		return 0;
+	}
+	g_ClassProc = wc->lpfnWndProc;
+	return 1;
+}
+
+HWND WINAPI CreateWindowExA(DWORD, LPCSTR, LPCSTR name, DWORD, int, int, int, int, HWND, HMENU,
+	HINSTANCE, LPVOID)
+{
+	// The screen, whatever size and place were asked for: the renderer sizes
+	// it to the mode as it sizes a window on Windows
+	if (g_Created)
+	{
+		nolf2_log("CreateWindow: the Vita has one window");
+		return NULL;
+	}
+	g_Created = true;
+	g_Proc = g_ClassProc;
+	snprintf(g_Title, sizeof(g_Title), "%s", name ? name : "");
+	HWND hwnd = nolf2_main_window();
+	// The messages Windows sends a new window that the engine answers
+	SendMessageA(hwnd, WM_CREATE, 0, 0);
+	SendMessageA(hwnd, WM_ACTIVATEAPP, TRUE, 0);
+	SendMessageA(hwnd, WM_SETFOCUS, 0, 0);
+	return hwnd;
+}
+
+BOOL WINAPI DestroyWindow(HWND hwnd)
+{
+	if (!IsWindow(hwnd) || !g_Created)
+		return FALSE;
+	SendMessageA(hwnd, WM_DESTROY, 0, 0);
+	g_Created = false;
+	g_Proc = NULL;
+	return TRUE;
+}
+
+HWND WINAPI GetDesktopWindow(void)
+{
+	// The desktop is the screen: the same rectangle as the window
+	return nolf2_main_window();
+}
+
+BOOL WINAPI IsIconic(HWND)
+{
+	return FALSE;
+}
+
+HICON WINAPI LoadIconA(HINSTANCE, LPCSTR)
+{
+	static int s_Icon;
+	return (HICON)&s_Icon;
+}
+
+HCURSOR WINAPI LoadCursorA(HINSTANCE, LPCSTR)
+{
+	static int s_Arrow;
+	return (HCURSOR)&s_Arrow;
+}
+
+BOOL WINAPI TranslateMessage(const MSG* msg)
+{
+	// WM_CHAR follows WM_KEYDOWN for a key with a character (the console's
+	// command line), as Windows posts it
+	if (!msg || msg->message != WM_KEYDOWN)
+		return FALSE;
+	BYTE state[256];
+	WORD ch;
+	GetKeyboardState(state);
+	if (ToAscii((UINT)msg->wParam, 0, state, &ch, 0) != 1)
+		return FALSE;
+	PostMessageA(msg->hwnd, WM_CHAR, (WPARAM)ch, msg->lParam);
+	return TRUE;
+}
+
+LRESULT WINAPI DispatchMessageA(const MSG* msg)
+{
+	return nolf2_window_dispatch(msg);
+}
+
+HDC WINAPI BeginPaint(HWND, PAINTSTRUCT* ps)
+{
+	memset(ps, 0, sizeof(*ps));
+	ps->rcPaint.right = NOLF2_SCREEN_WIDTH;
+	ps->rcPaint.bottom = NOLF2_SCREEN_HEIGHT;
+	return NULL;
+}
+
+BOOL WINAPI EndPaint(HWND, const PAINTSTRUCT*)
+{
+	return TRUE;
 }
 
 } // extern "C"

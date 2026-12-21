@@ -30,4 +30,11 @@ typedef int SOCKET;
 #define INVALID_SOCKET  (-1)
 #define SOCKET_ERROR    (-1)
 
+// The Winsock calls and errors the driver names outside its __LINUX
+// branches, with their BSD meaning
+#define closesocket(s)   close(s)
+#define WSAGetLastError() (errno)
+#define WSAEWOULDBLOCK   EWOULDBLOCK
+#define WSAECONNRESET    ECONNRESET
+
 #endif // __SOCKET_H__

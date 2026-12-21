@@ -457,7 +457,14 @@ static LRESULT WINAPI MainWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM
 
                                     if (r_InitRender(&g_RMode) != LT_OK) 
 									{
+#ifdef NOLF2SRC_VITA
+                                        // Vita: an ARM va_list is a structure, not a pointer that can be null: an empty one, as the message has no inserts
+                                        va_list vaNone;
+                                        memset(&vaNone, 0, sizeof(vaNone));
+                                        dsi_SetupMessage(messageString, sizeof(messageString)-1, LT_UNABLETORESTOREVIDEO, vaNone);
+#else
                                         dsi_SetupMessage(messageString, sizeof(messageString)-1, LT_UNABLETORESTOREVIDEO, LTNULL);
+#endif
                                         dsi_OnClientShutdown(messageString);
                                     }
 #ifdef LITHTECH_ESD

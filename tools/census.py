@@ -189,6 +189,15 @@ PORTED_PLATFORM = {
     "engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp",
     "engine/runtime/kernel/src/sys/win/interface_helpers.cpp",
     "engine/runtime/kernel/src/sys/win/load_pcx.cpp",
+    "engine/runtime/kernel/src/sys/win/dsys_interface.cpp",
+    "engine/runtime/client/src/sys/win/winclientde_impl.cpp",
+    "engine/runtime/client/src/sys/win/winconsole_impl.cpp",
+    "engine/runtime/kernel/src/sys/win/render.cpp",
+    "engine/runtime/kernel/src/sys/win/musicdriver.cpp",
+    "engine/runtime/kernel/src/sys/win/videomgr.cpp",
+    "engine/runtime/kernel/net/src/sys/win/udpdriver.cpp",
+    "engine/runtime/kernel/src/sys/win/version_resource.cpp",
+    "engine/runtime/kernel/src/sys/win/client.cpp",
 }
 
 

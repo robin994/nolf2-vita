@@ -18,3 +18,11 @@ typedef int (*_CRT_REPORT_HOOK)(int report_type, char *message, int *return_valu
 #define _CRT_ERROR  1
 #define _CRT_ASSERT 2
 #define _CrtSetReportHook(f) ((_CRT_REPORT_HOOK)0)
+
+/* Allocation hooks (the engine's LTAllocHook, to stop at an allocation):
+ * the kinds, and setting one does nothing, as the report hook above. */
+typedef int (*_CRT_ALLOC_HOOK)(int, void *, size_t, int, long, const unsigned char *, int);
+#define _HOOK_ALLOC   1
+#define _HOOK_REALLOC 2
+#define _HOOK_FREE    3
+#define _CrtSetAllocHook(f) ((_CRT_ALLOC_HOOK)0)

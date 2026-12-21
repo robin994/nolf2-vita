@@ -7,16 +7,17 @@
 // build compiles: same functions, same ClientGlob members in the same order.
 // What differs is only what has no meaning without Win32:
 //
-//  * ClientGlob's window and module handles are void* (no HWND, HINSTANCE:
-//    the Vita has no window and no DLL). Only the platform layer touches
-//    them, as only sys/win/*.cpp did on Windows.
+//  * ClientGlob's window and module handles are the Win32 layer's HWND and
+//    HINSTANCE (vita/platform/win32: one window, the eboot's modules), so
+//    the engine's sys/win code that the Vita compiles uses them as is.
 //  * <windows.h> and <mmsystem.h> are included as there, from vita/compat
 //    (types and declarations only): the interface itself does not need them,
 //    but the engine's sources get them through bdefs.h -> dsys.h, and rely on
 //    it (WAVEFORMAT in the sound code, for one). <tchar.h> is not: nothing
 //    uses it.
 //
-// The implementation is vita/platform/kernel/dsys_vita.cpp (phase F2).
+// The implementation is sys/win/dsys_interface.cpp, compiled for the Vita
+// with NOLF2SRC_VITA blocks over the Win32 layer.
 //
 // ------------------------------------------------------------------------- //
 
@@ -54,9 +55,9 @@
 
         int             m_bProcessWindowMessages;
         jmp_buf         m_MemoryJmp;
-        void            *m_hMainWnd;            // Win32: HWND
+        HWND            m_hMainWnd;
 
-        void            *m_hInstance;           // Win32: HINSTANCE
+        HINSTANCE       m_hInstance;
 
         char            *m_WndClassName;
         const char      *m_WndCaption;

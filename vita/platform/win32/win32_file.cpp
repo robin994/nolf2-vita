@@ -261,6 +261,16 @@ int _chdir(const char* dirname)
 	return nolf2_set_cwd(dirname);
 }
 
+BOOL WINAPI SetCurrentDirectoryA(LPCSTR path)
+{
+	if (nolf2_set_cwd(path) != 0)
+	{
+		nolf2_set_last_error_errno();
+		return FALSE;
+	}
+	return TRUE;
+}
+
 int _mkdir(const char* dirname)
 {
 	return mkdir(dirname, 0777);

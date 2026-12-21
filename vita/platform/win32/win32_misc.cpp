@@ -111,6 +111,33 @@ HRESULT WINAPI CoCreateGuid(GUID* guid)
 	return S_OK;
 }
 
+HANDLE WINAPI GetCurrentProcess(void)
+{
+	// Win32's pseudo-handle for the current process
+	return (HANDLE)(intptr_t)-1;
+}
+
+BOOL WINAPI SetPriorityClass(HANDLE, DWORD)
+{
+	// The Vita's game keeps the priority its threads were made with
+	return TRUE;
+}
+
+HGDIOBJ WINAPI GetStockObject(int index)
+{
+	static int s_Objects[32];
+	return (index >= 0 && index < 32) ? (HGDIOBJ)&s_Objects[index] : NULL;
+}
+
+HRESULT WINAPI CoInitialize(LPVOID)
+{
+	return S_OK;
+}
+
+void WINAPI CoUninitialize(void)
+{
+}
+
 // --- lstr*
 
 LPSTR WINAPI lstrcpyA(LPSTR dst, LPCSTR src)

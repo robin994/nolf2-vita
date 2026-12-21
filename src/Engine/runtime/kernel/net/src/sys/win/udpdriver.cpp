@@ -598,7 +598,13 @@ void CUDPConn::HandleGuaranteed(CPacket_Read &cPacket, bool bOutOfOrder)
 		if (((nFrameCode - nNextFrame) & k_nFrameMask) <= k_nMaxOutOfOrderPackets)
 		{
 			// Save this packet for later...
+#ifdef NOLF2SRC_VITA
+			// Vita: a temporary does not bind to the non-const reference SaveOutOfOrderPacket takes (MSVC allowed it): the same packet, named
+			CPacket_Read cOutOfOrder(cPacket, nStartPos, (cPacket.Tell() - nStartPos));
+			SaveOutOfOrderPacket(cOutOfOrder, nFrameCode);
+#else
 			SaveOutOfOrderPacket(CPacket_Read(cPacket, nStartPos, (cPacket.Tell() - nStartPos)), nFrameCode);
+#endif
 		}
 	}
 	// Flush out any following out of order packets...

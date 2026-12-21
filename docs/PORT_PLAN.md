@@ -543,3 +543,34 @@ docs/           questo piano, census.md
   `object.lto` (a ogni avvio del server) davano variabili globali nuove;
   nell'eboot restano quelle vecchie. È il primo sospetto se il secondo
   avvio di una partita si comporta male.
+
+### F2, 2026-12-21 (sesta parte: il client)
+
+- **Portati:** `dsys_interface.cpp`, `client.cpp` (WinMain, il ciclo e la
+  procedura della finestra), `winclientde_impl.cpp`, `winconsole_impl.cpp`,
+  `render.cpp`, `musicdriver.cpp`, `videomgr.cpp`, `udpdriver.cpp`,
+  `version_resource.cpp`. Le modifiche ai file sono poche (`va_list` nullo,
+  che su ARM non esiste; un temporaneo legato a un riferimento non const).
+  Il resto lo fa lo strato Win32: classe e creazione della finestra,
+  `DispatchMessage`, `TranslateMessage` con `WM_CHAR`, `BeginPaint`, priorità
+  del processo, `SetCurrentDirectory`, schermo e modalità video (960×544),
+  `GetKeyboardState`/`ToAscii` (layout US), i nomi Winsock sui socket BSD.
+- **Nuovo** `vita/platform/kernel/text_mgr_vita.cpp`: l'API di testo GDI
+  (`ILTClient::CreateFont`...) serve solo alle etichette dei grafici di
+  debug dell'engine; sulla Vita `CreateFont` fallisce come su Windows per un
+  font che non si può creare, e i grafici restano senza etichette.
+- **Lacune registrate:**
+  - G-video: niente Bink. `CreateVideoMgr` non restituisce un gestore e i
+    filmati si saltano, come quando manca `bink32.dll`;
+  - G-console: la console moderna usa un font installato, e sulla Vita non
+    ce ne sono, quindi resta il font bitmap.
+- **Il link dell'eboot ora manca di 8 nomi:** il renderer (`rdll_*`, le due
+  interfacce di `render_a`, `CreateModelRenderObject`) e l'input
+  (`input_GetManager`, `input_SaveBindings`).
+- **Prossimo passo:** `main` deve costruire la riga di comando che il
+  launcher moderno passa a `Lithtech.exe` (`LauncherDlg.cpp` upstream):
+  `-windowtitle`, poi `-rez` per `Resources\*.rez`, `Game.rez`, `sound.rez`,
+  `Game2.rez`, `GameDLL.rez`, `Sound.rez`, `GameL.rez`, `custom`,
+  `GameP.rez`, `GameP2.rez`, le map pack, `nolf2src.rez`, `custom`, poi
+  `+multiplayer 0` e `+ScreenWidth 960 +ScreenHeight 544 +BitDepth 32`.
+
