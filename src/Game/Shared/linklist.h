@@ -294,7 +294,12 @@
 
 	template <class T> inline bool CLinkList<T>::InsertBefore(CLinkListNode<T> *pNode, T data)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a member no code calls (VC6 never compiled its body; GCC checks the non-dependent parts at the definition): the node type takes its template argument
+		CLinkListNode<T> *pNewNode = new CLinkListNode<T>;
+#else
 		CLinkListNode *pNewNode = new CLinkListNode;
+#endif
 		if (!pNewNode) return false;
 
 		pNewNode->m_pNext = pNode;

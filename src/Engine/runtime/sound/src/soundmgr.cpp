@@ -1537,7 +1537,12 @@ LTRESULT CSoundMgr::Update()
                 !(pSoundInstance->GetPlaySoundFlags() & PLAYSOUND_LOOP) && 
                 pSoundInstance->GetHSoundDE() != (HLTSOUND)INVALID_OBJECTID)
             {
+#ifdef NOLF2SRC_VITA
+                // Vita: the handle carries an object id (the server's sound id), not an address: its low 16 bits, as VC6's cast took them, through an integer of pointer size
+                cNewSoundUpdatePacket.Writeuint16((uint16)(uintptr_t)pSoundInstance->GetHSoundDE());
+#else
                 cNewSoundUpdatePacket.Writeuint16((uint16)pSoundInstance->GetHSoundDE());
+#endif
             }
         }
     }

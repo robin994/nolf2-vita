@@ -28,7 +28,12 @@ char CButeListReader::ms_aAttName[100];
 CButeListReader::CButeListReader()
 {
 	m_cItems	= 0;
+#ifdef NOLF2SRC_VITA
+	// Vita: the character literal for zero was a null pointer constant in C++98 (VC6) but is not one in C++11: the list pointer starts as NULL, as there
+	m_szItems	= NULL;
+#else
 	m_szItems	= '\0';
+#endif
 }
 
 // ----------------------------------------------------------------------- //

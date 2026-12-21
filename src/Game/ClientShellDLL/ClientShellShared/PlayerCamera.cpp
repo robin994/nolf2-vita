@@ -856,7 +856,12 @@ bool CPlayerCamera::CreateCameraCollisionObject()
 	if( !m_hCollisionObject )
 		return false;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	g_pPhysicsLT->SetObjectDims( m_hCollisionObject, VitaAddr(LTVector( fScale, fScale, fScale )), 0 );
+#else
 	g_pPhysicsLT->SetObjectDims( m_hCollisionObject, &LTVector( fScale, fScale, fScale ), 0 );
+#endif
 
 	return true;
 }

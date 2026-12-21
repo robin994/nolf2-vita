@@ -97,7 +97,12 @@ public:
 
 private:
     // constructors and destructors
+#ifdef NOLF2SRC_VITA
+	// Vita: a member declared with its class's name in front is an MSVC extension
+	CRezItm();
+#else
 	CRezItm::CRezItm();
+#endif
 
 	// init and term
     void InitRezItm(CRezDir* pParentDir, REZNAME sName, REZID nID, CRezTyp* pType, REZDESC sDesc,

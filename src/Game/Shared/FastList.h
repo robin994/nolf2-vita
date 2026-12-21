@@ -158,8 +158,14 @@
 	{
 		if (!m_pHead)
 		{		
+#ifdef NOLF2SRC_VITA
+			// Vita: a member no code calls (VC6 never compiled its body; GCC checks the non-dependent parts at the definition): the node type takes its template argument, and the check after the allocation tests the node allocated (m_pRoot is no member of the class)
+			m_pHead = new CFastListNode<T>;
+			if (!m_pHead) return false;
+#else
 			m_pHead = new CFastListNode;
 			if (!m_pRoot) return false;
+#endif
 
 			m_pHead->m_Data = data;
 
@@ -167,7 +173,12 @@
 		}
 		else
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: a member no code calls (VC6 never compiled its body; GCC checks the non-dependent parts at the definition): the node type takes its template argument
+			CFastListNode<T> *pNewNode = new CFastListNode<T>;
+#else
 			CFastListNode *pNewNode = new CFastListNode;
+#endif
 			if (!pNewNode) return false;
 			
 			m_pHead->m_pPrev  = pNewNode;

@@ -976,7 +976,12 @@ public:
 	const LTVector3f TransformPointToLocal(  const LTVector3f& p ) const
 	{
 		//Translate to this frame's origin, then project onto this LTBasis
+#ifdef NOLF2SRC_VITA
+		// Vita: TransformVectorToLocal is a member of the template's base T: named through this, as two-phase lookup requires (VC6 looked it up at instantiation)
+		return this->TransformVectorToLocal( p - m_O );
+#else
 		return TransformVectorToLocal( p - m_O );
+#endif
 	}
 
 	/*!
@@ -989,7 +994,12 @@ public:
 	const LTVector3f TransformPointToParent( const LTVector3f& p ) const
 	{
 		//transform the coordinate vector and Translate by this origin
+#ifdef NOLF2SRC_VITA
+		// Vita: TransformVectorToParent is a member of the template's base T: named through this, as two-phase lookup requires (VC6 looked it up at instantiation)
+		return this->TransformVectorToParent( p ) + m_O;
+#else
 		return TransformVectorToParent( p ) + m_O;
+#endif
 	}
 
 	/*!
@@ -1091,7 +1101,12 @@ public:
 	{
 		//rotate the position of the coordinate frame about the axis
 		const LTMatrix3f M = RotationMatrix( a, u );
+#ifdef NOLF2SRC_VITA
+		// Vita: the rotated position is a vector (matrix times vector), stored in a matrix by mistake: GCC checks this non-dependent code in the template's definition, VC6 only when the member was used, and no code uses it
+		const LTVector3f v = M * (this->m_O - p0);
+#else
 		const LTMatrix3f v = M * (this->m_O - p0);
+#endif
 
 		this->m_O = p0 + v;//new position
 

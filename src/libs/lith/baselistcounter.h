@@ -44,7 +44,12 @@ protected:
 class CBaseListCounter : public CBaseList {
 public:
     // Constructors and destructors
+#ifdef NOLF2SRC_VITA
+    // Vita: a constructor cannot be called on this; the base is default-constructed before the body anyway, and CBaseList() only sets m_pFirst and m_pLast to NULL, so the state is the same as VC6's
+    CBaseListCounter() { m_nCount = 0; };
+#else
     CBaseListCounter() { m_nCount = 0; CBaseList::CBaseList(); };
+#endif
     ~CBaseListCounter() { };
 
     // member insert and delete functions

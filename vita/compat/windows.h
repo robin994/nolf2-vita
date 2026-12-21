@@ -383,7 +383,13 @@ typedef struct tagMSG {
 	DWORD  time;
 	POINT  pt;
 } MSG, *LPMSG, *PMSG;
+/* As in the Windows SDK: without STRICT (the game does not define it) the
+ * previous procedure is a FARPROC. */
+#ifdef STRICT
 LRESULT WINAPI CallWindowProcA(WNDPROC proc, HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+#else
+LRESULT WINAPI CallWindowProcA(FARPROC proc, HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
+#endif
 LRESULT WINAPI DefWindowProcA(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 LONG    WINAPI SetWindowLongA(HWND hwnd, int index, LONG value);
 LONG    WINAPI GetWindowLongA(HWND hwnd, int index);

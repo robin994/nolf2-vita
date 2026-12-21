@@ -291,7 +291,12 @@ bool CFlareSpriteFX::Update( float tmCur )
 
 		LTFLOAT	fScale = GetProps()->m_fMinScale + ( fMultiplier * GetProps()->m_fScaleRange );
 
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		m_pLTClient->SetObjectScale( m_hObject,	VitaAddr(LTVector( fScale, fScale, fScale )));
+#else
 		m_pLTClient->SetObjectScale( m_hObject,	&LTVector( fScale, fScale, fScale ));
+#endif
 
 		// No since in updating anymore if the sprite is completly see through 
 
@@ -322,7 +327,12 @@ bool CFlareSpriteFX::Update( float tmCur )
 
 					LTFLOAT	fBlindScaleRange = GetProps()->m_fBlindMaxScale - fScale;
 					fScale = fScale + ( fMultiplier * fBlindScaleRange );
+#ifdef NOLF2SRC_VITA
+					// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+					m_pLTClient->SetObjectScale( m_hObject,	VitaAddr(LTVector( fScale, fScale, fScale )));
+#else
 					m_pLTClient->SetObjectScale( m_hObject,	&LTVector( fScale, fScale, fScale ));
+#endif
 					
 					m_pLTClient->Common()->SetObjectFlags( m_hObject, OFT_Flags, FLAG_SPRITE_NOZ, FLAG_SPRITEBIAS | FLAG_SPRITE_NOZ);
 				}

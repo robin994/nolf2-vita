@@ -1291,7 +1291,12 @@ void CCoin::RotateToRest()
 
 		if ( pObj && pObj->m_hObject )
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pPhysicsLT->SetVelocity(pObj->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
 			g_pPhysicsLT->SetVelocity(pObj->m_hObject, &LTVector(0,0,0));
+#endif
 		}
 
 		g_pCommonLT->SetObjectFlags(m_hObject, OFT_Flags, 0, FLAG_VISIBLE);
@@ -1434,7 +1439,12 @@ LTBOOL CKitty::Setup(CWeapon const* pWeapon, WeaponFireInfo const& info)
 	BaseClass* pObj = SpawnObject(szSpawn, vPos, rRot);
 	if( pObj && pObj->m_hObject )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		g_pPhysicsLT->SetVelocity(pObj->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
 		g_pPhysicsLT->SetVelocity(pObj->m_hObject, &LTVector(0,0,0));
+#endif
 		m_hSpawnedKitty = pObj->m_hObject;
 
 		// Since we now have a duplicate object that can be picked up set the actual kitty invisible...
@@ -2071,7 +2081,12 @@ LTBOOL CBearTrap::Setup( const CWeapon *pWeapon, const WeaponFireInfo &info )
 	BaseClass* pObj = SpawnObject(szSpawn, vPos, rRot);
 	if( pObj && pObj->m_hObject )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		g_pPhysicsLT->SetVelocity(pObj->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
 		g_pPhysicsLT->SetVelocity(pObj->m_hObject, &LTVector(0,0,0));
+#endif
 		m_hSpawnedBearTrap = pObj->m_hObject;
 
 
@@ -2549,7 +2564,12 @@ void CBanana::RotateToRest()
 			HOBJECT hFilter[] = { m_hObject, m_hFiredFrom, LTNULL	};
 			MoveObjectToFloor( pObj->m_hObject, hFilter, MoveToFloorFilterFn );
 
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pPhysicsLT->SetVelocity(pObj->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
 			g_pPhysicsLT->SetVelocity(pObj->m_hObject, &LTVector(0,0,0));
+#endif
 			m_hSpawnedBanana = pObj->m_hObject;
 
 			// Reset the model file to the projectile model...

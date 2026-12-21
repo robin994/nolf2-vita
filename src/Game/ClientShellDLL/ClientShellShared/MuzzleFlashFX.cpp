@@ -500,7 +500,12 @@ void CMuzzleFlashFX::SetRot(const LTRotation &rRot)
 		{
 			if (g_vtReallyClose.GetFloat())
 			{
+#ifdef NOLF2SRC_VITA
+				// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+				g_pLTClient->SetObjectRotation(hObj, VitaAddr(LTRotation()));
+#else
 				g_pLTClient->SetObjectRotation(hObj, &LTRotation());
+#endif
 			}
 			else
 			{

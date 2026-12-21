@@ -486,14 +486,24 @@ bool CLTBModelFX::Update(float tmFrameTime)
 		
 		rRotation = rRotation * m_rRot;
 		
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		m_pLTClient->SetObjectRotation( m_hObject, VitaAddr(rRotation * m_rNormalRot));
+#else
 		m_pLTClient->SetObjectRotation( m_hObject, &(rRotation * m_rNormalRot));
+#endif
 	}
 	else if( GetProps()->m_nFacing == FACE_CAMERAFACING )
 	{
 		LTRotation rCamRot;
 
 		m_pLTClient->GetObjectRotation( m_hCamera, &rCamRot );
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		m_pLTClient->SetObjectRotation( m_hObject, VitaAddr(rCamRot * m_rNormalRot) );
+#else
 		m_pLTClient->SetObjectRotation( m_hObject, &(rCamRot * m_rNormalRot) );
+#endif
 	}
 
 	// Success !!

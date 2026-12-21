@@ -85,7 +85,12 @@
 
 		LTMatrix mTran, mRot, mFull;
 		
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		Mat_SetBasisVectors(&mRot, VitaAddr(orient.Right()), VitaAddr(orient.Up()), VitaAddr(orient.Forward()));
+#else
 		Mat_SetBasisVectors(&mRot, &orient.Right(), &orient.Up(), &orient.Forward());
+#endif
 		MatTranspose3x3(&mRot);
 
 		Mat_Identity(&mTran);

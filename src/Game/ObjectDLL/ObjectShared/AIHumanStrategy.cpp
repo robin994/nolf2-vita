@@ -4729,7 +4729,12 @@ void CAIHumanStrategyFlashlight::FlashlightCreate()
 		::SetNextUpdate(m_hFlashlightModel, UPDATE_NEVER);
 
 		HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		if ( LT_OK == g_pLTServer->CreateAttachment(GetAI()->GetObject(), m_hFlashlightModel, "Light", VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment) )
+#else
 		if ( LT_OK == g_pLTServer->CreateAttachment(GetAI()->GetObject(), m_hFlashlightModel, "Light", &LTVector(0,0,0), &LTRotation(), &hAttachment) )
+#endif
 		{
 
 		}

@@ -414,7 +414,12 @@ void CProjectileFX::CreateFlare(const LTVector & vPos, const LTRotation & rRot)
 	if (!m_hFlare) return;
 
     LTFLOAT fScale = m_pProjectileFX->fFlareScale;
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	m_pClientDE->SetObjectScale(m_hFlare, VitaAddr(LTVector(fScale, fScale, 1.0f)));
+#else
 	m_pClientDE->SetObjectScale(m_hFlare, &LTVector(fScale, fScale, 1.0f));
+#endif
 }
 
 

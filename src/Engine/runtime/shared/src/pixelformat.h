@@ -8,6 +8,10 @@
 #ifndef __LTBASETYPES_H__
 #include "ltbasetypes.h"
 #endif
+#ifdef NOLF2SRC_VITA
+// Vita: SafeArray's ASSERT does not depend on the template argument, so GCC needs it declared here; VC6 found it at instantiation, through whatever the including file had included
+#include "ltassert.h"
+#endif
 
 // 0-8 inclusive.
 #define NUM_SCALE_TABLES    9

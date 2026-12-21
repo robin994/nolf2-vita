@@ -517,8 +517,14 @@ Get current offset into sound buffer of sound.
 
 Used for: Audio.  
 */
+#ifdef NOLF2SRC_VITA
+    // Vita: default arguments on a function pointer are an MSVC extension; the one caller (NodeController.cpp) passes all three
+    LTRESULT (*GetSoundOffset)(HLTSOUND hSound, 
+        uint32 * dwOffset, uint32 * dwSize);
+#else
     LTRESULT (*GetSoundOffset)(HLTSOUND hSound, 
         uint32 * dwOffset, uint32 * dwSize = NULL);
+#endif
 
 /*!
 \param  pSoundHandle    Handle to client only sound.

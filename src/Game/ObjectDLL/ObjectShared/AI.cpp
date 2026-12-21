@@ -2217,7 +2217,12 @@ void CAI::SetUnconscious(bool bUnconscious)
 					
 					//attach pickup item
 					HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+					// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+					if ( LT_OK != g_pLTServer->CreateAttachment(m_hObject, pObj->m_hObject, (char *)apAttachmentPositions[cWeapons]->GetName(), VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment) )
+#else
 					if ( LT_OK != g_pLTServer->CreateAttachment(m_hObject, pObj->m_hObject, (char *)apAttachmentPositions[cWeapons]->GetName(), &LTVector(0,0,0), &LTRotation(), &hAttachment) )
+#endif
 					{
 						g_pLTServer->RemoveObject(pObj->m_hObject);
 					}
@@ -2523,7 +2528,12 @@ bool CAI::HandleCommand(const CParsedMsg &cMsg)
 			}
 			else
 			{
+#ifdef NOLF2SRC_VITA
+                // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+                g_pPhysicsLT->SetVelocity(m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
                 g_pPhysicsLT->SetVelocity(m_hObject, &LTVector(0,0,0));
+#endif
 
 				bGravity = false;
 			}

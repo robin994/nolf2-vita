@@ -381,7 +381,12 @@ const int c_nNumValidCmds = sizeof(s_ValidCmds)/sizeof(s_ValidCmds[0]);
 // Operator methods
 ///////////////////////////////////
 
+#ifdef NOLF2SRC_VITA
+// Vita: the definition below is static; MSVC let a later static override the first declaration, GCC wants the first one to say it
+static eExpressionVal CheckExpression( ConParse &cpExpression );
+#else
 eExpressionVal CheckExpression( ConParse &cpExpression );
+#endif
 
 static LTBOOL Op_Int_equals( void *arg1, void *arg2 )
 {

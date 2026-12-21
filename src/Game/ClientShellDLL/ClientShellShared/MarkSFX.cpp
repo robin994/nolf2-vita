@@ -171,7 +171,12 @@ LTBOOL CMarkSFX::CreateObject(ILTClient *pClientDE)
 
 	m_fScale *= fScaleAdjust;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	m_pClientDE->SetObjectScale(m_hObject, VitaAddr(LTVector(m_fScale, m_fScale, m_fScale)));
+#else
 	m_pClientDE->SetObjectScale(m_hObject, &LTVector(m_fScale, m_fScale, m_fScale));
+#endif
 
 	if (g_cvarClipMarks.GetFloat() > 0)
 	{

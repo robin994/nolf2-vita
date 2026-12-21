@@ -67,8 +67,18 @@ void CBodyState::Init(Body* pBody)
 		FLAG_SOLID | FLAG_GRAVITY | 
 		FLAG_GOTHRUWORLD | FLAG_TOUCH_NOTIFY | FLAG_RAYHIT);
 
+#ifdef NOLF2SRC_VITA
+    // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+    g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
     g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, &LTVector(0,0,0));
+#endif
+#ifdef NOLF2SRC_VITA
+    // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+    g_pPhysicsLT->SetAcceleration(m_pBody->m_hObject, VitaAddr(LTVector(0,0,0)));
+#else
     g_pPhysicsLT->SetAcceleration(m_pBody->m_hObject, &LTVector(0,0,0));
+#endif
 
 	if (!s_RemovePowerups.IsInitted())
 	{
@@ -630,7 +640,12 @@ void CBodyStateLedge::Update()
 
 			g_pCommonLT->SetObjectFlags(m_pBody->m_hObject, OFT_Flags, FLAG_GRAVITY, FLAG_GRAVITY | FLAG_GOTHRUWORLD);
 
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, VitaAddr(LTVector(pVolume->GetForward().x*100.0f,-500,pVolume->GetForward().y*100.0f)));
+#else
 			g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, &LTVector(pVolume->GetForward().x*100.0f,-500,pVolume->GetForward().y*100.0f));
+#endif
 		}
 	}
 }
@@ -738,7 +753,12 @@ void CBodyStateLadder::Init(Body* pBody)
 
 	// Move away from the ladder.
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, VitaAddr(LTVector( -pVolume->GetForward().x*10.f, 0.f, -pVolume->GetForward().z*10.f )) );
+#else
 	g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, &LTVector( -pVolume->GetForward().x*10.f, 0.f, -pVolume->GetForward().z*10.f ) );
+#endif
 }
 
 void CBodyStateLadder::InitLoad(Body* pBody)
@@ -802,7 +822,12 @@ void CBodyStateLadder::Update()
 
 			g_pCommonLT->SetObjectFlags(m_pBody->m_hObject, OFT_Flags, FLAG_GRAVITY, FLAG_GRAVITY | FLAG_GOTHRUWORLD);
 
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, VitaAddr(LTVector( 0.f, -500.f, 0.f )) );
+#else
 			g_pPhysicsLT->SetVelocity(m_pBody->m_hObject, &LTVector( 0.f, -500.f, 0.f ) );
+#endif
 		}
 	}
 }

@@ -359,7 +359,12 @@ void DoomsDayDevice::InitialUpdate( )
 			char *pszSocket = strtok( NULL, "\0" );
 
 			HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pLTServer->CreateAttachment( m_hObject, pObj->m_hObject, pszSocket, VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment );
+#else
 			g_pLTServer->CreateAttachment( m_hObject, pObj->m_hObject, pszSocket, &LTVector(0,0,0), &LTRotation(), &hAttachment );
+#endif
 	
 		}
 	}
@@ -812,7 +817,12 @@ bool DoomsDayDevice::AddDoomsDayPiece( DoomsDayPiece *pDDPiece, CPlayerObj *pPla
 	char *pszSocket = strtok( NULL, "\0" );
 
 	HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	g_pLTServer->CreateAttachment( m_hObject, pDDPiece->m_hObject, pszSocket, VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment );
+#else
 	g_pLTServer->CreateAttachment( m_hObject, pDDPiece->m_hObject, pszSocket, &LTVector(0,0,0), &LTRotation(), &hAttachment );
+#endif
 	
 	// Hide the target object...
 

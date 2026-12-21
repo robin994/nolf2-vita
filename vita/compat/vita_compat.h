@@ -156,4 +156,14 @@ static inline char *nolf2_itoa(long v, char *buf, int radix)
 #include <crtdbg.h>
 #endif
 
+/* VC6 lets code take the address of a temporary (&LTVector(0,0,0),
+ * &(a * b)) to pass it to a function that takes a pointer; ISO C++ does not.
+ * VitaAddr(temporary) is that address: the temporary lives until the end of
+ * the full expression, the call included, as it did with VC6. Used in the
+ * NOLF2SRC_VITA blocks that replace those expressions. */
+#ifdef __cplusplus
+template <class T> inline T* VitaAddr(T& t) { return &t; }
+template <class T> inline T* VitaAddr(T&& t) { return &t; }
+#endif
+
 #endif /* NOLF2_VITA_COMPAT_H */

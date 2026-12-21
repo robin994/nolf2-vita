@@ -112,7 +112,12 @@ class CDStreamOpenQueueList : public CBaseList
 {
 public:
     // version of all the base functions that set our number of items counter
+#ifdef NOLF2SRC_VITA
+    // Vita: a constructor cannot be called on this; the base is default-constructed before the body anyway, and CBaseList() only sets m_pFirst and m_pLast to NULL, so the state is the same as VC6's
+    CDStreamOpenQueueList() { m_nNumItems = 0; };
+#else
     CDStreamOpenQueueList() { m_nNumItems = 0; CBaseList::CBaseList(); };
+#endif
     void Insert(CBaseListItem* pItem) { m_nNumItems++; CBaseList::Insert(pItem); };         
     void InsertFirst(CBaseListItem* pItem) { m_nNumItems++; CBaseList::InsertFirst(pItem); };                               
     void InsertLast(CBaseListItem* pItem) { m_nNumItems++; CBaseList::InsertLast(pItem); };

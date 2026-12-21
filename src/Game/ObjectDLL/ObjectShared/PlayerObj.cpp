@@ -5956,7 +5956,12 @@ void CPlayerObj::BuildKeepAlives(ObjectList* pList)
 	
 	g_pCommonLT->SetObjectFlags(m_hObject, OFT_Flags, FLAG_FORCECLIENTUPDATE, FLAGMASK_ALL);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	g_pPhysicsLT->SetVelocity(m_hObject, VitaAddr(LTVector(0, 0, 0)) );
+#else
 	g_pPhysicsLT->SetVelocity(m_hObject, &(LTVector(0, 0, 0)) );
+#endif
 
 	{ ///////////////////////////////////////////////////////////////////////////
 
@@ -7908,7 +7913,12 @@ void CPlayerObj::SetCarriedObject( HOBJECT hObject, bool bTransition /* = false 
 		static char* pSocket = "Body";
 
 		HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		if (LT_OK != g_pLTServer->CreateAttachment(m_hObject, m_hCarriedObject, pSocket, VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment))
+#else
 		if (LT_OK != g_pLTServer->CreateAttachment(m_hObject, m_hCarriedObject, pSocket, &LTVector(0,0,0), &LTRotation(), &hAttachment))
+#endif
 		{
 			ASSERT(!"CreateAttachment() failed.");
 			g_pLTServer->CPrint("Failed to attach body.");

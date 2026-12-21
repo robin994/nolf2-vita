@@ -802,7 +802,12 @@ void CAnimationContext::SetSpecial(const char* szName)
 void CAnimationContext::SetSpecial(const CAnimationProps& Props)
 {
 	const CAnimation& Animation = m_pAnimationMgr->FindAnimation( Props, &m_iCachedAnimation, &m_iRandomSeed, LTTRUE, m_hObject );
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	VerifyAnimation( m_hObject, Animation.GetName(), VitaAddr((CAnimationProps)Props) );
+#else
 	VerifyAnimation( m_hObject, Animation.GetName(), &(CAnimationProps)Props );
+#endif
 
 	AITRACE(AIShowAnimation, ( m_hObject, "Setting special anim %s\n", Animation.GetName() ) );
 

@@ -72,7 +72,12 @@ struct SoundFiles
 
 struct SoundBute
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: a member declared with its class's name in front is an MSVC extension
+	SoundBute()
+#else
 	SoundBute::SoundBute()
+#endif
 		:	m_fInnerRad		( 0.0f ),
 			m_fOuterRad		( 0.0f ),
 			m_fPitch		( 0.0f ),

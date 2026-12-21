@@ -524,7 +524,12 @@ void CAttachments::CreateWeaponAttachment(CAttachmentPosition *pAttachmentPositi
 
 	HATTACHMENT hAttachment;
     LTRESULT dRes = g_pLTServer->CreateAttachment(m_hObject, pModel->m_hObject, (char*)pAttachmentPosition->GetName(),
+#ifdef NOLF2SRC_VITA
+												 // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+												 VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment);
+#else
 												 &LTVector(0,0,0), &LTRotation(), &hAttachment);
+#endif
 
 	((CAttachmentWeapon*)pAttachment)->Init(m_hObject, pModel->m_hObject, -1, nWeaponID, nAmmoID);
 
@@ -597,7 +602,12 @@ void CAttachments::CreateObjectAttachment(CAttachmentPosition *pAttachmentPositi
 	// Attach it
 
 	HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+    // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+    LTRESULT dRes = g_pLTServer->CreateAttachment(m_hObject, pModel->m_hObject, (char*)pAttachmentPosition->GetName(), VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment);
+#else
     LTRESULT dRes = g_pLTServer->CreateAttachment(m_hObject, pModel->m_hObject, (char*)pAttachmentPosition->GetName(), &LTVector(0,0,0), &LTRotation(), &hAttachment);
+#endif
 
 	// Notify the attachment that it is being attached.
 	SendTriggerMsgToObject(g_pLTServer->HandleToObject(m_hObject), pModel->m_hObject, LTFALSE, KEY_ATTACH);
@@ -672,7 +682,12 @@ void CAttachments::CreatePropAttachment(CAttachmentPosition *pAttachmentPosition
 
 	HATTACHMENT hAttachment;
     LTRESULT dRes = g_pLTServer->CreateAttachment(m_hObject, pModel->m_hObject, (char*)pAttachmentPosition->GetName(),
+#ifdef NOLF2SRC_VITA
+											   // Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+											   VitaAddr(LTVector(0,0,0)), &rRot, &hAttachment);
+#else
 											   &LTVector(0,0,0), &rRot, &hAttachment);
+#endif
 
 	if ( dRes != LT_OK ) 
 	{
@@ -733,7 +748,12 @@ void CAttachments::ReInit(HOBJECT hNewObj)
 				// Attach the model to us...
 
                 g_pLTServer->CreateAttachment(m_hObject, hModel, (char*)pCurPos->GetName(),
+#ifdef NOLF2SRC_VITA
+					// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+					VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment);
+#else
 					&LTVector(0,0,0), &LTRotation(), &hAttachment);
+#endif
 
 				// Notify the attachment that it is being attached.
 				SendTriggerMsgToObject(g_pLTServer->HandleToObject(m_hObject), hModel, LTFALSE, KEY_ATTACH);
@@ -1101,7 +1121,12 @@ void CAttachments::RemoveAndRecreateAttachments()
 
 				// Reattach
 				
+#ifdef NOLF2SRC_VITA
+				// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+				if( LT_OK != g_pLTServer->CreateAttachment( m_hObject, pAttachment->GetModel(), pAttachPos->GetName(), VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment ))
+#else
 				if( LT_OK != g_pLTServer->CreateAttachment( m_hObject, pAttachment->GetModel(), pAttachPos->GetName(), &LTVector(0,0,0), &LTRotation(), &hAttachment ))
+#endif
 				{
 					UBER_ASSERT1( 0, "CAttachments::RemoveAndRecreateAttachments: Unable to reattach attachment at position '%s'", pAttachPos->GetName() );
 					continue;

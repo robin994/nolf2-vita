@@ -3654,7 +3654,12 @@ void CGameClientShell::UpdateDebugInfo()
 	LTBOOL bSpectator = GetPlayerMgr()->IsSpectatorMode();
 	if ((bSpectator || GetPlayerMgr()->IsInvisibleMode()) && !g_bScreenShotMode)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a string literal is const char* in a ?: expression; SetDebugString takes char* and only copies the text
+		SetDebugString((char*)(bSpectator ? "SPECTATOR MODE" : "GHOST MODE"), eDSBottomLeft);
+#else
 		SetDebugString(bSpectator ? "SPECTATOR MODE" : "GHOST MODE", eDSBottomLeft);
+#endif
 
 #ifndef _TO2DEMO
         LTVector vPos;

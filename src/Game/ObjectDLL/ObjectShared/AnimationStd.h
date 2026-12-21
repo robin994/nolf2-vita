@@ -344,13 +344,23 @@ namespace Animation
 
 			// Methods
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<CStr, CStr, t_nSize>::FnHash& GetFnHash() const
+#else
             const CMap<CStr, CStr, t_nSize>::FnHash& GetFnHash() const
+#endif
 			{
 				static FnHashCStr fnHashCStr;
 				return fnHashCStr;
 			}
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<CStr, CStr, t_nSize>::FnCompare& GetFnCompare() const
+#else
             const CMap<CStr, CStr, t_nSize>::FnCompare& GetFnCompare() const
+#endif
 			{
 				static FnCompareCStr fnCompareCStr;
 				return fnCompareCStr;
@@ -385,13 +395,23 @@ namespace Animation
 
 			// Methods
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<CStr, t_Cls, t_nSize>::FnHash& GetFnHash() const
+#else
             const CMap<CStr, t_Cls, t_nSize>::FnHash& GetFnHash() const
+#endif
 			{
 				static FnHashCStr fnHashCStr;
 				return fnHashCStr;
 			}
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<CStr, t_Cls, t_nSize>::FnCompare& GetFnCompare() const
+#else
             const CMap<CStr, t_Cls, t_nSize>::FnCompare& GetFnCompare() const
+#endif
 			{
 				static FnCompareCStr fnCompareCStr;
 				return fnCompareCStr;
@@ -655,13 +675,23 @@ namespace Animation
 
 			// Methods
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<std::string, std::string, t_nSize>::FnHash& GetFnHash() const
+#else
             const CMap<std::string, std::string, t_nSize>::FnHash& GetFnHash() const
+#endif
 			{
 				static FnHashCStr fnHashCStr;
 				return fnHashCStr;
 			}
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<std::string, std::string, t_nSize>::FnCompare& GetFnCompare() const
+#else
             const CMap<std::string, std::string, t_nSize>::FnCompare& GetFnCompare() const
+#endif
 			{
 				static FnCompareCStr fnCompareCStr;
 				return fnCompareCStr;
@@ -696,13 +726,23 @@ namespace Animation
 
 			// Methods
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<std::string, t_Cls, t_nSize>::FnHash& GetFnHash() const
+#else
             const CMap<std::string, t_Cls, t_nSize>::FnHash& GetFnHash() const
+#endif
 			{
 				static FnHashCStr fnHashCStr;
 				return fnHashCStr;
 			}
 
+#ifdef NOLF2SRC_VITA
+            // Vita: a type named through a dependent class needs typename (VC6 did not ask for it)
+            const typename CMap<std::string, t_Cls, t_nSize>::FnCompare& GetFnCompare() const
+#else
             const CMap<std::string, t_Cls, t_nSize>::FnCompare& GetFnCompare() const
+#endif
 			{
 				static FnCompareCStr fnCompareCStr;
 				return fnCompareCStr;

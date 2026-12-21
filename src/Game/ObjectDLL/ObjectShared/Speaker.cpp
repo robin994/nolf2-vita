@@ -81,7 +81,12 @@ uint32 Speaker::EngineMessageFn(uint32 messageID, void *pData, LTFLOAT fData)
 			m_damage.SetCanDamage(LTFALSE);
 			m_damage.SetNeverDestroy(LTTRUE);
 
+#ifdef NOLF2SRC_VITA
+			// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+			g_pPhysicsLT->SetObjectDims(m_hObject, VitaAddr(LTVector(.01f,.01f,.01f)), 0);
+#else
 			g_pPhysicsLT->SetObjectDims(m_hObject, &LTVector(.01f,.01f,.01f), 0);
+#endif
 		}
 		break;
 

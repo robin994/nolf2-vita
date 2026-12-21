@@ -1554,7 +1554,12 @@ void Body::AddWeapon(HOBJECT hWeapon, char *pszPosition)
 	{
 
 		HATTACHMENT hAttachment;
+#ifdef NOLF2SRC_VITA
+		// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+		if ( LT_OK == g_pLTServer->CreateAttachment(m_hObject, hWeapon, pszPosition, VitaAddr(LTVector(0,0,0)), VitaAddr(LTRotation()), &hAttachment) )
+#else
 		if ( LT_OK == g_pLTServer->CreateAttachment(m_hObject, hWeapon, pszPosition, &LTVector(0,0,0), &LTRotation(), &hAttachment) )
+#endif
 		{
 			m_ahWeapons[m_cWeapons++] = hWeapon;
 			return;

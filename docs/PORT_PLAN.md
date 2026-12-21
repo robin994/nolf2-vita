@@ -167,7 +167,7 @@ docs/           questo piano, census.md
 | # | Fase | Criterio di uscita | Stato |
 |---|---|---|---|
 | F0 | Fondamenta | Probe su hardware; sorgente importato e riproducibile; librerie base compilate per ARM; census | **in corso:** fatto tutto tranne il probe su hardware |
-| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 929/1027 (portabili 913/914: resta `cuivectorfont.cpp`) |
+| F1 | Compilazione | census 100% sui file portabili; layer Vita (`vita/platform/sys/linux`) al posto di `sys/win` per kernel/client/shared | **in corso:** 929/1027 (portabili 913/914 senza `-fpermissive`: resta `cuivectorfont.cpp`) |
 | F2 | Boot headless | Un eboot con motore e 3 moduli linkati staticamente, renderer e suono nulli; carica `c01s01` con `+runworld`; CSV con il tempo di simulazione per frame; lettura di heap newlib e pool vitaGL disponibili. **Gate dei 60 fps:** se la sola simulazione supera ~8–10 ms, il piano di prestazioni va rivisto qui | da fare |
 | F3 | Renderer | Menu, poi un livello su vitaGL; screenshot confrontati con la build PC (geometria, profondità, trasparenze, lightmap) | da fare |
 | F4 | Gioco completo | Audio, musica DirectMusic, video Bink, pad, salvataggi, cambi livello; memoria di picco misurata | da fare |
@@ -322,3 +322,42 @@ docs/           questo piano, census.md
   `dmusici.h` (solo interfacce dichiarate), `windowsx.h`, `dinput.h`,
   `mbstring.h`; `vita/platform/sys/linux/socket.h` e
   `vita/platform/vita_padread.h`.
+
+### F1, 2026-12-21 (`-fpermissive` tolto)
+
+- `-fpermissive` non è più in `vita/flags.txt`. Toglierlo ha fatto
+  emergere errori che declassava a warning in 764 file portabili, quasi
+  tutti da pochi header. Dopo le correzioni il census è lo stesso di prima,
+  file per file (929/1027, portabili 913/914, piattaforma 16/113: il
+  confronto dei log non mostra file persi), e le 8 librerie del build CMake
+  compilano. Due file `sys/win` che il census conta come piattaforma
+  (`de_file.cpp`, `dstreamopenqueuemgr.cpp`) si rompevano per gli stessi
+  motivi e sono corretti come gli altri.
+- **Cosa VC6 accettava e ora è scritto in C++ standard**, nei blocchi
+  `NOLF2SRC_VITA`:
+  - lookup a due fasi: membri di una base dipendente chiamati con `this->`
+    (`LTCoordinateFrame<T>`), `typename` davanti ai tipi di
+    `CMap<...>::FnHash` (`AnimationStd.h`), `ltassert.h` incluso da
+    `pixelformat.h` per `SafeArray`;
+  - corpi di template mai istanziati, che VC6 non compilava e GCC controlla
+    già alla definizione: `CFastList::AddHead`, `CLinkList::InsertBefore`
+    (nodo senza argomento di template, `m_pRoot` inesistente),
+    `LTCoordinateFrame::Rotate` a tre argomenti (un vettore salvato in una
+    matrice). Nessun codice li chiama;
+  - indirizzi di temporanei (`&LTVector(0,0,0)`, `&(a * b)`, 37 siti):
+    `VitaAddr()` in `vita_compat.h`, il temporaneo vive fino alla fine
+    dell'istruzione come prima. In `AnimationMgr.cpp` il cast
+    `(CAnimationProps)Props` fa una copia: `VerifyAnimation` la legge
+    soltanto;
+  - qualificazioni in più sui membri (`SoundBute::SoundBute`,
+    `CRezItm::CRezItm`, `CAIGoalSentryChallenge::~...`), un costruttore
+    della base chiamato nel corpo (`CBaseListCounter`,
+    `CDStreamOpenQueueList`: la base è già costruita e lo stato è lo stesso), argomenti di default su un
+    puntatore a funzione (`GetSoundOffset`, l'unico chiamante li passa
+    tutti), `extern` poi `static` (`CheckExpression`);
+  - `'\0'` come puntatore nullo (`ButeListReader`: era C++98, non è
+    C++11), un letterale `const char*` passato a `char*`
+    (`SetDebugString`, che copia il testo), gli handle dei suoni del server
+    (un id di oggetto in un `HLTSOUND`) convertiti a `uint16` passando per
+    `uintptr_t`; `CallWindowProcA` prende un `FARPROC` senza `STRICT`, come
+    nell'SDK di Windows.

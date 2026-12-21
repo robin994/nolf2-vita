@@ -138,9 +138,16 @@ LTRESULT	CSoundInstance::Init( CSoundBuffer &soundBuffer, PlaySoundInfo &playSou
 	else
 	{ 
  		m_hSound = ( HLTSOUND )playSoundInfo.m_hSound;
+#ifdef NOLF2SRC_VITA
+		// Vita: the handle carries an object id (the server's sound id), not an address: its low 16 bits, as VC6's cast took them, through an integer of pointer size
+		g_pClientMgr->AddToObjectMap((uint16)(uintptr_t)playSoundInfo.m_hSound );
+		g_pClientMgr->m_ObjectMap[(uint16)(uintptr_t)playSoundInfo.m_hSound].m_nRecordType = RECORDTYPE_SOUND;
+		g_pClientMgr->m_ObjectMap[(uint16)(uintptr_t)playSoundInfo.m_hSound].m_pRecordData = this;
+#else
 		g_pClientMgr->AddToObjectMap((uint16)playSoundInfo.m_hSound );
 		g_pClientMgr->m_ObjectMap[( uint16 )playSoundInfo.m_hSound].m_nRecordType = RECORDTYPE_SOUND;
 		g_pClientMgr->m_ObjectMap[( uint16 )playSoundInfo.m_hSound].m_pRecordData = this;
+#endif
 	}
 
 	// Set this so the game can use it...
@@ -241,9 +248,19 @@ void CSoundInstance::Term( )
 LTRESULT CSoundInstance::DisconnectFromServer( )
 {
 	// If this is a server sound, then remove it from the id list...
+#ifdef NOLF2SRC_VITA
+	// Vita: the handle carries an object id (the server's sound id), not an address: its low 16 bits, as VC6's cast took them, through an integer of pointer size
+	if((uint16)(uintptr_t)m_hSound != INVALID_OBJECTID && !( m_dwPlaySoundFlags & PLAYSOUND_CLIENT ))
+#else
 	if(( uint16 )m_hSound != INVALID_OBJECTID && !( m_dwPlaySoundFlags & PLAYSOUND_CLIENT ))
+#endif
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: the handle carries an object id (the server's sound id), not an address: its low 16 bits, as VC6's cast took them, through an integer of pointer size
+		g_pClientMgr->ClearObjectMapEntry((uint16)(uintptr_t)m_hSound);
+#else
 		g_pClientMgr->ClearObjectMapEntry((uint16)m_hSound);
+#endif
 		m_hSound = ( HLTSOUND )INVALID_OBJECTID;
 	}
 

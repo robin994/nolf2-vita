@@ -61,7 +61,12 @@ static LTMatrix GetCameraTransform(HOBJECT hCamera)
 
     LTMatrix mTran, mRot, mFull;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the address of a temporary is an MSVC extension: VitaAddr (vita_compat.h) gives it, and the temporary lives until the end of the statement, as with VC6
+	mRot.SetBasisVectors((LTVector*)VitaAddr(rRot.Right()), (LTVector*)VitaAddr(rRot.Up()), (LTVector*)VitaAddr(rRot.Forward()));
+#else
 	mRot.SetBasisVectors((LTVector*)&rRot.Right(), (LTVector*)&rRot.Up(), (LTVector*)&rRot.Forward());
+#endif
 	MatTranspose3x3(&mRot);
 
 	Mat_Identity(&mTran);

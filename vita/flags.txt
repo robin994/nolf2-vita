@@ -44,7 +44,6 @@ option -fno-short-enums
 option -fno-strict-aliasing
 option -fno-delete-null-pointer-checks
 option -fms-extensions
-option -fpermissive
 option -Wno-write-strings
 option -Wno-narrowing
 option -Wno-multichar
