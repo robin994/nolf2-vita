@@ -416,9 +416,8 @@ docs/           questo piano, census.md
   F3).
 - **ServerDir** è il client del servizio online WON/Titan (`wonapi.h`, SDK
   non incluso nei sorgenti, servizio chiuso). Il gioco in singolo non lo
-  crea; il multiplayer sì (host e lista server), e senza fallisce. Da
-  decidere più avanti: multiplayer locale reimplementando la parte LAN, o
-  niente multiplayer.
+  crea; il multiplayer sì (host e lista server). **Deciso (2026-12-21):
+  solo giocatore singolo**, vedi la quarta parte qui sotto.
 
 ### F2, 2026-12-21 (seconda parte: primo link dell'eboot)
 
@@ -475,3 +474,27 @@ docs/           questo piano, census.md
 - **Da decidere:** `stringmgr.cpp` carica i testi del gioco dalle risorse di
   `CRes.dll` (`LoadString`). Sulla Vita servirà leggere la tabella di
   stringhe dal file PE fornito con i dati del gioco, o estrarla prima.
+
+### F2, 2026-12-21 (quarta parte: solo giocatore singolo, engine come modulo)
+
+- **Solo giocatore singolo** (decisione dell'utente). Le due voci Multiplayer
+  e Multiplayer LAN del menu principale sono disattivate come nella build
+  demo (`_TO2DEMO`, ScreenMain.cpp). `Factory_Create_IServerDirectory_Titan`
+  restituisce NULL (`vita/platform/serverdir`, libreria linkata in CShell e
+  Object come `ServerDir.lib`). Il server del gioco in singolo non chiede
+  mai una directory (`CTO2GameServerShell::OnServerInitialized`), e
+  `CreateServerDir` lato client gestisce già NULL. Il codice di rete
+  dell'engine resta: il gioco in singolo parla con il suo server locale.
+- **L'engine è un modulo anch'esso.** `de_memory.cpp` ridefinisce gli
+  `operator new`/`delete` globali (su `dalloc`/`dfree`, cioè ltmem). Su
+  Windows valevano solo dentro Lithtech.exe; in un eboot unico varrebbero
+  per tutti. Così `tools/link_module.py` collega anche l'engine (`ld -r`,
+  con `vita_main.cpp` al posto di WinMain e le librerie dell'exe) e lascia
+  globale solo `main`. I moduli del gioco usano gli operatori della libreria
+  C++, come usavano quelli di msvcrt (gli unici nomi ammessi tra moduli ed
+  engine). MSVC 6 non ha `operator new[]` distinti: la new di un array
+  chiamava `operator new`. Un blocco Vita definisce quindi `new[]`/`delete[]`
+  su `dalloc`/`dfree`.
+- **Portato:** `de_memory.cpp` (`HeapCompact` diventa `malloc_trim`).
+- Census 935/1028, portabili 923/923. Il link dell'eboot ora manca di
+  **150 nomi**.

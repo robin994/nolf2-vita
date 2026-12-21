@@ -47,7 +47,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--whole", nargs="+", required=True)
     ap.add_argument("--libs", nargs="*", default=[])
-    ap.add_argument("--export", nargs="+", required=True)
+    ap.add_argument("--export", nargs="*", default=[])
+    # names kept global as they are: the program's entry point (main)
+    ap.add_argument("--keep", nargs="*", default=[])
     ap.add_argument("--engine", nargs="*", default=[])
     ap.add_argument("--allow", nargs="*", default=[])
     ap.add_argument("--ld", default="arm-vita-eabi-ld")
@@ -60,17 +62,20 @@ def main():
          "--whole-archive"] + a.whole + ["--no-whole-archive", "--start-group"] + a.libs + ["--end-group"])
 
     defined = set(run([a.nm, "--defined-only", "-g", "--format=just-symbols", tmp]).split())
-    missing = [e for e in a.export if e not in defined]
+    if not a.export and not a.keep:
+        sys.exit(f"{a.name}: nothing exported")
+    missing = [e for e in a.export + a.keep if e not in defined]
     if missing:
         sys.exit(f"{a.name}: exports not defined: {' '.join(missing)}")
 
     renamed = [f"nolf2_{a.name}_{e}" for e in a.export]
+    if renamed:
+        cmd = [a.objcopy]
+        for e, r in zip(a.export, renamed):
+            cmd += ["--redefine-sym", f"{e}={r}"]
+        run(cmd + [tmp, tmp])
     cmd = [a.objcopy]
-    for e, r in zip(a.export, renamed):
-        cmd += ["--redefine-sym", f"{e}={r}"]
-    run(cmd + [tmp, tmp])
-    cmd = [a.objcopy]
-    for r in renamed:
+    for r in renamed + a.keep:
         cmd += ["--keep-global-symbol", r]
     run(cmd + [tmp, a.out])
     os.remove(tmp)

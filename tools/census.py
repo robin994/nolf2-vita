@@ -180,6 +180,7 @@ PORTED_PLATFORM = {
     "engine/runtime/kernel/src/sys/win/counter.cpp",
     "engine/runtime/kernel/src/sys/win/dutil.cpp",
     "engine/runtime/kernel/src/sys/win/timemgr.cpp",
+    "engine/runtime/kernel/mem/src/sys/win/de_memory.cpp",
 }
 
 

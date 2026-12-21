@@ -11,7 +11,6 @@
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3dtexinterface.cpp
 #   Engine/runtime/kernel/io/src/sys/win/de_file.cpp
-#   Engine/runtime/kernel/mem/src/sys/win/de_memory.cpp
 #   Engine/runtime/shared/src/sys/win/dstreamopenqueuemgr.cpp
 #   Engine/runtime/kernel/src/sys/win/dsys_interface.cpp
 #   Engine/runtime/kernel/src/sys/win/input.cpp
@@ -57,6 +56,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/kernel/src/sys/win/counter.cpp
   Engine/runtime/client/src/cutil.cpp
   Engine/runtime/world/src/de_mainworld.cpp
+  Engine/runtime/kernel/mem/src/sys/win/de_memory.cpp
   Engine/runtime/world/src/de_nodes.cpp
   Engine/runtime/world/src/de_objects.cpp
   Engine/runtime/shared/src/debuggeometry.cpp

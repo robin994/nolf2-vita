@@ -164,7 +164,7 @@ target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 function(nolf2_module name)
-  cmake_parse_arguments(A "" "" "WHOLE;LIBS;EXPORTS;ALLOW" ${ARGN})
+  cmake_parse_arguments(A "ENGINE" "" "WHOLE;LIBS;EXPORTS;KEEP;ALLOW" ${ARGN})
   set(out ${CMAKE_CURRENT_BINARY_DIR}/module_${name}.o)
   set(whole)
   foreach(t IN LISTS A_WHOLE)
@@ -175,37 +175,49 @@ function(nolf2_module name)
     list(APPEND libs $<TARGET_FILE:${t}>)
   endforeach()
   set(engine)
-  foreach(t IN LISTS NOLF2_ENGINE_LIBS)
-    list(APPEND engine $<TARGET_FILE:${t}>)
-  endforeach()
+  if(NOT A_ENGINE)
+    foreach(t IN LISTS NOLF2_ENGINE_LIBS)
+      list(APPEND engine $<TARGET_FILE:${t}>)
+    endforeach()
+  endif()
   add_custom_command(
     OUTPUT ${out}
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/link_module.py
       --name ${name} --out ${out}
       --ld ${CMAKE_LINKER} --objcopy ${CMAKE_OBJCOPY} --nm ${CMAKE_NM}
-      --whole ${whole} --libs ${libs} --export ${A_EXPORTS}
-      --engine ${engine} --allow ${A_ALLOW}
+      --whole ${whole} --libs ${libs} --export ${A_EXPORTS} --keep ${A_KEEP}
+      --engine ${engine} --allow ${A_ALLOW} ${NOLF2_MODULE_ALLOW}
     DEPENDS ${A_WHOLE} ${A_LIBS} ${NOLF2_ENGINE_LIBS} ${CMAKE_SOURCE_DIR}/tools/link_module.py
     COMMENT "Linking module ${name}" VERBATIM)
   add_custom_target(module_${name} ALL DEPENDS ${out})
   set(NOLF2_MODULE_${name} ${out} PARENT_SCOPE)
 endfunction()
 
+# ServerDir.lib, linked into CShell and Object on Windows: on the Vita a
+# factory that returns no directory (single player only).
+add_library(nolf2_serverdir STATIC ${NOLF2_VITA}/platform/serverdir/serverdir_none.cpp)
+target_link_libraries(nolf2_serverdir PRIVATE nolf2_flags)
+target_include_directories(nolf2_serverdir PRIVATE ${NOLF2_SRC}/Game/Libs/ServerDir ${NOLF2_SRC}/Engine/sdk/inc)
+
 # Each module also links ltmem, a dependency of every project in TO2.dsw.
 set(NOLF2_MODULE_LIBS lt_butemgr lt_cryptmgr lt_stdlith lt_lith lt_mfcstub lt_mem)
+# The engine's global operator new/delete (de_memory.cpp) stay local to the
+# engine module, so a game module's new and delete are the C++ runtime's, as
+# they were msvcrt's on Windows: these names may cross.
+set(NOLF2_MODULE_ALLOW _Znwj _ZdlPv _Znaj _ZdaPv)
 # What Lithtech.exe links: a module may not need a name these define.
 set(NOLF2_ENGINE_LIBS lt_engine lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib)
 
 # CShell.dll
 nolf2_module(cshell
   WHOLE game_clientshell_to2
-  LIBS game_clientshellshared game_ltguimgr lt_regmgr ${NOLF2_MODULE_LIBS}
+  LIBS game_clientshellshared game_ltguimgr lt_regmgr nolf2_serverdir ${NOLF2_MODULE_LIBS}
   EXPORTS SetMasterDatabase)
 
 # Object.lto
 nolf2_module(object
   WHOLE game_object_to2
-  LIBS game_objectshared lt_regmgr ${NOLF2_MODULE_LIBS}
+  LIBS game_objectshared lt_regmgr nolf2_serverdir ${NOLF2_MODULE_LIBS}
   EXPORTS SetMasterDatabase ObjectDLLSetup)
 
 # ClientFx.fxd
@@ -216,19 +228,32 @@ nolf2_module(clientfx
           fxSetCreateFunction fxCreatePropList fxFreePropList)
 
 # ---------------------------------------------------------------------------
-# The eboot: the engine (all of Lithtech.exe's objects, as the exe links
-# them) with its libraries, the three modules, and the Vita platform layer.
-# It does not link yet (the platform layer is F2's work): not in the default
-# build; `ninja -C build/vita nolf2` lists what is still missing.
+# Lithtech.exe as a module too: its objects all go in (with the Vita entry
+# point, which stands for WinMain), its libraries as the exe linked them. Its
+# global operator new/delete (de_memory.cpp, dalloc) then stay the engine's
+# own, as they were the exe's, while the game's modules allocate through the
+# C runtime as they did through msvcrt. Only main stays global.
 # ---------------------------------------------------------------------------
-add_executable(nolf2 EXCLUDE_FROM_ALL
-  ${NOLF2_VITA}/platform/vita_main.cpp
-  ${NOLF2_MODULE_cshell} ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
-set_source_files_properties(${NOLF2_MODULE_cshell} ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx}
-  PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-add_dependencies(nolf2 module_cshell module_object module_clientfx)
+add_library(nolf2_main STATIC ${NOLF2_VITA}/platform/vita_main.cpp)
+target_link_libraries(nolf2_main PRIVATE nolf2_flags)
+
+nolf2_module(engine ENGINE
+  WHOLE lt_engine nolf2_main
+  LIBS lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
+  KEEP main)
+
+# ---------------------------------------------------------------------------
+# The eboot: the four modules over the Win32 layer, the C and C++ runtime
+# and the Vita's libraries. It does not link yet (the platform layer is
+# F2's work): not in the default build; `ninja -C build/vita nolf2` (or
+# tools/link_worklist.py) lists what is still missing.
+# ---------------------------------------------------------------------------
+set(NOLF2_MODULE_OBJECTS ${NOLF2_MODULE_engine} ${NOLF2_MODULE_cshell}
+  ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
+add_executable(nolf2 EXCLUDE_FROM_ALL ${NOLF2_MODULE_OBJECTS})
+set_source_files_properties(${NOLF2_MODULE_OBJECTS} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+set_target_properties(nolf2 PROPERTIES LINKER_LANGUAGE CXX)
+add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx)
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  -Wl,--whole-archive lt_engine -Wl,--no-whole-archive
-  lt_ui lt_iltsound lt_rezmgr lt_mem lt_stdlith lt_lith lt_zlib
   nolf2_win32 SceCtrl_stub SceRtc_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)

@@ -75,6 +75,11 @@ LTBOOL CScreenMain::Build()
 	pMP->Enable( LTFALSE );
 	pMPLan->Enable( LTFALSE );
 #endif
+#ifdef NOLF2SRC_VITA
+// Vita: single player only (the user's decision, 2026-12-21): Internet play went through Sierra's WON servers, which are gone, and the LAN game is not ported, so both entries are disabled, as in the demo build (_TO2DEMO)
+	pMP->Enable( LTFALSE );
+	pMPLan->Enable( LTFALSE );
+#endif
 
 	AddTextItem(IDS_EXIT, CMD_QUIT, IDS_HELP_EXIT, s_BackPos);
 

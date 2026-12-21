@@ -11,6 +11,10 @@
 #include "dsys_interface.h"
 #include "syscounter.h"
 #include "ltmem.h"
+#ifdef NOLF2SRC_VITA
+// Vita: malloc_trim, for dm_HeapCompact
+#include <malloc.h>
+#endif
 
 //#define TRACK_MEMORY_USAGE
 
@@ -54,12 +58,17 @@ void DefStdlithFree(void *ptr)
 
 void dm_HeapCompact()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: newlib's heap in place of the Win32 process heap: malloc_trim gives its free memory back, as HeapCompact does
+	malloc_trim(0);
+#else
 	HANDLE hHeap;
 
 	if(hHeap = GetProcessHeap())
 	{
 		HeapCompact(hHeap, 0);
 	}
+#endif
 }
 
 #ifdef _MSC_VER
@@ -224,3 +233,16 @@ void operator delete(void *ptr)
 {
 	dfree(ptr);
 }
+#ifdef NOLF2SRC_VITA
+// Vita: MSVC 6 has no operator new[]/delete[] of its own: an array new in Lithtech.exe called the operator new above. GCC calls operator new[], so it is defined here to do the same, and an engine array goes through dalloc/dfree as on Windows (these operators stay local to the engine: tools/link_module.py)
+
+void* operator new[](size_t size)
+{
+	return dalloc(size);
+}
+
+void operator delete[](void *ptr)
+{
+	dfree(ptr);
+}
+#endif
