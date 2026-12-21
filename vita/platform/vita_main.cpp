@@ -24,10 +24,12 @@
 #include <algorithm>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <malloc.h>
 
 #include "vita_path.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow);
+extern "C" int _newlib_heap_size_user;
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 namespace
@@ -150,8 +152,13 @@ namespace
 		sCmd += " +multiplayer 0";
 
 		// The advanced options as a fresh install has them
-		// (CLauncherApp::GetAdvancedOptionsCommandLineString)
-		sCmd += " +DisableMusic 0 +DisableSound 0 +DisableTripBuf 0"
+		// (CLauncherApp::GetAdvancedOptionsCommandLineString), but for music
+		// and sound, which the launcher's "Disable" boxes turn off until the
+		// Vita has their drivers (docs/PORT_PLAN.md, G-sound and G-music):
+		// with no sound driver the engine's sound system is NULL, and only
+		// the game's own "sound disabled" path (CGameClientShell::InitSound)
+		// keeps clear of it.
+		sCmd += " +DisableMusic 1 +DisableSound 1 +DisableTripBuf 0"
 			" +DisableHardwareCursor 0 +DisableHardwareSound 0 +DisableSoundFilters 0";
 
 		// The display (CDisplayMgr::GetDisplaySettingsString): the renderer's
@@ -168,6 +175,11 @@ int main(int, char**)
 	// The launcher's SetCurrentDirectory(InstallDir)
 	nolf2_set_cwd(NOLF2_DATA_DIR);
 	nolf2_log("NOLF 2 for PS Vita: data in %s", nolf2_cwd());
+	// If this line is missing (no log.txt at all), the C runtime failed
+	// before main: the heap size (vita_memory.c) is the first suspect.
+	struct mallinfo mi = mallinfo();
+	nolf2_log("main: heap %d MB requested, %d KB in use, %d KB free",
+		_newlib_heap_size_user / (1024 * 1024), (int)(mi.uordblks / 1024), (int)(mi.fordblks / 1024));
 
 	std::string sCmd;
 	if (!BuildCommandLine(sCmd))

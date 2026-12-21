@@ -612,14 +612,26 @@ docs/           questo piano, census.md
   incrementa i frame code degli oggetti e chiama l'hook dei modelli del
   gioco. Il renderer nullo non fa nulla di questo, e la misura lo esclude.
 - **Interfacce.** Le interfacce si legano per nome a runtime: un'interfaccia
-  senza implementazione lascia un holder NULL, senza errori di link. Il
-  confronto tra gli holder e le implementazioni compilate lascia aperti
-  solo due casi:
-  - `ILTDirectMusicMgr`: il gioco controlla il NULL (`Music.cpp`) e resta
-    senza musica (lacuna G-music, fino alla reimplementazione di
-    DirectMusic, R2);
-  - interfacce che neanche su Windows hanno un'implementazione, o che si
-    registrano con il nome dell'interfaccia base.
+  senza implementazione lascia un holder NULL, senza errori di link. Ho
+  verificato due cose:
+  - **abbinamento:** ogni holder dei file compilati ha una registrazione
+    (`define_interface`, `instantiate_interface`, `implements_also`, le
+    macro `SETUP_*SHELL` dei moduli). Ad esempio `ILTModelClient.Default` e
+    `ILTSoundMgr.Client` si legano con `implements_also`. Fanno eccezione
+    `ILTDirectMusicMgr`, il cui NULL il gioco controlla (`Music.cpp`;
+    lacuna G-music, fino alla reimplementazione di DirectMusic, R2), e le
+    interfacce che neanche upstream implementa (`ILTMath`, `ILTCollisionMgr`,
+    le tre di `lterror`), NULL anche su Windows;
+  - **link:** tutte le 39 registrazioni compilate (`__impl_ptr_*`) sono
+    nell'eboot finale. Nessuna è stata scartata dagli archivi dei moduli.
+- **Suono (lacuna G-sound).** Il driver DirectSound (`s_dx8`) non è
+  compilato e non c'è ancora il mixer software, quindi il sistema audio del
+  motore è NULL. Quasi cento punti lo usano senza controllo; su un PC senza
+  driver si vedeva "Execution may terminate". Per questo `main` passa
+  `+DisableSound 1 +DisableMusic 1`, le caselle "Disabilita" del launcher:
+  il gioco salta l'inizializzazione del suono
+  (`CGameClientShell::InitSound`), un percorso che esiste anche su PC.
+  Si torna a 0 quando arrivano i driver.
 - **L'eboot collega:** 0 nomi mancanti. Census 954/1028.
 - **Dati sulla Vita** (`ux0:data/nolf2`): i `.rez` retail. In più servono o
   il `GameDLL.rez` retail o la cartella `custom/` di una build upstream: il
@@ -632,12 +644,15 @@ docs/           questo piano, census.md
   - `-windowtitle` e i `-rez` (`Resources\*.rez`, gli archivi retail,
     `custom`, le patch, le map pack e `nolf2src.rez` se ci sono, `custom` in
     fondo);
-  - `+multiplayer 0` e le opzioni avanzate di un'installazione nuova;
+  - `+multiplayer 0` e le opzioni avanzate di un'installazione nuova, ma
+    con suono e musica disattivati (G-sound);
   - il display: 960×544×32 e `+Windowed 0`, così il motore non prende la
     dimensione di un desktop.
 
-  Il log va in `ux0:data/nolf2/log.txt`, con la riga di comando, i messaggi
-  del motore e il codice di uscita di `WinMain`.
+  Il log va in `ux0:data/nolf2/log.txt`. Contiene la memoria all'avvio, la
+  riga di comando, i messaggi del motore e il codice di uscita di `WinMain`.
+  Se `log.txt` manca, il runtime C è fallito prima di `main`: il primo
+  sospetto è la dimensione dell'heap.
 
   `vita/platform/vita_memory.c` fissa heap newlib (256 MB) e stack del
   thread principale (4 MB). Sono prime stime, da misurare (R4).
