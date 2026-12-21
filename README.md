@@ -20,6 +20,7 @@ binario viene distribuito finché i termini non sono chiari.
 | `vita/platform/third_party/` | librerie di terzi incluse nel repository: stb_truetype 1.26 (dominio pubblico o MIT, licenza in fondo al file) |
 | `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
 | `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
+| `tools/gen_cmake.py` | scrive `vita/projects.cmake` (sorgenti, include, define dei `.dsp`, configurazione Final) con lo stesso parser del census |
 | `tools/fix_token_paste.py` | correzione meccanica applicata all'import |
 | `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` (`--first`, `--add`; rifiuta più di 300 righe senza `--big`) |
 | `tools/unvitablock.py` | annulla i blocchi `NOLF2SRC_VITA` di un file il cui commento contiene un testo (per un blocco messo alle righe sbagliate) |
@@ -41,8 +42,11 @@ cmake -S . -B build/vita -G Ninja -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.too
 cmake --build build/vita
 ```
 
-Per ora produce le librerie base del motore (fase F0). Per misurare lo stato
-della compilazione di tutto il resto:
+Produce le librerie del motore e del gioco: le librerie base, il motore
+(`Lithtech.exe` senza i file `sys/win`), UI, suono, CShell, Object,
+ClientFx, LTGUIMgr e RegMgr, dai progetti di `vita/projects.cmake`. Dopo un
+reimport di upstream si rigenera con `python3 -I tools/gen_cmake.py`. Per
+misurare lo stato della compilazione:
 
 ```sh
 python3 -I tools/census.py            # --log FILE: primo errore di ogni file, con la catena di include

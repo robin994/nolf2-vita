@@ -98,7 +98,12 @@ docs/           questo piano, census.md
 ## Architettura su Vita
 
 - **Un solo eboot.** Su Vita non c'è `dlopen`, quindi `CShell`, `Object` e
-  `ClientFx` vanno linkati staticamente con il motore. I primi due compilano
+  `ClientFx` vanno linkati staticamente con il motore. `server.dll` non
+  serve: è il modulo del server dedicato, mentre `Lithtech.exe` compila da
+  sé il codice del server (`DE_LOCAL_SERVERBIND`). Ogni modulo su Windows
+  aveva le sue copie delle librerie statiche (ButeMgr, CryptMgr, lith,
+  stdlith, MFCStub, LTGUIMgr, RegMgr), che restano private al modulo. Tutti
+  usavano la CRT condivisa (`/MD`), come la newlib unica della Vita. I primi due compilano
   gli stessi `Game/Shared/*`, ognuno con i propri singleton `g_p…`. Ogni
   modulo viene linkato parzialmente (`ld -r`) e poi chiuso con
   `objcopy --localize-hidden`/`--keep-global-symbols`, esportando solo i
@@ -394,3 +399,23 @@ docs/           questo piano, census.md
   vicino (metà lontano da zero) e dà -1 per un divisore 0, perché il font
   ne ricava i livelli di alpha; `GetOrCopyClientFile` (motore, `sys/win`)
   dà il percorso del file di font, o una sua copia temporanea, al layer.
+
+### F2, 2026-12-21 (prima parte: tutto compila nel build)
+
+- `tools/gen_cmake.py` scrive `vita/projects.cmake` dai `.dsp` con il
+  parser del census, che ora rispetta `Exclude_From_Build` e legge le `.lib`
+  di ogni modulo. Il build CMake compila 18 librerie, motore e gioco
+  compresi (prima solo le 8 di base); il census aggiunge RegMgr: 931/1028,
+  portabili 915/915.
+- **Composizione dei moduli** (configurazione Final): CShell = ClientShellDLL
+  TO2 + ClientShellShared + MFCStub, CryptMgr, stdlith, lith, LTGUIMgr,
+  RegMgr, ButeMgr, ServerDir; Object = Object TO2 + ObjectShared + ButeMgr,
+  MFCStub, CryptMgr, stdlith, lith, RegMgr, ServerDir; ClientFx = ClientFxDLL
+  + ButeMgr, MFCStub, CryptMgr, stdlith, lith, LTGUIMgr; il motore =
+  Lithtech + ltmem, Lib_ILTSound, rezmgr, stdlith, Lib_UI, lith (render_a in
+  F3).
+- **ServerDir** è il client del servizio online WON/Titan (`wonapi.h`, SDK
+  non incluso nei sorgenti, servizio chiuso). Il gioco in singolo non lo
+  crea; il multiplayer sì (host e lista server), e senza fallisce. Da
+  decidere più avanti: multiplayer locale reimplementando la parte LAN, o
+  niente multiplayer.

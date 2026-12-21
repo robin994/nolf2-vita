@@ -37,6 +37,7 @@ PROJECTS = {
     "Object (TO2)": "Game/ObjectDLL/TO2/Object.dsp",
     "ClientFxDLL": "Game/ClientFxDLL/ClientFxDLL.dsp",
     "LTGUIMgr": "Game/Libs/LTGUIMgr/ltguimgr60.dsp",
+    "RegMgr": "libs/RegMgr/regmgr60.dsp",
 }
 
 # Defines of the Windows build that must not reach the Vita build.
@@ -115,14 +116,19 @@ def generate(path):
     return gen
 
 
-def parse_dsp(path):
-    """Return (sources, includes, defines, forced) for the Final/Release config."""
+def parse_dsp_full(path):
+    """Read a .dsp for its Final configuration (else Release).
+
+    Returns a dict: sources (C/C++ files the configuration builds), libs (the
+    .lib files it links, as listed in the project), includes, defines,
+    forced (per-source /FI headers). A file marked Exclude_From_Build for the
+    configuration, or for every configuration, is left out."""
     base = os.path.dirname(path)
     lines = open(path, encoding="latin-1").read().splitlines()
     cfgs = [m.group(1) for l in lines for m in [re.search(r'"\$\(CFG\)" == "([^"]+)"', l)] if m]
     want = next((c for c in cfgs if "Final" in c), None) or next((c for c in cfgs if "Release" in c), None)
-    includes, defines, sources, forced = [], [], [], {}
-    cur_cfg, cur_src = None, None
+    includes, defines, sources, forced, libs, excluded = [], [], [], {}, [], set()
+    cur_cfg, cur_src, cur_file = None, None, None
     for l in lines:
         m = re.search(r'"\$\(CFG\)" == "([^"]+)"', l)
         if m:
@@ -131,9 +137,15 @@ def parse_dsp(path):
             cur_cfg = None
         if l.startswith("SOURCE="):
             f = winpath(base, l[7:])
+            cur_file = f
             cur_src = f if f.lower().endswith((".cpp", ".c")) else None
             if cur_src and cur_src not in sources:
                 sources.append(cur_src)
+            if f.lower().endswith(".lib") and f not in libs:
+                libs.append(f)
+            continue
+        if l.startswith("# PROP Exclude_From_Build 1") and cur_file and (cur_cfg is None or cur_cfg == want):
+            excluded.add(cur_file)
             continue
         if l.startswith("# ADD CPP"):
             in_cfg = cur_cfg is None or cur_cfg == want
@@ -150,7 +162,15 @@ def parse_dsp(path):
     gen = generate(path)
     if gen:
         includes.append(gen)
-    return sources, includes, defines, forced
+    return {"sources": [f for f in sources if f not in excluded],
+            "libs": [f for f in libs if f not in excluded],
+            "includes": includes, "defines": defines, "forced": forced}
+
+
+def parse_dsp(path):
+    """Return (sources, includes, defines, forced) for the Final/Release config."""
+    d = parse_dsp_full(path)
+    return d["sources"], d["includes"], d["defines"], d["forced"]
 
 
 def platform_file(path):
