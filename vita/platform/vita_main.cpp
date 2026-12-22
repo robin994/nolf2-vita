@@ -189,6 +189,10 @@ namespace
 // "exit" after the number it ends the process instead, for measurements.
 static bool g_bWatchdogExit;
 
+// Set by a renderer that draws on its own thread: stops it between two
+// commands. Ending the process while it is inside sceGxm crashes there.
+void (*g_pfnNolf2StopDrawing)();
+
 static int WatchdogThread(SceSize, void* pArg)
 {
 	int nSeconds = *(int*)pArg;
@@ -197,6 +201,8 @@ static int WatchdogThread(SceSize, void* pArg)
 	{
 		fflush(NULL);	// frametime.log is kept in memory until here
 		nolf2_log("watchdog: %d s, end of the measurement", nSeconds);
+		if (g_pfnNolf2StopDrawing)
+			g_pfnNolf2StopDrawing();
 		sceKernelExitProcess(0);
 	}
 	nolf2_log("watchdog: %d s, stopping with a core dump", nSeconds);

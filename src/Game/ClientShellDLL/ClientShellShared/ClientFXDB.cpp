@@ -6,6 +6,13 @@
 #include "ClientFXDB.h"
 #include "CMoveMgr.h"
 #include "WinUtil.h"
+#ifdef NOLF2SRC_VITA
+// The Windows compilers define WIN32 along with _WIN32. Without it LoadFxDll()
+// reports success and loads nothing: no client effect in the whole game.
+#define WIN32
+#include "windows.h"
+static char sDLLTmpFile[MAX_PATH + 1] = "";
+#endif
 
 #define MAX_TAG_SIZE		(64)
 #define MAX_LINE_SIZE		(2048)

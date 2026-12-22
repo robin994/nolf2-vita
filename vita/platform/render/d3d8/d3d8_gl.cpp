@@ -8,8 +8,14 @@
 //   vitaGL patches a program again whenever its blend state changes.
 // - Textures and buffers go to the GPU at the first draw that uses them after
 //   a lock.
+// - All the GL calls are on one thread of their own, on its own core. The
+//   entry points (nolf2_r_*) read the device's state and what is dirty and
+//   write commands to a ring; nothing the game may change or free meanwhile
+//   is read by the drawing thread: bits and vertices are copied. The game is
+//   at most a whole frame ahead.
 // - Every entry point takes one lock: the loading screen draws from its own
-//   thread. Objects freed on any thread are deleted at the next present.
+//   thread. The drawing thread never takes it.
+// - Freed objects are deleted at the next present.
 //
 // Not done yet (docs/PORT_PLAN.md, F3): render targets other than the back
 // buffer (their draws are dropped), bump maps, the game's pixel shaders, the
@@ -29,6 +35,8 @@
 #include <psp2/kernel/threadmgr.h>
 #include <vitaGL.h>
 
+#include <atomic>
+#include <malloc.h>
 #include <map>
 #include <math.h>
 #include <set>
@@ -47,35 +55,46 @@ namespace
 		~Lock() { sceKernelUnlockLwMutex(&g_Mutex, 1); }
 	};
 
+	// The game makes the description, the drawing thread the rest
 	struct GLShader
 	{
 		Nolf2Shader Desc;
+		std::string sKey;
 		GLuint nVS, nFS;
-		bool bOK;
+		bool bMade, bOK;
 	};
 
 	struct Program
 	{
 		GLShader* pShader;
-		GLuint nName;	// 0: did not compile
-		GLint nVC, nFC;
-		bool bSet;		// aVC and aFC are what the GPU has
+		// The game's: the constants last sent
+		bool bSet;
 		std::vector<float> aVC;
 		float aFC[NOLF2_FC][4];
+		// The drawing thread's
+		bool bMade;
+		GLuint nName;	// 0: did not compile
+		GLint nVC, nFC;
 	};
+
+	// What a resource's m_nGLName points to; the name is the drawing thread's
+	struct GLObject { GLuint nName; };
 
 	typedef std::map<DWORD, GLShader*> ShaderMap;
 	typedef std::map<uint64_t, Program*> ProgramMap;
-	ShaderMap g_Shaders;
-	ProgramMap g_Programs;
-	std::map<uint64_t, GLuint> g_Samplers;
-	std::vector<GLuint> g_FreeTextures, g_FreeBuffers;
+	ShaderMap g_Shaders;	// the game's
+	ProgramMap g_Programs;	// the game's
+	std::map<DWORD, GLuint> g_Samplers;
+	std::vector<GLObject*> g_FreeTextures, g_FreeBuffers;
 	std::set<UINT> g_Captures;
 	FILE* g_pLog;
-	UINT g_nFrame, g_nErrors;
+	UINT g_nFrame, g_nErrors;	// the drawing thread's
+	UINT g_nGameFrame;
 	bool g_bInit, g_bTarget;	// drawing goes to a target not done yet
 
-	struct Counts { UINT nDraws, nDropped, nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nPresent, nCompile; } g_Sum;
+	// Means for the log: the game's side and the drawing thread's
+	struct GameCounts { UINT nDraws, nDropped, nSkipped; uint64_t nRecord, nWait; } g_Game;
+	struct Counts { UINT nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nUpload, nPresent, nCompile; } g_Sum;
 	const UINT k_nReport = 120;
 
 	// The GL state as last set, so as not to set it again; ~0 is unknown
@@ -106,6 +125,131 @@ namespace
 			glDisableVertexAttribArray(i);
 	}
 
+	// --- The ring ----------------------------------------------------------
+
+	enum CmdType { CMD_SKIP, CMD_CALL, CMD_TEXTURE, CMD_BUFFER, CMD_DRAW, CMD_CLEAR, CMD_PRESENT, CMD_FREE_TEXTURE, CMD_FREE_BUFFER };
+	struct Cmd { DWORD nType, nSize; };
+	// Runs a function there
+	struct CmdCall : Cmd { void (*pfn)(void*); void* pArg; };
+	// Every level's bits, or the six faces', one after the other
+	struct CmdTexture : Cmd { GLObject* pObject; D3DFORMAT Format; UINT nWidth, nHeight, nLevels, nBytes; bool bCube; BYTE* pHeap; };
+	struct CmdBuffer : Cmd { GLObject* pObject; UINT nBytes; bool bIndices, bDynamic; BYTE* pHeap; };
+	// Then the constants that changed and the vertices and indices given
+	struct CmdDraw : Cmd
+	{
+		Program* pProgram;
+		DWORD nBlend, nDepth, nBias, nStencil, nStencilMask, nCull;
+		D3DVIEWPORT8 Viewport;
+		UINT nTargetHeight;
+		struct { GLObject* pObject; DWORD nSampler; } aStages[NOLF2_D3D_STAGES];
+		GLObject *pVB, *pIB;
+		GLenum Mode;
+		UINT nStart, nCount, nMin, nVerts, nBase, nStride, nVertBytes;
+		bool bIndexed, bVC, bFC, bVerts, bIndices;
+		BYTE* pHeap;	// the vertices and indices, if many
+	};
+	struct CmdClear : Cmd { DWORD nRects, nFlags; D3DCOLOR Color; float fZ; DWORD nStencil; D3DVIEWPORT8 Viewport; UINT nTargetHeight; };
+	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; GameCounts Game; };
+	struct CmdFree : Cmd { GLObject* pObject; };
+
+	const UINT k_nRing = 4 * 1024 * 1024;		// a power of two
+	const UINT k_nInline = 64 * 1024;			// larger data goes to the heap
+	const UINT k_nMaxHeap = 8 * 1024 * 1024;	// ... and waits there up to this
+	BYTE* g_pRing;
+	// Counts of bytes, not wrapped to the ring's size
+	UINT g_nWrite;	// the game's; seen by the drawing thread once published
+	std::atomic<UINT> g_nPublished(0), g_nRead(0), g_nHeap(0);
+	std::atomic<bool> g_bSleeping(false);
+	SceUID g_Wake, g_Done, g_Frames;
+	UINT g_nUnpublished;
+
+	void Publish()
+	{
+		g_nUnpublished = 0;
+		g_nPublished.store(g_nWrite);
+		if (g_bSleeping.exchange(false))
+			sceKernelSignalSema(g_Wake, 1);
+	}
+
+	template <class T> T* Push(CmdType Type, UINT nExtra = 0)
+	{
+		const UINT nSize = (sizeof(T) + nExtra + 15) & ~15u;
+		const UINT nAt = g_nWrite & (k_nRing - 1);
+		const UINT nPad = nAt + nSize > k_nRing ? k_nRing - nAt : 0;
+		if (g_nWrite + nPad + nSize - g_nRead.load() > k_nRing)
+		{
+			const uint64_t nStart = Now();
+			Publish();
+			while (g_nWrite + nPad + nSize - g_nRead.load() > k_nRing)
+				sceKernelDelayThread(100);
+			g_Game.nWait += Now() - nStart;
+		}
+		if (nPad)
+		{
+			Cmd* c = (Cmd*)(g_pRing + nAt);
+			c->nType = CMD_SKIP;
+			c->nSize = nPad;
+			g_nWrite += nPad;
+		}
+		T* c = (T*)(g_pRing + (g_nWrite & (k_nRing - 1)));
+		c->nType = Type;
+		c->nSize = nSize;
+		g_nWrite += nSize;
+		return c;	// filled before the next Publish
+	}
+
+	void Done(void*) { sceKernelSignalSema(g_Done, 1); }
+
+	// Runs pfn on the drawing thread, after all before it, and waits for it
+	void Run(void (*pfn)(void*), void* pArg)
+	{
+		const uint64_t nStart = Now();
+		if (pfn)
+		{
+			CmdCall* c = Push<CmdCall>(CMD_CALL);
+			c->pfn = pfn;
+			c->pArg = pArg;
+		}
+		CmdCall* c = Push<CmdCall>(CMD_CALL);
+		c->pfn = Done;
+		c->pArg = NULL;
+		Publish();
+		sceKernelWaitSema(g_Done, 1, NULL);
+		g_Game.nWait += Now() - nStart;
+	}
+
+	void AtExit()
+	{
+		Lock l;
+		Run(NULL, NULL);
+	}
+
+	// Memory for a command's data; FreeHeap is the drawing thread's
+	BYTE* AllocHeap(UINT n)
+	{
+		if (g_nHeap.load() + n > k_nMaxHeap)
+			Run(NULL, NULL);
+		BYTE* p = (BYTE*)malloc(n);
+		if (!p)
+		{
+			Run(NULL, NULL);
+			p = (BYTE*)malloc(n);
+		}
+		if (p)
+			g_nHeap += n;
+		else
+			nolf2_log("d3d8: no memory for %u bytes of a draw", n);
+		return p;
+	}
+
+	void FreeHeap(BYTE* p, UINT n)
+	{
+		if (!p)
+			return;
+		free(p);
+		g_nHeap -= n;
+	}
+
 	// --- Textures ----------------------------------------------------------
 
 	struct Native { GLenum Internal, Format, Type; };	// Type 0: compressed
@@ -127,22 +271,13 @@ namespace
 
 	// A level's bits as the GPU stores them, in Temp when they differ from
 	// the ones Direct3D keeps
-	const BYTE* NativeBits(IDirect3DSurface8* p, std::vector<BYTE>& Temp)
+	const BYTE* NativeBits(DWORD Fmt, UINT nPixels, UINT nSize, const BYTE* pBits, std::vector<BYTE>& Temp)
 	{
-		const D3DSURFACE_DESC& d = p->m_Desc;
-		const UINT nPixels = d.Width * d.Height;
-		p->m_bDirty = false;
-		g_Sum.nTexBytes += d.Size;
-		if (!p->m_pBits)
-		{
-			Temp.assign(d.Size, 0);
-			return &Temp[0];
-		}
-		const DWORD Fmt = (DWORD)d.Format;
+		g_Sum.nTexBytes += nSize;
 		if (Fmt == D3DFMT_X8R8G8B8)
 		{
-			Temp.resize(d.Size);
-			const DWORD* pFrom = (const DWORD*)p->m_pBits;
+			Temp.resize(nSize);
+			const DWORD* pFrom = (const DWORD*)pBits;
 			DWORD* pTo = (DWORD*)&Temp[0];
 			for (UINT i = 0; i < nPixels; ++i)
 				pTo[i] = pFrom[i] | 0xff000000u;
@@ -150,15 +285,15 @@ namespace
 		}
 		if (Fmt == D3DFMT_X1R5G5B5 || Fmt == D3DFMT_A1R5G5B5 || Fmt == D3DFMT_A4R4G4B4)
 		{
-			Temp.resize(d.Size);
-			const WORD* pFrom = (const WORD*)p->m_pBits;
+			Temp.resize(nSize);
+			const WORD* pFrom = (const WORD*)pBits;
 			WORD* pTo = (WORD*)&Temp[0];
 			for (UINT i = 0; i < nPixels; ++i)
 				pTo[i] = Fmt == D3DFMT_A4R4G4B4 ? (WORD)(pFrom[i] << 4 | pFrom[i] >> 12)
 					: (WORD)(pFrom[i] << 1 | (Fmt == D3DFMT_X1R5G5B5 ? 1 : pFrom[i] >> 15));
 			return &Temp[0];
 		}
-		return p->m_pBits;
+		return pBits;
 	}
 
 	// The compressed blocks in the order sceGxm wants a swizzled texture's
@@ -180,83 +315,89 @@ namespace
 	// levels are written here: its own upload copies compressed ones with the
 	// GPU while the next level moves the memory (and copies none of those
 	// under four pixels), and makes the uncompressed ones from level 0.
-	void Upload(IDirect3DTexture8* t)
+	void Upload(const CmdTexture& t, const BYTE* pBits)
 	{
-		const D3DSURFACE_DESC& d = t->m_aLevels[0]->m_Desc;
 		Native n;
-		if (!FindNative(d.Format, n))
+		if (!FindNative(t.Format, n))
 		{
-			for (UINT i = 0; i < t->m_nLevels; ++i)
-				t->m_aLevels[i]->m_bDirty = false;
 			if (g_nErrors++ < 40)
-				fprintf(g_pLog, "%u texture format %x not drawn\n", g_nFrame, (unsigned)d.Format);
+				fprintf(g_pLog, "%u texture format %x not drawn\n", g_nFrame, (unsigned)t.Format);
 			return;
 		}
-		if ((d.Width & (d.Width - 1)) | (d.Height & (d.Height - 1)))
-			if (t->m_nLevels > 1 && g_nErrors++ < 40)
-				fprintf(g_pLog, "%u texture %ux%u with levels\n", g_nFrame, d.Width, d.Height);
+		if ((t.nWidth & (t.nWidth - 1)) | (t.nHeight & (t.nHeight - 1)))
+			if (t.nLevels > 1 && g_nErrors++ < 40)
+				fprintf(g_pLog, "%u texture %ux%u with levels\n", g_nFrame, t.nWidth, t.nHeight);
+		struct { UINT w, h, nSize; const BYTE* pBits; } aLevels[16];
+		for (UINT i = 0; i < t.nLevels; ++i)
+		{
+			const UINT w = t.nWidth >> i ? t.nWidth >> i : 1, h = t.nHeight >> i ? t.nHeight >> i : 1;
+			aLevels[i] = { w, h, nolf2_fmt_pitch(t.Format, w) * nolf2_fmt_rows(t.Format, h), pBits };
+			pBits += aLevels[i].nSize;
+		}
 		std::vector<BYTE> Temp;
+		const UINT nBytes = nolf2_fmt_bytes(t.Format);
 		if (!n.Type)
 		{
-			glCompressedTexImage2D(GL_TEXTURE_2D, 0, n.Internal, d.Width, d.Height, 0, d.Size, NULL);
-			if (t->m_nLevels > 1)
+			glCompressedTexImage2D(GL_TEXTURE_2D, 0, n.Internal, t.nWidth, t.nHeight, 0, aLevels[0].nSize, NULL);
+			if (t.nLevels > 1)
 			{
-				const D3DSURFACE_DESC& l = t->m_aLevels[t->m_nLevels - 1]->m_Desc;
-				glCompressedTexImage2D(GL_TEXTURE_2D, t->m_nLevels - 1, n.Internal, l.Width, l.Height, 0, l.Size, NULL);
+				const UINT i = t.nLevels - 1;
+				glCompressedTexImage2D(GL_TEXTURE_2D, i, n.Internal, aLevels[i].w, aLevels[i].h, 0, aLevels[i].nSize, NULL);
 			}
 			if (BYTE* pTo = (BYTE*)vglGetTexDataPointer(GL_TEXTURE_2D))
-				for (UINT i = 0; i < t->m_nLevels; ++i)
+				for (UINT i = 0; i < t.nLevels; ++i)
 				{
-					const D3DSURFACE_DESC& l = t->m_aLevels[i]->m_Desc;
-					Swizzle(pTo, NativeBits(t->m_aLevels[i], Temp), (l.Width + 3) / 4, (l.Height + 3) / 4, nolf2_fmt_bytes(l.Format));
-					pTo += l.Size;
+					Swizzle(pTo, aLevels[i].pBits, (aLevels[i].w + 3) / 4, (aLevels[i].h + 3) / 4, nBytes);
+					pTo += aLevels[i].nSize;
+					g_Sum.nTexBytes += aLevels[i].nSize;
 				}
 		}
 		else
 		{
 			// vitaGL counts the levels until one side is a pixel
 			UINT nLevels = 1;
-			while (nLevels < t->m_nLevels && (d.Width >> nLevels) && (d.Height >> nLevels))
+			while (nLevels < t.nLevels && (t.nWidth >> nLevels) && (t.nHeight >> nLevels))
 				++nLevels;
-			glTexImage2D(GL_TEXTURE_2D, 0, n.Internal, d.Width, d.Height, 0, n.Format, n.Type, NativeBits(t->m_aLevels[0], Temp));
-			for (UINT i = 1; i < nLevels; ++i)
-				glTexImage2D(GL_TEXTURE_2D, i, n.Internal, d.Width >> i, d.Height >> i, 0, n.Format, n.Type, NativeBits(t->m_aLevels[i], Temp));
+			for (UINT i = 0; i < nLevels; ++i)
+				glTexImage2D(GL_TEXTURE_2D, i, n.Internal, aLevels[i].w, aLevels[i].h, 0, n.Format, n.Type,
+					NativeBits(t.Format, aLevels[i].w * aLevels[i].h, aLevels[i].nSize, aLevels[i].pBits, Temp));
 			if (nLevels > 1)
 			{
 				sceGxmTransferFinish();	// its own levels
-				const UINT nBytes = nolf2_fmt_bytes(d.Format);
 				BYTE* pTo = (BYTE*)vglGetTexDataPointer(GL_TEXTURE_2D);
 				for (UINT i = 0; pTo && i < nLevels; ++i)
 				{
-					const UINT w = d.Width >> i, h = d.Height >> i, nPitch = (w < 8 ? 8 : w) * nBytes;
+					const UINT w = aLevels[i].w, h = aLevels[i].h, nPitch = (w < 8 ? 8 : w) * nBytes;
 					if (i)
 					{
-						const BYTE* pFrom = NativeBits(t->m_aLevels[i], Temp);
+						const BYTE* pFrom = NativeBits(t.Format, w * h, aLevels[i].nSize, aLevels[i].pBits, Temp);
 						for (UINT y = 0; y < h; ++y)
 							memcpy(pTo + y * nPitch, pFrom + y * w * nBytes, w * nBytes);
 					}
 					pTo += nPitch * h;
 				}
 			}
-			for (UINT i = nLevels; i < t->m_nLevels; ++i)
-				t->m_aLevels[i]->m_bDirty = false;
 		}
 		CheckError("texture upload");
 	}
 
 	// vitaGL has no mipmaps for cubes
-	void UploadFace(IDirect3DSurface8* p, GLenum Target)
+	void UploadCube(const CmdTexture& t, const BYTE* pBits)
 	{
 		Native n;
-		std::vector<BYTE> Temp;
-		const D3DSURFACE_DESC& d = p->m_Desc;
-		const BYTE* pBits = NativeBits(p, Temp);
-		if (!FindNative(d.Format, n))
+		if (!FindNative(t.Format, n))
 			return;
-		if (!n.Type)
-			glCompressedTexImage2D(Target, 0, n.Internal, d.Width, d.Height, 0, d.Size, pBits);
-		else
-			glTexImage2D(Target, 0, n.Internal, d.Width, d.Height, 0, n.Format, n.Type, pBits);
+		std::vector<BYTE> Temp;
+		const UINT nSize = t.nBytes / 6;
+		for (int f = 0; f < 6; ++f, pBits += nSize)
+		{
+			const GLenum Target = GL_TEXTURE_CUBE_MAP_POSITIVE_X + f;
+			const BYTE* p = NativeBits(t.Format, t.nWidth * t.nHeight, nSize, pBits, Temp);
+			if (!n.Type)
+				glCompressedTexImage2D(Target, 0, n.Internal, t.nWidth, t.nHeight, 0, nSize, p);
+			else
+				glTexImage2D(Target, 0, n.Internal, t.nWidth, t.nHeight, 0, n.Format, n.Type, p);
+		}
 		CheckError("cube upload");
 	}
 
@@ -269,38 +410,66 @@ namespace
 		glBindTexture(Target, nName);
 	}
 
-	void UseTexture(UINT nStage, IDirect3DBaseTexture8* p)
+	void DoTexture(const CmdTexture& t)
 	{
-		if (p->m_Type == D3DRTYPE_CUBETEXTURE)
-		{
-			IDirect3DCubeTexture8* c = (IDirect3DCubeTexture8*)p;
-			bool bNew = !c->m_nGLName, bDirty = bNew;
-			for (int f = 0; f < 6; ++f)
-				bDirty |= c->m_aFaces[f][0]->m_bDirty;
-			if (bNew)
-				glGenTextures(1, (GLuint*)&c->m_nGLName);
-			BindTexture(nStage, GL_TEXTURE_CUBE_MAP, c->m_nGLName);
-			if (!bDirty)
-				return;
-			glActiveTexture(GL_TEXTURE0 + nStage);
-			for (int f = 0; f < 6; ++f)
-				UploadFace(c->m_aFaces[f][0], GL_TEXTURE_CUBE_MAP_POSITIVE_X + f);
-			return;
-		}
-		IDirect3DTexture8* t = (IDirect3DTexture8*)p;
-		bool bNew = !t->m_nGLName, bDirty = bNew;
-		for (UINT i = 0; i < t->m_nLevels; ++i)
-			bDirty |= t->m_aLevels[i]->m_bDirty;
-		if (bNew)
-			glGenTextures(1, (GLuint*)&t->m_nGLName);
-		BindTexture(nStage, GL_TEXTURE_2D, t->m_nGLName);
-		if (!bDirty)
-			return;
-		glActiveTexture(GL_TEXTURE0 + nStage);
-		Upload(t);
+		if (!t.pObject->nName)
+			glGenTextures(1, &t.pObject->nName);
+		BindTexture(0, t.bCube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D, t.pObject->nName);
+		glActiveTexture(GL_TEXTURE0);
+		if (t.bCube)
+			UploadCube(t, t.pHeap);
+		else
+			Upload(t, t.pHeap);
+		FreeHeap(t.pHeap, t.nBytes);
 	}
 
-	void UseSampler(UINT nStage, const DWORD* t, UINT nLevels)
+	// The game's side: sends the bits if they are new; false: no memory
+	bool SendTexture(IDirect3DBaseTexture8* p)
+	{
+		const bool bCube = p->m_Type == D3DRTYPE_CUBETEXTURE;
+		IDirect3DTexture8* t = (IDirect3DTexture8*)p;
+		IDirect3DCubeTexture8* c = (IDirect3DCubeTexture8*)p;
+		DWORD& nObject = bCube ? c->m_nGLName : t->m_nGLName;
+		const UINT nSurfaces = bCube ? 6 : t->m_nLevels;
+		bool bDirty = !nObject;
+		UINT nBytes = 0;
+		for (UINT i = 0; i < nSurfaces; ++i)
+		{
+			const IDirect3DSurface8* l = bCube ? c->m_aFaces[i][0] : t->m_aLevels[i];
+			bDirty |= l->m_bDirty;
+			nBytes += l->m_Desc.Size;
+		}
+		if (!bDirty)
+			return true;
+		BYTE* pBits = AllocHeap(nBytes);
+		if (!pBits)
+			return false;
+		if (!nObject)
+			nObject = (DWORD)(uintptr_t)new GLObject();
+		const D3DSURFACE_DESC& d = (bCube ? c->m_aFaces[0][0] : t->m_aLevels[0])->m_Desc;
+		CmdTexture* m = Push<CmdTexture>(CMD_TEXTURE);
+		m->pObject = (GLObject*)(uintptr_t)nObject;
+		m->Format = d.Format;
+		m->nWidth = d.Width;
+		m->nHeight = d.Height;
+		m->nLevels = bCube ? 1 : t->m_nLevels;
+		m->nBytes = nBytes;
+		m->bCube = bCube;
+		m->pHeap = pBits;
+		for (UINT i = 0; i < nSurfaces; ++i)
+		{
+			IDirect3DSurface8* l = bCube ? c->m_aFaces[i][0] : t->m_aLevels[i];
+			l->m_bDirty = false;	// first: another thread may write meanwhile
+			if (l->m_pBits)
+				memcpy(pBits, l->m_pBits, l->m_Desc.Size);
+			else
+				memset(pBits, 0, l->m_Desc.Size);
+			pBits += l->m_Desc.Size;
+		}
+		return true;
+	}
+
+	DWORD SamplerKey(const DWORD* t, UINT nLevels)
 	{
 		float fBias;
 		memcpy(&fBias, &t[D3DTSS_MIPMAPLODBIAS], sizeof(fBias));
@@ -308,14 +477,21 @@ namespace
 		nBias = nBias < -31 ? -31 : nBias > 32 ? 32 : nBias;
 		const DWORD nMip = nLevels > 1 ? t[D3DTSS_MIPFILTER] : 0;
 		const bool bMin = t[D3DTSS_MINFILTER] > D3DTEXF_POINT, bMag = t[D3DTSS_MAGFILTER] > D3DTEXF_POINT;
-		const uint64_t k = t[D3DTSS_ADDRESSU] | t[D3DTSS_ADDRESSV] << 4 | nMip << 8 | (DWORD)bMin << 12 | (DWORD)bMag << 13 | (DWORD)(nBias + 31) << 16;
+		return t[D3DTSS_ADDRESSU] | t[D3DTSS_ADDRESSV] << 4 | nMip << 8 | (DWORD)bMin << 12 | (DWORD)bMag << 13 | (DWORD)(nBias + 31) << 16;
+	}
+
+	void UseSampler(UINT nStage, DWORD k)
+	{
 		GLuint& n = g_Samplers[k];
 		if (!n)
 		{
+			const DWORD nMip = k >> 8 & 15;
+			const bool bMin = k >> 12 & 1, bMag = k >> 13 & 1;
+			const int nBias = (int)(k >> 16) - 31;
 			static const GLenum k_aWrap[6] = { GL_REPEAT, GL_REPEAT, GL_MIRRORED_REPEAT, GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE, GL_MIRROR_CLAMP_EXT };
 			glGenSamplers(1, &n);
-			glSamplerParameteri(n, GL_TEXTURE_WRAP_S, k_aWrap[t[D3DTSS_ADDRESSU] % 6]);
-			glSamplerParameteri(n, GL_TEXTURE_WRAP_T, k_aWrap[t[D3DTSS_ADDRESSV] % 6]);
+			glSamplerParameteri(n, GL_TEXTURE_WRAP_S, k_aWrap[(k & 15) % 6]);
+			glSamplerParameteri(n, GL_TEXTURE_WRAP_T, k_aWrap[(k >> 4 & 15) % 6]);
 			glSamplerParameteri(n, GL_TEXTURE_MAG_FILTER, bMag ? GL_LINEAR : GL_NEAREST);
 			glSamplerParameteri(n, GL_TEXTURE_MIN_FILTER, !nMip ? (bMin ? GL_LINEAR : GL_NEAREST)
 				: nMip == D3DTEXF_POINT ? (bMin ? GL_LINEAR_MIPMAP_NEAREST : GL_NEAREST_MIPMAP_NEAREST)
@@ -329,21 +505,41 @@ namespace
 
 	// --- Buffers -----------------------------------------------------------
 
-	// Binds it, sent whole when it has changed: vitaGL gives the draws already
-	// made their old copy
-	template <class T> void UseBuffer(T* p, GLenum Target)
+	// Sent whole when it has changed: vitaGL gives the draws already made
+	// their old copy
+	template <class T> GLObject* SendBuffer(T* p, bool bIndices)
 	{
 		const bool bNew = !p->m_nGLName;
-		if (bNew)
-			glGenBuffers(1, (GLuint*)&p->m_nGLName);
-		glBindBuffer(Target, p->m_nGLName);
 		if (!bNew && p->m_nDirtyLo >= p->m_nDirtyHi)
-			return;
-		glBufferData(Target, p->m_Desc.Size, p->m_pBits, (p->m_Desc.Usage & D3DUSAGE_DYNAMIC) ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
-		p->m_nDirtyLo = p->m_Desc.Size;
+			return (GLObject*)(uintptr_t)p->m_nGLName;
+		const UINT nBytes = p->m_Desc.Size;
+		BYTE* pHeap = nBytes > k_nInline ? AllocHeap(nBytes) : NULL;
+		if (nBytes > k_nInline && !pHeap)
+			return NULL;
+		if (bNew)
+			p->m_nGLName = (DWORD)(uintptr_t)new GLObject();
+		CmdBuffer* m = Push<CmdBuffer>(CMD_BUFFER, pHeap ? 0 : nBytes);
+		m->pObject = (GLObject*)(uintptr_t)p->m_nGLName;
+		m->nBytes = nBytes;
+		m->bIndices = bIndices;
+		m->bDynamic = (p->m_Desc.Usage & D3DUSAGE_DYNAMIC) != 0;
+		m->pHeap = pHeap;
+		memcpy(pHeap ? pHeap : (BYTE*)(m + 1), p->m_pBits, nBytes);
+		p->m_nDirtyLo = nBytes;
 		p->m_nDirtyHi = 0;
 		p->m_bDiscard = false;
-		g_Sum.nBufBytes += p->m_Desc.Size;
+		return m->pObject;
+	}
+
+	void DoBuffer(const CmdBuffer& m)
+	{
+		if (!m.pObject->nName)
+			glGenBuffers(1, &m.pObject->nName);
+		const GLenum Target = m.bIndices ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER;
+		glBindBuffer(Target, m.pObject->nName);
+		glBufferData(Target, m.nBytes, m.pHeap ? m.pHeap : (const BYTE*)(&m + 1), m.bDynamic ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
+		g_Sum.nBufBytes += m.nBytes;
+		FreeHeap(m.pHeap, m.nBytes);
 		CheckError("buffer upload");
 	}
 
@@ -370,21 +566,27 @@ namespace
 		GLShader*& p = g_Shaders[nolf2_shader_hash(pDevice)];
 		if (p)
 			return p;
-		p = new GLShader;
-		const uint64_t nStart = Now();
+		p = new GLShader();
 		nolf2_shader_make(pDevice, p->Desc);
+		p->sKey = nolf2_shader_key(pDevice) + " | " + nolf2_pipeline_key(pDevice);
+		return p;
+	}
+
+	void MakeShader(GLShader* p)
+	{
+		static UINT s_nShaders;
+		const uint64_t nStart = Now();
+		p->bMade = true;
 		p->nVS = Compile(GL_CG_VERTEX_SHADER_EXT, p->Desc.sVertex);
 		p->nFS = Compile(GL_CG_FRAGMENT_SHADER_EXT, p->Desc.sFragment);
 		p->bOK = p->nVS && p->nFS && p->Desc.nVC <= NOLF2_MAX_VC;
 		const uint64_t nTime = Now() - nStart;
 		g_Sum.nCompile += nTime;
-		fprintf(g_pLog, "%u new shader %u: %s | %s | %.1f ms%s%s%s\n", g_nFrame, (unsigned)g_Shaders.size(),
-			nolf2_shader_key(pDevice).c_str(), nolf2_pipeline_key(pDevice).c_str(), nTime / 1000.0f,
+		fprintf(g_pLog, "%u new shader %u: %s | %.1f ms%s%s%s\n", g_nFrame, ++s_nShaders, p->sKey.c_str(), nTime / 1000.0f,
 			p->bOK ? "" : " FAILED", p->Desc.sProblem.empty() ? "" : " NOT DONE: ", p->Desc.sProblem.c_str());
 		p->Desc.sVertex.clear();
 		p->Desc.sFragment.clear();
 		fflush(g_pLog);
-		return p;
 	}
 
 	DWORD BlendState(const DWORD* rs)
@@ -399,14 +601,21 @@ namespace
 		Program*& p = g_Programs[(uint64_t)(uintptr_t)pShader << 32 | nBlend];
 		if (p)
 			return p;
-		p = new Program;
+		p = new Program();
 		p->pShader = pShader;
-		p->nName = 0;
-		p->bSet = false;
+		p->aVC.resize(pShader->Desc.nVC * 4);
+		return p;
+	}
+
+	void MakeProgram(Program* p)
+	{
+		p->bMade = true;
+		GLShader* pShader = p->pShader;
+		if (!pShader->bMade)
+			MakeShader(pShader);
 		if (!pShader->bOK)
-			return p;
+			return;
 		const Nolf2Shader& d = pShader->Desc;
-		p->aVC.resize(d.nVC * 4);
 		GLuint n = glCreateProgram();
 		glAttachShader(n, pShader->nVS);
 		glAttachShader(n, pShader->nFS);
@@ -418,8 +627,8 @@ namespace
 		CheckError("link");
 		if (!bOK)
 		{
-			fprintf(g_pLog, "%u did not link: %s\n", g_nFrame, nolf2_shader_key(pDevice).c_str());
-			return p;
+			fprintf(g_pLog, "%u did not link: %s\n", g_nFrame, pShader->sKey.c_str());
+			return;
 		}
 		p->nName = n;
 		p->nVC = glGetUniformLocation(n, "vc");
@@ -433,15 +642,12 @@ namespace
 				glUniform1i(glGetUniformLocation(n, a), i);
 			}
 		CheckError("program");
-		return p;
 	}
 
 	// --- The fixed state ---------------------------------------------------
 
-	void SetArea(IDirect3DDevice8* pDevice, bool bRHW)
+	void SetArea(const D3DVIEWPORT8& v, LONG h, bool bRHW)
 	{
-		const D3DVIEWPORT8& v = pDevice->m_State.Viewport;
-		const LONG h = (LONG)pDevice->m_pTarget->m_Desc.Height;
 		// A transformed vertex brings its own depth, not the viewport's range
 		D3DVIEWPORT8 w = v;
 		if (bRHW)
@@ -479,57 +685,63 @@ namespace
 		return n < 9 ? k_a[n] : GL_KEEP;
 	}
 
-	void SetFixed(const DWORD* rs, DWORD nBlend)
+	// Each state in a word, whole: the drawing thread has only these
+	void PackFixed(const DWORD* rs, CmdDraw& d)
 	{
-		if (g_GL.nBlend != nBlend)
+		d.nDepth = rs[D3DRS_ZENABLE] ? 1 | (rs[D3DRS_ZWRITEENABLE] ? 2 : 0) | rs[D3DRS_ZFUNC] << 4 : 0;
+		d.nBias = rs[D3DRS_ZBIAS];
+		d.nStencil = rs[D3DRS_STENCILENABLE] ? 1 | rs[D3DRS_STENCILFUNC] << 4 | rs[D3DRS_STENCILFAIL] << 8
+			| rs[D3DRS_STENCILZFAIL] << 12 | rs[D3DRS_STENCILPASS] << 16 | (rs[D3DRS_STENCILREF] & 255) << 20 : 0;
+		d.nStencilMask = (rs[D3DRS_STENCILMASK] & 255) | (rs[D3DRS_STENCILWRITEMASK] & 255) << 8;
+		d.nCull = rs[D3DRS_CULLMODE];
+	}
+
+	void SetFixed(const CmdDraw& d)
+	{
+		if (g_GL.nBlend != d.nBlend)
 		{
-			g_GL.nBlend = nBlend;
-			Enable(GL_BLEND, nBlend & 1);
-			if (nBlend & 1)
+			const DWORD n = g_GL.nBlend = d.nBlend;
+			Enable(GL_BLEND, n & 1);
+			if (n & 1)
 			{
 				static const GLenum k_aOp[6] = { GL_FUNC_ADD, GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT, GL_MIN, GL_MAX };
-				DWORD nSrc = rs[D3DRS_SRCBLEND], nDst = rs[D3DRS_DESTBLEND];
+				DWORD nSrc = n >> 4 & 15, nDst = n >> 8 & 15;
 				if (nSrc == D3DBLEND_BOTHSRCALPHA) { nSrc = D3DBLEND_SRCALPHA; nDst = D3DBLEND_INVSRCALPHA; }
 				if (nSrc == D3DBLEND_BOTHINVSRCALPHA) { nSrc = D3DBLEND_INVSRCALPHA; nDst = D3DBLEND_SRCALPHA; }
 				glBlendFunc(BlendFactor(nSrc), BlendFactor(nDst));
-				glBlendEquation(k_aOp[rs[D3DRS_BLENDOP] % 6]);
+				glBlendEquation(k_aOp[(n >> 12 & 15) % 6]);
 			}
-			const DWORD m = nBlend >> 16;
+			const DWORD m = n >> 16;
 			glColorMask(m & 1 ? GL_TRUE : GL_FALSE, m & 2 ? GL_TRUE : GL_FALSE, m & 4 ? GL_TRUE : GL_FALSE, m & 8 ? GL_TRUE : GL_FALSE);
 		}
-		const DWORD nDepth = rs[D3DRS_ZENABLE] ? 1 | (rs[D3DRS_ZWRITEENABLE] ? 2 : 0) | rs[D3DRS_ZFUNC] << 4 : 0;
-		if (g_GL.nDepth != nDepth)
+		if (g_GL.nDepth != d.nDepth)
 		{
-			g_GL.nDepth = nDepth;
-			Enable(GL_DEPTH_TEST, nDepth & 1);
-			glDepthMask(nDepth & 2 ? GL_TRUE : GL_FALSE);
-			if (nDepth)
-				glDepthFunc(GL_NEVER + rs[D3DRS_ZFUNC] - 1);	// the same order
+			const DWORD n = g_GL.nDepth = d.nDepth;
+			Enable(GL_DEPTH_TEST, n & 1);
+			glDepthMask(n & 2 ? GL_TRUE : GL_FALSE);
+			if (n)
+				glDepthFunc(GL_NEVER + (n >> 4) - 1);	// the same order
 		}
-		if (g_GL.nBias != rs[D3DRS_ZBIAS])
+		if (g_GL.nBias != d.nBias)
 		{
-			g_GL.nBias = rs[D3DRS_ZBIAS];
+			g_GL.nBias = d.nBias;
 			Enable(GL_POLYGON_OFFSET_FILL, g_GL.nBias != 0);
 			glPolygonOffset(-(float)g_GL.nBias, -(float)g_GL.nBias);
 		}
-		const DWORD nStencil = rs[D3DRS_STENCILENABLE] ? 1 | rs[D3DRS_STENCILFUNC] << 4 | rs[D3DRS_STENCILFAIL] << 8
-			| rs[D3DRS_STENCILZFAIL] << 12 | rs[D3DRS_STENCILPASS] << 16 | (rs[D3DRS_STENCILREF] & 255) << 20 : 0;
-		const DWORD nMask = (rs[D3DRS_STENCILMASK] & 255) | (rs[D3DRS_STENCILWRITEMASK] & 255) << 8;
-		if (g_GL.nStencil != nStencil || (nStencil && g_GL.nStencilMask != nMask))
+		if (g_GL.nStencil != d.nStencil || (d.nStencil && g_GL.nStencilMask != d.nStencilMask))
 		{
-			g_GL.nStencil = nStencil;
-			g_GL.nStencilMask = nMask;
-			Enable(GL_STENCIL_TEST, nStencil != 0);
-			if (nStencil)
+			const DWORD n = g_GL.nStencil = d.nStencil, nMask = g_GL.nStencilMask = d.nStencilMask;
+			Enable(GL_STENCIL_TEST, n != 0);
+			if (n)
 			{
-				glStencilFunc(GL_NEVER + rs[D3DRS_STENCILFUNC] - 1, rs[D3DRS_STENCILREF] & 255, nMask & 255);
-				glStencilOp(StencilOp(rs[D3DRS_STENCILFAIL]), StencilOp(rs[D3DRS_STENCILZFAIL]), StencilOp(rs[D3DRS_STENCILPASS]));
+				glStencilFunc(GL_NEVER + (n >> 4 & 15) - 1, n >> 20 & 255, nMask & 255);
+				glStencilOp(StencilOp(n >> 8 & 15), StencilOp(n >> 12 & 15), StencilOp(n >> 16 & 15));
 				glStencilMask(nMask >> 8);
 			}
 		}
-		if (g_GL.nCull != rs[D3DRS_CULLMODE])
+		if (g_GL.nCull != d.nCull)
 		{
-			g_GL.nCull = rs[D3DRS_CULLMODE];
+			g_GL.nCull = d.nCull;
 			Enable(GL_CULL_FACE, g_GL.nCull != D3DCULL_NONE);
 			// The faces to drop are the ones wound the named way on the screen
 			glFrontFace(g_GL.nCull == D3DCULL_CCW ? GL_CW : GL_CCW);
@@ -613,8 +825,7 @@ namespace
 			d->SetTexture(0, NULL);
 			t->Release();
 		}
-		Capture(0);
-		vglSwapBuffers(GL_FALSE);
+		Run([](void*) { Capture(0); vglSwapBuffers(GL_FALSE); }, NULL);
 		// As the device was made
 		D3DPRESENT_PARAMETERS PP = d->m_PP;
 		d->Reset(&PP);
@@ -629,34 +840,281 @@ namespace
 		nolf2_log("d3d8: free memory %s: main %d KB, video %d KB, contiguous %d KB", pWhen,
 			m.size_user >> 10, m.size_cdram >> 10, m.size_phycont >> 10);
 	}
+
+	// --- The drawing thread ------------------------------------------------
+
+	void StartGL(void*)
+	{
+		LogMemory("before vitaGL");
+		vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
+		// Away from the game's core and this one
+		vglSetupGarbageCollector(0x10000100, SCE_KERNEL_CPU_MASK_USER_2);
+		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
+		// system's libraries
+		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
+		LogMemory("after vitaGL");
+		// GL_TRUE means that it fell back to a smaller size
+		nolf2_log("d3d8: vitaGL started (%d), vendor %s", (int)bOK, (const char*)glGetString(GL_VENDOR));
+		vglWaitVblankStart(GL_TRUE);
+		ForgetState();
+		glEnable(GL_SCISSOR_TEST);
+		CheckError("start");
+	}
+
+	void DoDraw(const CmdDraw& d)
+	{
+		const uint64_t nStart = Now();
+		const uint64_t nCompiled = g_Sum.nCompile;
+		Program* p = d.pProgram;
+		if (!p->bMade)
+			MakeProgram(p);
+		const Nolf2Shader& S = p->pShader->Desc;
+		const BYTE* pData = (const BYTE*)(&d + 1);
+		if (!p->nName)
+			++g_Sum.nSkipped;
+		else
+		{
+			SetArea(d.Viewport, (LONG)d.nTargetHeight, S.bRHW);
+			SetFixed(d);
+			if (g_GL.pProgram != p)
+			{
+				g_GL.pProgram = p;
+				glUseProgram(p->nName);
+			}
+			if (d.bVC)
+			{
+				glUniform4fv(p->nVC, S.nVC, (const float*)pData);
+				pData += S.nVC * 16;
+			}
+			if (d.bFC)
+			{
+				glUniform4fv(p->nFC, NOLF2_FC, (const float*)pData);
+				pData += NOLF2_FC * 16;
+			}
+			if (d.pHeap)
+				pData = d.pHeap;
+			for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+				if (S.aStages[i].bSampled)
+				{
+					BindTexture(i, S.aStages[i].bCube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D, d.aStages[i].pObject->nName);
+					UseSampler(i, d.aStages[i].nSampler);
+				}
+			glBindBuffer(GL_ARRAY_BUFFER, d.bVerts ? 0 : d.pVB->nName);
+			const DWORD nAttrs = (1u << S.nAttrs) - 1;
+			for (UINT i = 0; i < 16; ++i)
+				if ((nAttrs ^ g_GL.nAttrs) >> i & 1)
+				{
+					if (nAttrs >> i & 1)
+						glEnableVertexAttribArray(i);
+					else
+						glDisableVertexAttribArray(i);
+				}
+			g_GL.nAttrs = nAttrs;
+			const BYTE* pVerts = d.bVerts ? pData : NULL;
+			for (UINT i = 0; i < S.nAttrs; ++i)
+			{
+				const Nolf2Attr& a = S.aAttrs[i];
+				glVertexAttribPointer(i, a.nSize, a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT, a.bColor ? GL_TRUE : GL_FALSE, d.nStride, pVerts + a.nOffset);
+			}
+			if (!d.bIndexed)
+				glDrawArrays(d.Mode, d.nStart, d.nCount);
+			else
+			{
+				// The index of a vertex past the last one an indexed draw reaches is
+				// what vitaGL sizes its copy of given vertices by
+				glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, d.bIndices ? 0 : d.pIB->nName);
+				const BYTE* pIndices = d.bIndices ? pData + d.nVertBytes : (const BYTE*)(uintptr_t)(d.nStart * 2);
+				glDrawRangeElementsBaseVertex(d.Mode, d.nMin, d.nMin + d.nVerts - 1, d.nCount, GL_UNSIGNED_SHORT, (void*)pIndices, d.nBase);
+			}
+			CheckError("draw");
+		}
+		if (d.pHeap)
+			FreeHeap(d.pHeap, d.nVertBytes + (d.bIndices ? d.nCount * 2 : 0));
+		g_Sum.nDraw += Now() - nStart - (g_Sum.nCompile - nCompiled);
+	}
+
+	void DoClear(const CmdClear& c)
+	{
+		const D3DRECT* pRects = (const D3DRECT*)(&c + 1);
+		GLbitfield n = 0;
+		if (c.nFlags & D3DCLEAR_TARGET)
+		{
+			n |= GL_COLOR_BUFFER_BIT;
+			glClearColor(((c.Color >> 16) & 255) / 255.0f, ((c.Color >> 8) & 255) / 255.0f, (c.Color & 255) / 255.0f, (c.Color >> 24) / 255.0f);
+		}
+		if (c.nFlags & D3DCLEAR_ZBUFFER)
+		{
+			n |= GL_DEPTH_BUFFER_BIT;
+			glClearDepthf(c.fZ);
+			glDepthMask(GL_TRUE);
+			g_GL.nDepth = ~0u;
+		}
+		if (c.nFlags & D3DCLEAR_STENCIL)
+		{
+			n |= GL_STENCIL_BUFFER_BIT;
+			glClearStencil(c.nStencil & 255);
+			glStencilMask(255);
+			g_GL.nStencil = ~0u;
+		}
+		const LONG h = (LONG)c.nTargetHeight;
+		SetArea(c.Viewport, h, false);
+		if (!c.nRects)
+			glClear(n);
+		else
+		{
+			const RECT v = g_GL.Scissor;
+			for (DWORD i = 0; i < c.nRects; ++i)
+			{
+				const LONG x1 = pRects[i].x1 > v.left ? pRects[i].x1 : v.left, y1 = pRects[i].y1 > v.top ? pRects[i].y1 : v.top;
+				const LONG x2 = pRects[i].x2 < v.right ? pRects[i].x2 : v.right, y2 = pRects[i].y2 < v.bottom ? pRects[i].y2 : v.bottom;
+				if (x1 >= x2 || y1 >= y2)
+					continue;
+				glScissor(x1, h - y2, x2 - x1, y2 - y1);
+				glClear(n);
+			}
+			glScissor(v.left, h - v.bottom, v.right - v.left, v.bottom - v.top);
+		}
+		CheckError("clear");
+	}
+
+	void DoPresent(const CmdPresent& c)
+	{
+		g_nFrame = c.nFrame;
+		if (c.bCapture)
+			Capture(g_nFrame);
+		const uint64_t nStart = Now();
+		vglSwapBuffers(GL_FALSE);
+		for (size_t i = 0; i < g_FreeTextures.size(); ++i)
+		{
+			if (g_FreeTextures[i]->nName)
+				glDeleteTextures(1, &g_FreeTextures[i]->nName);
+			delete g_FreeTextures[i];
+		}
+		if (!g_FreeTextures.empty())	// a name may come back for another texture
+			memset(g_GL.aTextures, 0xff, sizeof(g_GL.aTextures));
+		g_FreeTextures.clear();
+		for (size_t i = 0; i < g_FreeBuffers.size(); ++i)
+		{
+			if (g_FreeBuffers[i]->nName)
+				glDeleteBuffers(1, &g_FreeBuffers[i]->nName);
+			delete g_FreeBuffers[i];
+		}
+		g_FreeBuffers.clear();
+		CheckError("present");
+		g_Sum.nPresent += Now() - nStart;
+		if (c.bReport)
+		{
+			const float f = 1.0f / k_nReport;
+			const GameCounts& g = c.Game;
+			fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f); game: recording %.2f ms, waiting %.2f ms;"
+				" thread: draws %.2f ms, uploads %.2f ms, compiling %.2f ms, present %.2f ms; KB: tex %.1f buffers %.1f |"
+				" programs %u, samplers %u, free KB: video %u, main %u, contiguous %u\n",
+				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nRecord * f / 1000, g.nWait * f / 1000,
+				g_Sum.nDraw * f / 1000, g_Sum.nUpload * f / 1000, g_Sum.nCompile * f / 1000, g_Sum.nPresent * f / 1000,
+				g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, c.nPrograms, (unsigned)g_Samplers.size(),
+				(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
+			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
+		}
+		sceKernelSignalSema(g_Frames, 1);
+	}
+
+	std::atomic<bool> g_bStop(false);
+	SceUID g_Stopped = -1;
+
+	// From the watchdog, before it ends the process. The thread may be waiting
+	// for commands: it is woken. A hung thread must not keep the process alive.
+	void StopDrawing()
+	{
+		g_bStop.store(true);
+		sceKernelSignalSema(g_Wake, 1);
+		SceUInt nTimeout = 1000000;
+		if (sceKernelWaitSema(g_Stopped, 1, &nTimeout) < 0)
+			nolf2_log("d3d8: the drawing thread did not stop");
+	}
+
+	int RenderThread(SceSize, void*)
+	{
+		UINT nRead = 0;
+		for (;;)
+		{
+			if (g_bStop.load())
+			{
+				glFinish();
+				sceKernelSignalSema(g_Stopped, 1);
+				sceKernelExitThread(0);
+			}
+			if (nRead == g_nPublished.load())
+			{
+				g_bSleeping.store(true);
+				if (nRead == g_nPublished.load())
+					sceKernelWaitSema(g_Wake, 1, NULL);
+				g_bSleeping.store(false);
+				continue;	// a signal too many only comes back here
+			}
+			const Cmd* c = (const Cmd*)(g_pRing + (nRead & (k_nRing - 1)));
+			switch (c->nType)
+			{
+			case CMD_CALL: ((const CmdCall*)c)->pfn(((const CmdCall*)c)->pArg); break;
+			case CMD_TEXTURE: case CMD_BUFFER:
+			{
+				const uint64_t nStart = Now();
+				if (c->nType == CMD_TEXTURE)
+					DoTexture(*(const CmdTexture*)c);
+				else
+					DoBuffer(*(const CmdBuffer*)c);
+				g_Sum.nUpload += Now() - nStart;
+				break;
+			}
+			case CMD_DRAW: DoDraw(*(const CmdDraw*)c); break;
+			case CMD_CLEAR: DoClear(*(const CmdClear*)c); break;
+			case CMD_PRESENT: DoPresent(*(const CmdPresent*)c); break;
+			case CMD_FREE_TEXTURE: g_FreeTextures.push_back(((const CmdFree*)c)->pObject); break;
+			case CMD_FREE_BUFFER: g_FreeBuffers.push_back(((const CmdFree*)c)->pObject); break;
+			default: break;
+			}
+			nRead += c->nSize;
+			g_nRead.store(nRead);
+		}
+		return 0;
+	}
 }
+
+extern void (*g_pfnNolf2StopDrawing)();	// vita_main.cpp
 
 bool nolf2_r_init(IDirect3DDevice8* pDevice)
 {
 	if (g_bInit)	// vitaGL starts once in a process
 	{
 		Lock l;
-		ForgetState();
+		Run([](void*) { ForgetState(); }, NULL);
 		return true;
 	}
 	g_pLog = fopen("d3d8.log", "w");
-	if (!g_pLog)
+	g_pRing = (BYTE*)memalign(16, k_nRing);
+	if (!g_pLog || !g_pRing)
 		return false;
 	sceKernelCreateLwMutex(&g_Mutex, "d3d8", SCE_KERNEL_MUTEX_ATTR_RECURSIVE, 0, NULL);
+	g_Wake = sceKernelCreateSema("d3d8 wake", 0, 0, 1, NULL);
+	g_Done = sceKernelCreateSema("d3d8 done", 0, 0, 1, NULL);
+	g_Frames = sceKernelCreateSema("d3d8 frames", 0, 1, 2, NULL);
+	// The game's thread and this one each keep to a core; the others go where
+	// there is room
+	const SceUID nThread = sceKernelCreateThread("nolf2_draw", RenderThread, 0x10000100, 1024 * 1024, 0,
+		SCE_KERNEL_CPU_MASK_USER_1, NULL);
+	if (g_Wake < 0 || g_Done < 0 || g_Frames < 0 || nThread < 0 || sceKernelStartThread(nThread, 0, NULL) < 0)
+	{
+		nolf2_log("d3d8: no drawing thread (0x%08x)", (unsigned)nThread);
+		return false;
+	}
+	const int nMask = sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
+	nolf2_log("d3d8: drawing on core 1, the game on core 0 (0x%08x)", (unsigned)nMask);
 	Lock l;
-	LogMemory("before vitaGL");
-	vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
-	// 24 MB of main memory stay out of vitaGL's pools, for threads and the
-	// system's libraries
-	const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
-	LogMemory("after vitaGL");
-	// GL_TRUE means that it fell back to a smaller size
-	nolf2_log("d3d8: vitaGL started (%d), vendor %s", (int)bOK, (const char*)glGetString(GL_VENDOR));
-	vglWaitVblankStart(GL_TRUE);
+	Run(StartGL, NULL);
 	g_bInit = true;
-	ForgetState();
-	glEnable(GL_SCISSOR_TEST);
-	CheckError("start");
+	atexit(AtExit);
+	g_Stopped = sceKernelCreateSema("nolf2_stopped", 0, 0, 1, NULL);
+	if (g_Stopped >= 0)
+		g_pfnNolf2StopDrawing = StopDrawing;
 	if (FILE* f = fopen("capture.txt", "r"))
 	{
 		unsigned n;
@@ -674,91 +1132,105 @@ void nolf2_r_term() {}
 void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 {
 	Lock l;
-	const uint64_t nStart = Now();
-	++g_Sum.nDraws;
+	const uint64_t nStart = Now(), nWaited = g_Game.nWait;
+	++g_Game.nDraws;
 	if (g_bTarget)
 	{
-		++g_Sum.nDropped;
+		++g_Game.nDropped;
 		return;
 	}
 	const Nolf2D3DState& s = pDevice->m_State;
-	const DWORD nBlend = BlendState(s.aRS);
-	Program* p = FindProgram(pDevice, nBlend);
-	if (!p->nName || !s.Viewport.Width || !s.Viewport.Height)
+	if (!s.Viewport.Width || !s.Viewport.Height)
 	{
-		++g_Sum.nSkipped;
+		++g_Game.nSkipped;
 		return;
 	}
+	const DWORD nBlend = BlendState(s.aRS);
+	Program* p = FindProgram(pDevice, nBlend);
 	const Nolf2Shader& S = p->pShader->Desc;
-	SetArea(pDevice, S.bRHW);
-	SetFixed(s.aRS, nBlend);
-	if (g_GL.pProgram != p)
+
+	// What the draw reads goes before it
+	bool bOK = S.nVC <= NOLF2_MAX_VC;
+	for (UINT i = 0; bOK && i < NOLF2_D3D_STAGES; ++i)
+		if (S.aStages[i].bSampled)
+			bOK = SendTexture(s.aTextures[i]);
+	GLObject *pVB = NULL, *pIB = NULL;
+	if (bOK && !d.pVerts)
+		bOK = (pVB = SendBuffer(s.aStreams[0].p, false)) != NULL;
+	if (bOK && d.bIndexed && !d.pIndices)
+		bOK = (pIB = SendBuffer(s.pIndices, true)) != NULL;
+	const UINT nCount = nolf2_prim_verts(d.Type, d.nPrims);
+	const UINT nVertBytes = d.pVerts ? ((d.bIndexed ? d.nMin + d.nVerts : d.nStart + nCount) * d.nStride + 15) & ~15u : 0;
+	const UINT nGiven = nVertBytes + (d.pIndices ? nCount * 2 : 0);
+	BYTE* pHeap = NULL;
+	if (bOK && nGiven > k_nInline)
+		bOK = (pHeap = AllocHeap(nGiven)) != NULL;
+	if (!bOK)
 	{
-		g_GL.pProgram = p;
-		glUseProgram(p->nName);
+		++g_Game.nSkipped;
+		return;
 	}
 
 	float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_FC][4];
 	nolf2_shader_vertex_constants(pDevice, S, aVC);
 	nolf2_shader_fragment_constants(pDevice, aFC);
-	if (S.nVC && (!p->bSet || memcmp(&p->aVC[0], aVC, S.nVC * 16)))
-	{
-		memcpy(&p->aVC[0], aVC, S.nVC * 16);
-		glUniform4fv(p->nVC, S.nVC, &aVC[0][0]);
-	}
-	if (!p->bSet || memcmp(p->aFC, aFC, sizeof(aFC)))
-	{
-		memcpy(p->aFC, aFC, sizeof(aFC));
-		glUniform4fv(p->nFC, NOLF2_FC, &aFC[0][0]);
-	}
+	const bool bVC = S.nVC && (!p->bSet || memcmp(&p->aVC[0], aVC, S.nVC * 16));
+	const bool bFC = !p->bSet || memcmp(p->aFC, aFC, sizeof(aFC));
 	p->bSet = true;
 
+	static const GLenum k_aMode[7] = { GL_POINTS, GL_POINTS, GL_LINES, GL_LINE_STRIP, GL_TRIANGLES, GL_TRIANGLE_STRIP, GL_TRIANGLE_FAN };
+	CmdDraw* c = Push<CmdDraw>(CMD_DRAW, (bVC ? S.nVC * 16 : 0) + (bFC ? sizeof(aFC) : 0) + (pHeap ? 0 : nGiven));
+	c->pProgram = p;
+	c->nBlend = nBlend;
+	PackFixed(s.aRS, *c);
+	c->Viewport = s.Viewport;
+	c->nTargetHeight = pDevice->m_pTarget->m_Desc.Height;
 	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
 		if (S.aStages[i].bSampled)
 		{
-			UseTexture(i, s.aTextures[i]);
-			UseSampler(i, s.aTSS[i], S.aStages[i].bCube ? 1 : s.aTextures[i]->m_nLevels);
+			IDirect3DBaseTexture8* t = s.aTextures[i];
+			const bool bCube = t->m_Type == D3DRTYPE_CUBETEXTURE;
+			c->aStages[i].pObject = (GLObject*)(uintptr_t)(bCube ? ((IDirect3DCubeTexture8*)t)->m_nGLName : ((IDirect3DTexture8*)t)->m_nGLName);
+			c->aStages[i].nSampler = SamplerKey(s.aTSS[i], bCube ? 1 : t->m_nLevels);
 		}
-
-	const BYTE* pVerts = (const BYTE*)d.pVerts;
-	if (pVerts)
-		glBindBuffer(GL_ARRAY_BUFFER, 0);
-	else
-		UseBuffer(s.aStreams[0].p, GL_ARRAY_BUFFER);
-	const DWORD nAttrs = (1u << S.nAttrs) - 1;
-	for (UINT i = 0; i < 16; ++i)
-		if ((nAttrs ^ g_GL.nAttrs) >> i & 1)
-		{
-			if (nAttrs >> i & 1)
-				glEnableVertexAttribArray(i);
-			else
-				glDisableVertexAttribArray(i);
-		}
-	g_GL.nAttrs = nAttrs;
-	for (UINT i = 0; i < S.nAttrs; ++i)
+	c->pVB = pVB;
+	c->pIB = pIB;
+	c->Mode = k_aMode[(UINT)d.Type % 7];
+	c->nStart = d.nStart;
+	c->nCount = nCount;
+	c->nMin = d.nMin;
+	c->nVerts = d.nVerts;
+	c->nBase = d.pVerts ? 0 : s.nBaseVertex;
+	c->nStride = d.nStride;
+	c->nVertBytes = nVertBytes;
+	c->bIndexed = d.bIndexed;
+	c->bVC = bVC;
+	c->bFC = bFC;
+	c->bVerts = d.pVerts != NULL;
+	c->bIndices = d.pIndices != NULL;
+	c->pHeap = pHeap;
+	BYTE* pTo = (BYTE*)(c + 1);
+	if (bVC)
 	{
-		const Nolf2Attr& a = S.aAttrs[i];
-		glVertexAttribPointer(i, a.nSize, a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT, a.bColor ? GL_TRUE : GL_FALSE, d.nStride, pVerts + a.nOffset);
+		memcpy(&p->aVC[0], aVC, S.nVC * 16);
+		memcpy(pTo, aVC, S.nVC * 16);
+		pTo += S.nVC * 16;
 	}
-
-	static const GLenum k_aMode[7] = { GL_POINTS, GL_POINTS, GL_LINES, GL_LINE_STRIP, GL_TRIANGLES, GL_TRIANGLE_STRIP, GL_TRIANGLE_FAN };
-	const GLenum Mode = k_aMode[(UINT)d.Type % 7];
-	const UINT nCount = nolf2_prim_verts(d.Type, d.nPrims);
-	if (!d.bIndexed)
-		glDrawArrays(Mode, d.nStart, nCount);
-	else
+	if (bFC)
 	{
-		// The index of a vertex past the last one an indexed draw reaches is
-		// what vitaGL sizes its copy of given vertices by
-		if (d.pIndices)
-			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-		else
-			UseBuffer(s.pIndices, GL_ELEMENT_ARRAY_BUFFER);
-		const BYTE* pIndices = d.pIndices ? (const BYTE*)d.pIndices : (const BYTE*)(uintptr_t)(d.nStart * 2);
-		glDrawRangeElementsBaseVertex(Mode, d.nMin, d.nMin + d.nVerts - 1, nCount, GL_UNSIGNED_SHORT, (void*)pIndices, d.pVerts ? 0 : s.nBaseVertex);
+		memcpy(p->aFC, aFC, sizeof(aFC));
+		memcpy(pTo, aFC, sizeof(aFC));
+		pTo += sizeof(aFC);
 	}
-	CheckError("draw");
-	g_Sum.nDraw += Now() - nStart;
+	if (pHeap)
+		pTo = pHeap;
+	if (d.pVerts)
+		memcpy(pTo, d.pVerts, (d.bIndexed ? d.nMin + d.nVerts : d.nStart + nCount) * d.nStride);
+	if (d.pIndices)
+		memcpy(pTo + nVertBytes, d.pIndices, nCount * 2);
+	if (++g_nUnpublished >= 32)
+		Publish();
+	g_Game.nRecord += Now() - nStart - (g_Game.nWait - nWaited);
 }
 
 void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil)
@@ -766,45 +1238,18 @@ void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRect
 	Lock l;
 	if (g_bTarget)
 		return;
-	GLbitfield n = 0;
-	if (Flags & D3DCLEAR_TARGET)
-	{
-		n |= GL_COLOR_BUFFER_BIT;
-		glClearColor(((Color >> 16) & 255) / 255.0f, ((Color >> 8) & 255) / 255.0f, (Color & 255) / 255.0f, (Color >> 24) / 255.0f);
-	}
-	if (Flags & D3DCLEAR_ZBUFFER)
-	{
-		n |= GL_DEPTH_BUFFER_BIT;
-		glClearDepthf(Z);
-		glDepthMask(GL_TRUE);
-		g_GL.nDepth = ~0u;
-	}
-	if (Flags & D3DCLEAR_STENCIL)
-	{
-		n |= GL_STENCIL_BUFFER_BIT;
-		glClearStencil(Stencil & 255);
-		glStencilMask(255);
-		g_GL.nStencil = ~0u;
-	}
-	SetArea(pDevice, false);
-	if (!nRects || !pRects)
-		glClear(n);
-	else
-	{
-		const RECT v = g_GL.Scissor;
-		const LONG h = (LONG)pDevice->m_pTarget->m_Desc.Height;
-		for (DWORD i = 0; i < nRects; ++i)
-		{
-			const LONG x1 = pRects[i].x1 > v.left ? pRects[i].x1 : v.left, y1 = pRects[i].y1 > v.top ? pRects[i].y1 : v.top;
-			const LONG x2 = pRects[i].x2 < v.right ? pRects[i].x2 : v.right, y2 = pRects[i].y2 < v.bottom ? pRects[i].y2 : v.bottom;
-			if (x1 >= x2 || y1 >= y2)
-				continue;
-			glScissor(x1, h - y2, x2 - x1, y2 - y1);
-			glClear(n);
-		}
-		glScissor(v.left, h - v.bottom, v.right - v.left, v.bottom - v.top);
-	}
-	CheckError("clear");
+	if (!pRects)
+		nRects = 0;
+	CmdClear* c = Push<CmdClear>(CMD_CLEAR, nRects * sizeof(D3DRECT));
+	c->nRects = nRects;
+	c->nFlags = Flags;
+	c->Color = Color;
+	c->fZ = Z;
+	c->nStencil = Stencil;
+	c->Viewport = pDevice->m_State.Viewport;
+	c->nTargetHeight = pDevice->m_pTarget->m_Desc.Height;
+	if (nRects)
+		memcpy(c + 1, pRects, nRects * sizeof(D3DRECT));
 }
 
 void nolf2_r_set_target(IDirect3DDevice8* pDevice)
@@ -815,7 +1260,7 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 	if (g_bTarget && !s_bLogged)
 	{
 		s_bLogged = true;
-		fprintf(g_pLog, "%u render target %ux%u: its draws are dropped\n", g_nFrame,
+		fprintf(g_pLog, "%u render target %ux%u: its draws are dropped\n", g_nGameFrame,
 			pDevice->m_pTarget->m_Desc.Width, pDevice->m_pTarget->m_Desc.Height);
 	}
 }
@@ -823,51 +1268,35 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 void nolf2_r_present(IDirect3DDevice8*)
 {
 	Lock l;
-	++g_nFrame;
-	if (g_Captures.count(g_nFrame))
-		Capture(g_nFrame);
+	++g_nGameFrame;
+	CmdPresent* c = Push<CmdPresent>(CMD_PRESENT);
+	c->nFrame = g_nGameFrame;
+	c->bCapture = g_Captures.count(g_nGameFrame) != 0;
+	c->bReport = g_nGameFrame % k_nReport == 0;
+	c->nPrograms = (UINT)g_Programs.size();
+	c->Game = g_Game;
+	if (c->bReport)
+		memset(&g_Game, 0, sizeof(g_Game));
+	Publish();
+	// Until the frame before this one is done
 	const uint64_t nStart = Now();
-	vglSwapBuffers(GL_FALSE);
-	if (!g_FreeTextures.empty())
-	{
-		glDeleteTextures((GLsizei)g_FreeTextures.size(), &g_FreeTextures[0]);
-		g_FreeTextures.clear();
-		// A name may come back for another texture
-		memset(g_GL.aTextures, 0xff, sizeof(g_GL.aTextures));
-	}
-	if (!g_FreeBuffers.empty())
-	{
-		glDeleteBuffers((GLsizei)g_FreeBuffers.size(), &g_FreeBuffers[0]);
-		g_FreeBuffers.clear();
-	}
-	CheckError("present");
-	g_Sum.nPresent += Now() - nStart;
-	if (g_nFrame % k_nReport)
-		return;
-	const float f = 1.0f / k_nReport;
-	fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f) in %.2f ms, present %.2f ms, compiling %.2f ms,"
-		" KB: tex %.1f buffers %.1f | programs %u, samplers %u, free KB: video %u, main %u, contiguous %u\n",
-		g_nFrame, g_Sum.nDraws * f, g_Sum.nDropped * f, g_Sum.nSkipped * f, g_Sum.nDraw * f / 1000, g_Sum.nPresent * f / 1000,
-		g_Sum.nCompile * f / 1000, g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, (unsigned)g_Programs.size(), (unsigned)g_Samplers.size(),
-		(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
-	memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
+	sceKernelWaitSema(g_Frames, 1, NULL);
+	g_Game.nWait += Now() - nStart;
 }
 
 void nolf2_r_locked(D3DRESOURCETYPE, UINT) {}
 
-void nolf2_r_free_texture(IDirect3DBaseTexture8* p)
+static void FreeObject(CmdType Type, DWORD n)
 {
-	const DWORD n = p->m_Type == D3DRTYPE_CUBETEXTURE ? ((IDirect3DCubeTexture8*)p)->m_nGLName : ((IDirect3DTexture8*)p)->m_nGLName;
 	if (!n)
 		return;
 	Lock l;
-	g_FreeTextures.push_back(n);
+	Push<CmdFree>(Type)->pObject = (GLObject*)(uintptr_t)n;
 }
 
-void nolf2_r_free_buffer(D3DRESOURCETYPE, DWORD nGLName)
+void nolf2_r_free_texture(IDirect3DBaseTexture8* p)
 {
-	if (!nGLName)
-		return;
-	Lock l;
-	g_FreeBuffers.push_back(nGLName);
+	FreeObject(CMD_FREE_TEXTURE, p->m_Type == D3DRTYPE_CUBETEXTURE ? ((IDirect3DCubeTexture8*)p)->m_nGLName : ((IDirect3DTexture8*)p)->m_nGLName);
 }
+
+void nolf2_r_free_buffer(D3DRESOURCETYPE, DWORD nGLName) { FreeObject(CMD_FREE_BUFFER, nGLName); }

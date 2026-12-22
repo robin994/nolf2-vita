@@ -832,8 +832,41 @@ alla chiusura del watchdog; con un crash le ultime righe si perdono.
 
 `vita_deploy.py run` accende lo schermo e lo spegne sempre alla fine.
 
-**Manca:** lo sfondo del menu (nero), i render target (ombre, bagliore), il
-bump dell'acqua, i tre pixel shader, la gamma, il confronto con la build PC.
+### F3, terza parte: thread di disegno ed effetti
 
-**Prossimo passo:** il disegno su un thread e un core propri, per avere
-margine; poi i pezzi mancanti.
+**Thread di disegno.** Tutte le chiamate a vitaGL stanno nel thread
+`nolf2_draw` (core 1); il gioco (core 0) scrive i comandi in un anello da
+4 MB e può stare avanti al massimo di un frame. Il collector di vitaGL è sul
+core 2. Il quarto core è disponibile ma non ha ancora lavoro.
+
+- Menu, frame 200 e 700: identici pixel per pixel alla versione a un thread.
+- `c01s01`, scena introduttiva, ~420 draw, ultimi 200 frame della prova:
+
+| ms a frame | un thread | thread di disegno | con gli effetti |
+|---|---|---|---|
+| render sul thread del gioco | 10,2–10,4 | 8,1–8,2 | 8,1–8,2 |
+| di cui registrare i comandi | – | 4,2 | 4,2 |
+| disegno sul core 1 | – | 3,9 | 3,9 |
+| margine medio (`limit`) | 0,2–0,4 | 1,7 | 0,7–1,0 |
+
+Il guadagno è piccolo: il gioco spende ancora 4,2 ms a registrare (stato,
+hash, costanti). Restano frame oltre 17,7 ms (1–6 negli ultimi 200): i 60 fps
+fissi non sono raggiunti. **Prossimo passo:** spostare hash e costanti sul
+thread di disegno.
+
+**Effetti (ClientFX).** Il gioco non ne caricava nessuno: `LoadFxDll` sta in
+`#ifdef WIN32`, che il port non definisce, e senza rispondeva "riuscito". Era
+la causa dello sfondo nero del menu (`MainBackFX`). Tutte le misure dei
+livelli prima di questa sono senza effetti. Ora il modulo si carica, `c01s01`
+mostra cascata e aloni, il menu passa da 14 a 92 draw; lo sfondo del menu non
+è ancora stato fotografato.
+
+**Crash alla chiusura.** 2 prove su 9, dopo il messaggio finale del watchdog:
+`sceKernelExitProcess` mentre il thread era dentro sceGxm (un terzo dump,
+troncato, non è leggibile). Ora il watchdog ferma prima il thread di disegno:
+compila, da provare sulla Vita.
+
+**Manca:** i render target (ombre, bagliore), il bump dell'acqua, i tre pixel
+shader, la gamma, il confronto con la build PC. Da `c12s01`: `GL error 501:
+cube upload`, `Error loading texture 72x96x2446`; da `c01s01`:
+`fx/waterfall2.ltb` con intestazione non valida. Gioco giocato mai misurato.
