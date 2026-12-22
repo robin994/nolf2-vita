@@ -376,3 +376,6 @@ int _mbscmp(const unsigned char* a, const unsigned char* b)
 
 // The game thread's profile (nolf2_prof.h)
 extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT], g_aNolf2ProfFx[NOLF2_PROF_FXTYPES]; }
+
+// A test's request for a picture (vita_padscript.h, d3d8_gl.cpp)
+extern "C" { int g_nNolf2Shot; }

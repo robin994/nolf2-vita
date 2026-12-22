@@ -54,6 +54,8 @@
 
 extern bool g_bNolf2FourthCore;	// vita_main.cpp
 
+extern "C" int g_nNolf2Shot;	// win32_misc.cpp
+
 namespace
 {
 	SceKernelLwMutexWork g_Mutex __attribute__((aligned(8)));
@@ -1585,6 +1587,12 @@ void nolf2_r_present(IDirect3DDevice8* pDevice)
 	++g_nGameFrame;
 	CmdPresent* c = Push<CmdPresent>(CMD_PRESENT);
 	c->nFrame = g_nGameFrame;
+	static int s_nLastShot = 0;
+	if (g_nNolf2Shot != s_nLastShot)
+	{
+		s_nLastShot = g_nNolf2Shot;
+		g_Captures.insert(g_nGameFrame);
+	}
 	c->bCapture = g_Captures.count(g_nGameFrame) != 0;
 	c->bReport = g_nGameFrame % k_nReport == 0;
 	c->Game = g_Game;

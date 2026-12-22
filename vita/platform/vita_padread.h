@@ -38,6 +38,7 @@
 
 #include <psp2/ctrl.h>
 #include <psp2/touch.h>
+#include "vita_padscript.h"
 
 namespace
 {
@@ -96,6 +97,11 @@ namespace
 		memset(&ctrl, 0, sizeof(ctrl));
 		if (sceCtrlPeekBufferPositiveExt2(0, &ctrl, 1) < 0)
 			return false;
+		const unsigned int nRear = PadScript_Apply(&ctrl);
+		if (nRear & 1)
+			pPad->wButtons |= PAD_LEFT_SHOULDER;
+		if (nRear & 2)
+			pPad->wButtons |= PAD_RIGHT_SHOULDER;
 
 		for (i = 0; i < sizeof(s_aMap) / sizeof(s_aMap[0]); i++)
 		{
