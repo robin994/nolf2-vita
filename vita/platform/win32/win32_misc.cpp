@@ -1,6 +1,7 @@
 // The rest of kernel32, user32 and ole32 the game calls: last error, debug
 // output, message boxes, GUIDs, lstr*, wsprintf, FormatMessage.
 
+#include "nolf2_prof.h"
 #include <windows.h>
 
 #include <errno.h>
@@ -372,3 +373,6 @@ int _mbscmp(const unsigned char* a, const unsigned char* b)
 }
 
 } // extern "C"
+
+// The game thread's profile (nolf2_prof.h)
+extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT]; }

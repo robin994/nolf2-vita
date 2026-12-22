@@ -55,6 +55,9 @@
 #include "ScmdConsole.h"
 #include "ScmdConsoleDriver_CShell.h"
 #include "mmsystem.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_prof.h"
+#endif
 
 #ifdef STRICT
 	WNDPROC g_pfnMainWndProc = NULL;
@@ -1853,7 +1856,13 @@ void CGameClientShell::UpdatePlaying()
 		}
 	}
 
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_PLAYER);
+#endif
 	g_pPlayerMgr->UpdatePlaying();
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
 
 	// Update any debugging information...
@@ -1866,7 +1875,13 @@ void CGameClientShell::UpdatePlaying()
 
 	// Update any overlays...
 
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_INTERFACE);
+#endif
 	GetInterfaceMgr( )->UpdateOverlays();
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
 
 	// Render the camera...
@@ -4250,7 +4265,13 @@ void CGameClientShell::RenderCamera(bool bDrawInterface)
 	// Important to update this after the weapon model has been updated
 	// (some fx depend on the position of the weapon model)...
 
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_SFX);
+#endif
 	m_sfxMgr.UpdateSpecialFX();
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
 	// Update any client-side special effects...
 
@@ -4265,23 +4286,47 @@ void CGameClientShell::RenderCamera(bool bDrawInterface)
 	m_ClientFXMgr.Pause(IsServerPaused());
 
 	//update all the effects status as well as any that might effect the camera
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_FX);
+#endif
 	m_ClientFXMgr.UpdateAllActiveFX( m_bMainWindowFocus );
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
     g_pLTClient->Start3D();
 
 	float fFrameTime = (IsServerPaused()) ? 0.0f : GetFrameTime();
 
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_CAMERA);
+#endif
     g_pLTClient->RenderCamera(hCamera, fFrameTime);
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
 	// Render the the dynamic FX.
 	m_sfxMgr.RenderFX(hCamera);
 
 	// Render the effects
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_FXDRAW);
+#endif
 	m_ClientFXMgr.RenderAllActiveFX(m_bMainWindowFocus );
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
     g_pLTClient->StartOptimized2D();
 
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_DRAW2D);
+#endif
 	GetInterfaceMgr( )->Draw();
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 
 	// Display any necessary debugging info...
 

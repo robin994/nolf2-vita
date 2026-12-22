@@ -32,6 +32,9 @@
 
 //ILTDrawPrim
 #include "iltdrawprim.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_prof.h"
+#endif
 static ILTDrawPrim* g_pILTDrawPrim;
 define_holder_to_instance(ILTDrawPrim, g_pILTDrawPrim, Internal);
 
@@ -406,7 +409,13 @@ void d3d_FullDrawScene(const ViewParams& Params, SceneDesc *pDesc)
 	else 
 	{
 		// Find out what's visible.
+#ifdef NOLF2SRC_VITA
+		{ Nolf2Prof cProf(NOLF2_PROF_VISIBLE);
+#endif
 		d3d_TagVisibleLeaves(Params);
+#ifdef NOLF2SRC_VITA
+		}
+#endif
 	}
 
 	// Do all the objects.

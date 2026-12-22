@@ -33,6 +33,7 @@
 // ----------------------------------------------------------------------------
 
 #include "d3d8_shader.h"
+#include "nolf2_prof.h"
 
 #include <psp2/gxm.h>
 #include <psp2/kernel/processmgr.h>
@@ -147,7 +148,7 @@ namespace
 	struct CmdDraw : Cmd
 	{
 		// The game's
-		DWORD nFVF, nPixelShader;
+		DWORD nFVF, nPixelShader, nCheck;	// nCheck: of the state, 0 if not asked
 		BYTE aTexKind[NOLF2_D3D_STAGES], aLevels[NOLF2_D3D_STAGES];
 		DWORD aLightOn[NOLF2_D3D_LIGHTS / 32];
 		UINT nState, nRS, nTSS, nMatrices, nLights;	// nState: where in what follows
@@ -169,7 +170,7 @@ namespace
 		BYTE* pHeap;	// the vertices and indices, if many
 	};
 	struct CmdClear : Cmd { DWORD nRects, nFlags; D3DCOLOR Color; float fZ; DWORD nStencil; D3DVIEWPORT8 Viewport; UINT nTargetHeight; };
-	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; };
+	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; UINT nStateErrors; UINT aProf[NOLF2_PROF_COUNT]; };
 	struct CmdFree : Cmd { GLObject* pObject; };
 
 	const UINT k_nRing = 4 * 1024 * 1024;		// a power of two
@@ -718,6 +719,42 @@ namespace
 			: p->m_State.aTex[n - D3DTS_TEXTURE0];
 	}
 
+	// Diagnostics: with a checkstate.txt in the data folder every draw brings a
+	// checksum of the device's state, and the copy's must be the same
+	bool g_bCheckState;
+
+	DWORD StateCheck(const IDirect3DDevice8* p)
+	{
+		DWORD h = 2166136261u;
+		const auto Add = [&](const void* pData, UINT n)
+		{
+			for (const DWORD* w = (const DWORD*)pData; n; n -= 4)
+				h = (h ^ *w++) * 16777619u;
+		};
+		const Nolf2D3DState& s = p->m_State;
+		Add(s.aRS, sizeof(s.aRS));
+		Add(s.aTSS, sizeof(s.aTSS));
+		Add(&s.mView, 64);
+		Add(&s.mProj, 64);
+		Add(s.aTex, sizeof(s.aTex));
+		Add(&s.Viewport, sizeof(s.Viewport));
+		Add(&s.Material, sizeof(s.Material));
+		Add(&s.nVertexShader, 4);
+		Add(&s.nPixelShader, 4);
+		Add(s.aTexKind, sizeof(s.aTexKind));
+		Add(p->m_aWorld, 4 * 64);
+		if (s.aRS[D3DRS_LIGHTING])
+			for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+				if (p->m_aLightOn[i])
+				{
+					Add(&i, 4);
+					Add(&p->m_aLights[i], sizeof(D3DLIGHT8));
+				}
+		return h ? h : 1;
+	}
+
+	UINT g_nStateErrors;	// the preparing thread's
+
 	void Prepare(CmdDraw& d, UINT nAt)
 	{
 		IDirect3DDevice8* pState = g_pState;
@@ -749,6 +786,9 @@ namespace
 			for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
 				pState->m_aLightOn[i] = d.aLightOn[i >> 5] >> (i & 31) & 1;
 		}
+
+		if (d.nCheck && d.nCheck != StateCheck(pState))
+			++g_nStateErrors;
 
 		d.nBlend = BlendState(s.aRS);
 		Program* pProgram = bKey ? FindProgram(pState, d.nBlend) : s_pLast;
@@ -816,6 +856,7 @@ namespace
 					CmdPresent* pPresent = (CmdPresent*)c;
 					pPresent->nPrograms = (UINT)g_Programs.size();
 					pPresent->nPrepare = nTime;
+					pPresent->nStateErrors = g_nStateErrors;
 					if (pPresent->bReport)
 						nTime = 0;
 				}
@@ -1031,12 +1072,38 @@ namespace
 
 	// --- The drawing thread ------------------------------------------------
 
+	// Whether a thread really runs on the fourth core: vitaGL does not look at
+	// what creating its collector returns, and without one it stops for good
+	// after a few frames. A thread that took a thousandth of a second to run
+	// is noted: the system uses that core too.
+	bool TryFourthCore()
+	{
+		if (!g_bNolf2FourthCore)
+			return false;
+		static int s_nMask;
+		static SceUID s_Ran;
+		s_Ran = sceKernelCreateSema("nolf2 core 3", 0, 0, 1, NULL);
+		const SceUID n = sceKernelCreateThread("nolf2_core3", [](SceSize, void*) -> int
+		{
+			s_nMask = sceKernelGetThreadCpuAffinityMask(sceKernelGetThreadId());
+			sceKernelSignalSema(s_Ran, 1);
+			return sceKernelExitDeleteThread(0);
+		}, 0x10000100, 0x4000, 0, SCE_KERNEL_CPU_MASK_SYSTEM, NULL);
+		SceUInt nTimeout = 500000;
+		const uint64_t nStart = Now();
+		const bool bRan = n >= 0 && sceKernelStartThread(n, 0, NULL) >= 0 && sceKernelWaitSema(s_Ran, 1, &nTimeout) >= 0
+			&& s_nMask == SCE_KERNEL_CPU_MASK_SYSTEM;
+		nolf2_log("d3d8: a thread on core 3: 0x%08x, mask 0x%x, %u us: %s", (unsigned)n, (unsigned)s_nMask, (unsigned)(Now() - nStart),
+			bRan ? "it runs" : "NOT USED, vitaGL's collector goes on core 2");
+		return bRan;
+	}
+
 	void StartGL(void*)
 	{
 		LogMemory("before vitaGL");
 		vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
 		// The core with nothing else to do; without a fourth, the preparing thread's
-		vglSetupGarbageCollector(0x10000100, g_bNolf2FourthCore ? SCE_KERNEL_CPU_MASK_SYSTEM : SCE_KERNEL_CPU_MASK_USER_2);
+		vglSetupGarbageCollector(0x10000100, TryFourthCore() ? SCE_KERNEL_CPU_MASK_SYSTEM : SCE_KERNEL_CPU_MASK_USER_2);
 		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
 		// system's libraries
 		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
@@ -1198,6 +1265,17 @@ namespace
 				g_Sum.nDraw * f / 1000, g_Sum.nUpload * f / 1000, g_Sum.nCompile * f / 1000, g_Sum.nPresent * f / 1000,
 				g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, c.nPrograms, (unsigned)g_Samplers.size(),
 				(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
+			static const char* const k_aNames[NOLF2_PROF_COUNT] = {
+#define NAME(n, s) s,
+				NOLF2_PROF_PARTS(NAME)
+#undef NAME
+			};
+			fprintf(g_pLog, "%u game thread, ms:", g_nFrame);
+			for (UINT i = 0; i < NOLF2_PROF_COUNT; ++i)
+				fprintf(g_pLog, "%s %s %.2f", i ? "," : "", k_aNames[i], c.aProf[i] * f / 1000);
+			fprintf(g_pLog, "\n");
+			if (g_bCheckState)
+				fprintf(g_pLog, "%u state check: %u draws differ since the start\n", g_nFrame, c.nStateErrors);
 			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
 		}
 		sceKernelSignalSema(g_Frames, 1);
@@ -1296,8 +1374,7 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 		return false;
 	}
 	const int nMask = sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
-	nolf2_log("d3d8: the game on core 0, drawing on 1, preparing on 2, vitaGL's collector on %d (0x%08x)",
-		g_bNolf2FourthCore ? 3 : 2, (unsigned)nMask);
+	nolf2_log("d3d8: the game on core 0, drawing on 1, preparing on 2 (0x%08x)", (unsigned)nMask);
 	Lock l;
 	Run(StartGL, NULL);
 	g_bInit = true;
@@ -1305,6 +1382,12 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	g_Stopped = sceKernelCreateSema("nolf2_stopped", 0, 0, 1, NULL);
 	if (g_Stopped >= 0)
 		g_pfnNolf2StopDrawing = StopDrawing;
+	if (FILE* f = fopen("checkstate.txt", "r"))
+	{
+		fclose(f);
+		g_bCheckState = true;
+		nolf2_log("d3d8: checking the state's copy: timings are not to be used");
+	}
 	if (FILE* f = fopen("capture.txt", "r"))
 	{
 		unsigned n;
@@ -1395,6 +1478,7 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 		+ (bMaterial ? sizeof(D3DMATERIAL8) : 0));
 	c->nFVF = s.nVertexShader;
 	c->nPixelShader = s.nPixelShader;
+	c->nCheck = g_bCheckState ? StateCheck(pDevice) : 0;
 	memcpy(c->aTexKind, s.aTexKind, sizeof(c->aTexKind));
 	memset(c->aLightOn, 0, sizeof(c->aLightOn));
 	if (s.aRS[D3DRS_LIGHTING])	// without, they change nothing
@@ -1499,7 +1583,12 @@ void nolf2_r_present(IDirect3DDevice8* pDevice)
 	c->bReport = g_nGameFrame % k_nReport == 0;
 	c->Game = g_Game;
 	if (c->bReport)
+	{
 		memset(&g_Game, 0, sizeof(g_Game));
+		for (UINT i = 0; i < NOLF2_PROF_COUNT; ++i)
+			c->aProf[i] = (UINT)g_aNolf2Prof[i];
+		memset(g_aNolf2Prof, 0, sizeof(g_aNolf2Prof));
+	}
 	Publish();
 	// Until the frame before this one is done
 	const uint64_t nStart = Now();

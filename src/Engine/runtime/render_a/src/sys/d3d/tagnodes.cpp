@@ -21,6 +21,9 @@
 
 //IWorldClientBSP holder
 #include "world_client_bsp.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_prof.h"
+#endif
 static IWorldClientBSP *world_bsp_client;
 define_holder(IWorldClientBSP, world_bsp_client);
 
@@ -410,7 +413,13 @@ void d3d_TagVisibleLeaves(const ViewParams& Params)
 	if (g_Device.m_pRenderWorld)
 	{
 		if (g_CV_DrawWorld)
+#ifdef NOLF2SRC_VITA
+		{ Nolf2Prof cProf(NOLF2_PROF_WORLD);
+#endif
 			g_Device.m_pRenderWorld->Draw(Params);
+#ifdef NOLF2SRC_VITA
+		}
+#endif
 		else
 			g_Device.m_pRenderWorld->Release();
 	}

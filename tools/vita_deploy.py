@@ -215,7 +215,7 @@ def save_log(v):
     return data
 
 
-def run(v, watchdog, wait, extra, clean=False, capture=""):
+def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False):
     print("kill:", v.command("kill " + TITLE_ID))
     time.sleep(2)
     install(v)
@@ -232,6 +232,10 @@ def run(v, watchdog, wait, extra, clean=False, capture=""):
         v.ftp.storbinary("STOR " + DATA + "/capture.txt", io.BytesIO(capture.replace(",", "\n").encode("ascii") + b"\n"))
     elif "capture.txt" in names:
         v.ftp.delete(DATA + "/capture.txt")
+    if check_state:
+        v.ftp.storbinary("STOR " + DATA + "/checkstate.txt", io.BytesIO(b"1\n"))
+    elif "checkstate.txt" in names:
+        v.ftp.delete(DATA + "/checkstate.txt")
     for old in names:
         if old in ("log.txt", "frametime.log", "d3d8.log") or CAPTURE.fullmatch(old):
             v.ftp.delete(DATA + "/" + old)
@@ -276,6 +280,8 @@ def main():
     ap.add_argument("--profile", help="data: the Default.prf to copy")
     ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
     ap.add_argument("--clean", action="store_true", help="run: the watchdog ends the game, with no core dump")
+    ap.add_argument("--check-state", action="store_true",
+        help="run: compare the preparing thread's copy of the state at every draw (d3d8.log); not for timings")
     ap.add_argument("--capture", default="", help="run: frames to save as build/vita/capture_N.ppm, e.g. 0,60,300")
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
@@ -292,7 +298,7 @@ def main():
             # The screen is on only while a run needs it
             print("screen on:", v.command("screen on"))
             try:
-                run(v, args.watchdog, args.wait, args.args, args.clean, args.capture)
+                run(v, args.watchdog, args.wait, args.args, args.clean, args.capture, args.check_state)
             finally:
                 print("\nscreen off:", v.command("screen off"))
         elif args.action == "data":

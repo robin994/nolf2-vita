@@ -8,6 +8,9 @@
 #include "common_draw.h"
 #include "setupmodel.h"
 #include "rendershadowlist.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_prof.h"
+#endif
 
 extern ModelDraw g_ModelDraw;
 
@@ -182,9 +185,18 @@ void d3d_FlushObjectQueues(const ViewParams& Params)
 {
 	//this is static to prevent having to do allocations per frame
 	static ObjectDrawList s_TransObjList;
+#ifdef NOLF2SRC_VITA
+	Nolf2Prof cProfAll(NOLF2_PROF_FLUSH);
+#endif
 
 	//make sure that the models are all setup
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_MODELINFO);
+#endif
 	g_ModelDraw.QueueAllModelInfo();
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 	
   	// Draw all the solid things.
    	d3d_DrawSolidWorldModels(Params);
@@ -201,10 +213,19 @@ void d3d_FlushObjectQueues(const ViewParams& Params)
 
 	//we should draw the models last. They may be tagged as solid but some render styles
 	//may still be using transparency so this is safest if done last
+#ifdef NOLF2SRC_VITA
+	{ Nolf2Prof cProf(NOLF2_PROF_MODELS);
+#endif
 	d3d_DrawSolidModels(Params);
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 	
 	// Last, draw all the translucent things.
 	d3d_SetTranslucentObjectStates();
+#ifdef NOLF2SRC_VITA
+	Nolf2Prof cProf(NOLF2_PROF_TRANSLUCENT);
+#endif
 
 		// Draw polygrids that have been tagged to render before other translucent objects
 		// to prevent sorting issues

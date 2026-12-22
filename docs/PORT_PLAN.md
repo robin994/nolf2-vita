@@ -891,3 +891,15 @@ intero (matrici di palette e luci escluse).
 riferimenti, tempi, chiusura. Il core 3 è quasi scarico: ci andranno suono e
 decodifica. Simulazione e `render_a` restano sul core 0, nell'ordine
 dell'originale; per dividerli serve prima un profilo delle loro parti.
+
+**Strumenti per la prova.**
+
+- `vita_deploy.py run --check-state`: a ogni draw confronta la copia dello
+  stato con il device; `d3d8.log` conta le differenze (attese: 0). Rallenta:
+  non vale per i tempi. Le immagini di riferimento sono di prima degli
+  effetti e non si possono più confrontare.
+- `d3d8.log`, ogni 120 frame: tempi del thread del gioco per parte
+  (`vita/platform/nolf2_prof.h`), per scegliere cosa portare sul core 3.
+- All'avvio un thread di prova gira sul core 3; se non parte, il collector va
+  sul core 2. vitaGL non controlla la creazione del suo thread e senza si
+  bloccherebbe dopo pochi frame.
