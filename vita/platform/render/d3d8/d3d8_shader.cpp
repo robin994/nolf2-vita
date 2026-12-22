@@ -227,10 +227,10 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 			}
 		if (bTexture)
 		{
-			if (s.aTextures[i])
+			if (s.aTexKind[i])
 			{
 				S.aStages[i].bSampled = true;
-				S.aStages[i].bCube = s.aTextures[i]->m_Type == D3DRTYPE_CUBETEXTURE;
+				S.aStages[i].bCube = s.aTexKind[i] == NOLF2_TEX_CUBE;
 			}
 			else
 				// No texture: opaque black, as the hardware of the time reads

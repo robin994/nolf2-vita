@@ -13,8 +13,13 @@
 //   write commands to a ring; nothing the game may change or free meanwhile
 //   is read by the drawing thread: bits and vertices are copied. The game is
 //   at most a whole frame ahead.
+// - Between the two, on a third core, a thread keeps a copy of the device's
+//   state (a draw carries what has changed), finds each draw's program and
+//   works out its constants. It writes them into the draw's own command, so
+//   the drawing thread follows it along the same ring.
+// - vitaGL's collector is on the fourth core, with CapUnlocker.
 // - Every entry point takes one lock: the loading screen draws from its own
-//   thread. The drawing thread never takes it.
+//   thread. The other two threads never take it.
 // - Freed objects are deleted at the next present.
 //
 // Not done yet (docs/PORT_PLAN.md, F3): render targets other than the back
@@ -45,6 +50,8 @@
 #include <string.h>
 #include <vector>
 
+extern bool g_bNolf2FourthCore;	// vita_main.cpp
+
 namespace
 {
 	SceKernelLwMutexWork g_Mutex __attribute__((aligned(8)));
@@ -55,7 +62,7 @@ namespace
 		~Lock() { sceKernelUnlockLwMutex(&g_Mutex, 1); }
 	};
 
-	// The game makes the description, the drawing thread the rest
+	// The preparing thread makes the description, the drawing thread the rest
 	struct GLShader
 	{
 		Nolf2Shader Desc;
@@ -67,7 +74,7 @@ namespace
 	struct Program
 	{
 		GLShader* pShader;
-		// The game's: the constants last sent
+		// The preparing thread's: the constants last sent
 		bool bSet;
 		std::vector<float> aVC;
 		float aFC[NOLF2_FC][4];
@@ -82,8 +89,8 @@ namespace
 
 	typedef std::map<DWORD, GLShader*> ShaderMap;
 	typedef std::map<uint64_t, Program*> ProgramMap;
-	ShaderMap g_Shaders;	// the game's
-	ProgramMap g_Programs;	// the game's
+	ShaderMap g_Shaders;	// the preparing thread's
+	ProgramMap g_Programs;	// the preparing thread's
 	std::map<DWORD, GLuint> g_Samplers;
 	std::vector<GLObject*> g_FreeTextures, g_FreeBuffers;
 	std::set<UINT> g_Captures;
@@ -134,10 +141,21 @@ namespace
 	// Every level's bits, or the six faces', one after the other
 	struct CmdTexture : Cmd { GLObject* pObject; D3DFORMAT Format; UINT nWidth, nHeight, nLevels, nBytes; bool bCube; BYTE* pHeap; };
 	struct CmdBuffer : Cmd { GLObject* pObject; UINT nBytes; bool bIndices, bDynamic; BYTE* pHeap; };
-	// Then the constants that changed and the vertices and indices given
+	// Then the vertices and indices given, and the state that has changed:
+	// nRS, nTSS, nMatrices and nLights times a word that says which and the
+	// value, and the material
 	struct CmdDraw : Cmd
 	{
-		Program* pProgram;
+		// The game's
+		DWORD nFVF, nPixelShader;
+		BYTE aTexKind[NOLF2_D3D_STAGES], aLevels[NOLF2_D3D_STAGES];
+		DWORD aLightOn[NOLF2_D3D_LIGHTS / 32];
+		UINT nState, nRS, nTSS, nMatrices, nLights;	// nState: where in what follows
+		bool bMaterial;
+		// The preparing thread's, until the next mark
+		Program* pProgram;	// NULL: not drawn
+		const float* pConstants;
+		UINT nConstantsEnd;
 		DWORD nBlend, nDepth, nBias, nStencil, nStencilMask, nCull;
 		D3DVIEWPORT8 Viewport;
 		UINT nTargetHeight;
@@ -145,11 +163,13 @@ namespace
 		GLObject *pVB, *pIB;
 		GLenum Mode;
 		UINT nStart, nCount, nMin, nVerts, nBase, nStride, nVertBytes;
-		bool bIndexed, bVC, bFC, bVerts, bIndices;
+		bool bVC, bFC;
+		// The game's, with the targets, the objects and the viewport above
+		bool bIndexed, bVerts, bIndices;
 		BYTE* pHeap;	// the vertices and indices, if many
 	};
 	struct CmdClear : Cmd { DWORD nRects, nFlags; D3DCOLOR Color; float fZ; DWORD nStencil; D3DVIEWPORT8 Viewport; UINT nTargetHeight; };
-	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; GameCounts Game; };
+	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; };
 	struct CmdFree : Cmd { GLObject* pObject; };
 
 	const UINT k_nRing = 4 * 1024 * 1024;		// a power of two
@@ -157,18 +177,38 @@ namespace
 	const UINT k_nMaxHeap = 8 * 1024 * 1024;	// ... and waits there up to this
 	BYTE* g_pRing;
 	// Counts of bytes, not wrapped to the ring's size
-	UINT g_nWrite;	// the game's; seen by the drawing thread once published
-	std::atomic<UINT> g_nPublished(0), g_nRead(0), g_nHeap(0);
-	std::atomic<bool> g_bSleeping(false);
-	SceUID g_Wake, g_Done, g_Frames;
+	UINT g_nWrite;	// the game's; seen by the next thread once published
+	std::atomic<UINT> g_nRead(0), g_nHeap(0);
+	SceUID g_Done, g_Frames;
 	UINT g_nUnpublished;
+
+	// How far a thread may read the ring; the thread before it says so
+	struct Gate
+	{
+		std::atomic<UINT> nTo;
+		std::atomic<bool> bSleeping;
+		SceUID Wake;
+
+		void Open(UINT n)
+		{
+			nTo.store(n);
+			if (bSleeping.exchange(false))
+				sceKernelSignalSema(Wake, 1);
+		}
+		// Sleeps if there is nothing past n; a signal too many only comes back
+		void Wait(UINT n)
+		{
+			bSleeping.store(true);
+			if (n == nTo.load())
+				sceKernelWaitSema(Wake, 1, NULL);
+			bSleeping.store(false);
+		}
+	} g_ToPrepare, g_ToDraw;
 
 	void Publish()
 	{
 		g_nUnpublished = 0;
-		g_nPublished.store(g_nWrite);
-		if (g_bSleeping.exchange(false))
-			sceKernelSignalSema(g_Wake, 1);
+		g_ToPrepare.Open(g_nWrite);
 	}
 
 	template <class T> T* Push(CmdType Type, UINT nExtra = 0)
@@ -561,7 +601,7 @@ namespace
 		return 0;
 	}
 
-	GLShader* FindShader(IDirect3DDevice8* pDevice)
+	GLShader* FindShader(const IDirect3DDevice8* pDevice)
 	{
 		GLShader*& p = g_Shaders[nolf2_shader_hash(pDevice)];
 		if (p)
@@ -595,7 +635,7 @@ namespace
 			| (rs[D3DRS_COLORWRITEENABLE] & 15) << 16;
 	}
 
-	Program* FindProgram(IDirect3DDevice8* pDevice, DWORD nBlend)
+	Program* FindProgram(const IDirect3DDevice8* pDevice, DWORD nBlend)
 	{
 		GLShader* pShader = FindShader(pDevice);
 		Program*& p = g_Programs[(uint64_t)(uintptr_t)pShader << 32 | nBlend];
@@ -642,6 +682,154 @@ namespace
 				glUniform1i(glGetUniformLocation(n, a), i);
 			}
 		CheckError("program");
+	}
+
+	// --- The preparing thread ----------------------------------------------
+
+	void PackFixed(const DWORD* rs, CmdDraw& d);
+
+	const UINT k_nConst = 1024 * 1024;	// a power of two
+	BYTE* g_pConst;		// the constants, a ring like the other
+	UINT g_nConstWrite;
+	std::atomic<UINT> g_nConstRead(0);
+	IDirect3DDevice8* g_pState;	// the device's state as of the draw prepared
+
+	// nAt: this thread's place in the command ring, for the drawing thread to
+	// get there and make room
+	float* AllocConst(UINT nBytes, UINT nAt)
+	{
+		const UINT n = g_nConstWrite & (k_nConst - 1);
+		if (n + nBytes > k_nConst)
+			g_nConstWrite += k_nConst - n;
+		if (g_nConstWrite + nBytes - g_nConstRead.load() > k_nConst)
+		{
+			g_ToDraw.Open(nAt);
+			while (g_nConstWrite + nBytes - g_nConstRead.load() > k_nConst)
+				sceKernelDelayThread(100);
+		}
+		float* p = (float*)(g_pConst + (g_nConstWrite & (k_nConst - 1)));
+		g_nConstWrite += nBytes;
+		return p;
+	}
+
+	D3DMATRIX& StateMatrix(IDirect3DDevice8* p, DWORD n)
+	{
+		return n >= 256 ? p->m_aWorld[n - 256] : n == D3DTS_VIEW ? p->m_State.mView : n == D3DTS_PROJECTION ? p->m_State.mProj
+			: p->m_State.aTex[n - D3DTS_TEXTURE0];
+	}
+
+	void Prepare(CmdDraw& d, UINT nAt)
+	{
+		IDirect3DDevice8* pState = g_pState;
+		Nolf2D3DState& s = pState->m_State;
+		static DWORD s_aLightOn[NOLF2_D3D_LIGHTS / 32];
+		static Program* s_pLast;
+		// Whether another program may be needed
+		const bool bKey = !s_pLast || d.nRS || d.nTSS || d.nLights || s.nVertexShader != d.nFVF || s.nPixelShader != d.nPixelShader
+			|| memcmp(s.aTexKind, d.aTexKind, sizeof(s.aTexKind)) || memcmp(s_aLightOn, d.aLightOn, sizeof(s_aLightOn));
+
+		const DWORD* p = (const DWORD*)((const BYTE*)(&d + 1) + d.nState);
+		for (UINT i = 0; i < d.nRS; ++i, p += 2)
+			s.aRS[p[0]] = p[1];
+		for (UINT i = 0; i < d.nTSS; ++i, p += 2)
+			s.aTSS[p[0] >> 8][p[0] & 255] = p[1];
+		for (UINT i = 0; i < d.nMatrices; ++i, p += 17)
+			memcpy(&StateMatrix(pState, p[0]), p + 1, 64);
+		for (UINT i = 0; i < d.nLights; ++i, p += 1 + sizeof(D3DLIGHT8) / 4)
+			memcpy(&pState->m_aLights[p[0]], p + 1, sizeof(D3DLIGHT8));
+		if (d.bMaterial)
+			memcpy(&s.Material, p, sizeof(s.Material));
+		s.nVertexShader = d.nFVF;
+		s.nPixelShader = d.nPixelShader;
+		s.Viewport = d.Viewport;
+		memcpy(s.aTexKind, d.aTexKind, sizeof(s.aTexKind));
+		if (memcmp(s_aLightOn, d.aLightOn, sizeof(s_aLightOn)))
+		{
+			memcpy(s_aLightOn, d.aLightOn, sizeof(s_aLightOn));
+			for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+				pState->m_aLightOn[i] = d.aLightOn[i >> 5] >> (i & 31) & 1;
+		}
+
+		d.nBlend = BlendState(s.aRS);
+		Program* pProgram = bKey ? FindProgram(pState, d.nBlend) : s_pLast;
+		s_pLast = pProgram;
+		const Nolf2Shader& S = pProgram->pShader->Desc;
+		d.pProgram = NULL;
+		d.bVC = d.bFC = false;
+		d.nConstantsEnd = g_nConstWrite;
+		if (S.nVC > NOLF2_MAX_VC)
+			return;
+		d.pProgram = pProgram;
+		PackFixed(s.aRS, d);
+		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+			if (S.aStages[i].bSampled)
+				d.aStages[i].nSampler = SamplerKey(s.aTSS[i], d.aLevels[i]);
+
+		float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_FC][4];
+		nolf2_shader_vertex_constants(pState, S, aVC);
+		nolf2_shader_fragment_constants(pState, aFC);
+		const UINT nVC = S.nVC * 16;
+		d.bVC = nVC && (!pProgram->bSet || memcmp(&pProgram->aVC[0], aVC, nVC));
+		d.bFC = !pProgram->bSet || memcmp(pProgram->aFC, aFC, sizeof(aFC));
+		pProgram->bSet = true;
+		const UINT nBytes = (d.bVC ? nVC : 0) + (d.bFC ? sizeof(aFC) : 0);
+		if (!nBytes)
+			return;
+		float* pTo = AllocConst(nBytes, nAt);
+		d.pConstants = pTo;
+		d.nConstantsEnd = g_nConstWrite;
+		if (d.bVC)
+		{
+			memcpy(&pProgram->aVC[0], aVC, nVC);
+			memcpy(pTo, aVC, nVC);
+			pTo += S.nVC * 4;
+		}
+		if (d.bFC)
+		{
+			memcpy(pProgram->aFC, aFC, sizeof(aFC));
+			memcpy(pTo, aFC, sizeof(aFC));
+		}
+	}
+
+	int PrepareThread(SceSize, void*)
+	{
+		UINT nRead = 0, nReady = 0;
+		uint64_t nTime = 0;
+		for (;;)
+		{
+			const UINT nTo = g_ToPrepare.nTo.load();
+			if (nRead == nTo)
+			{
+				g_ToDraw.Open(nRead);
+				nReady = 0;
+				g_ToPrepare.Wait(nRead);
+				continue;
+			}
+			const uint64_t nStart = Now();
+			while (nRead != nTo)
+			{
+				Cmd* c = (Cmd*)(g_pRing + (nRead & (k_nRing - 1)));
+				if (c->nType == CMD_DRAW)
+					Prepare(*(CmdDraw*)c, nRead);
+				else if (c->nType == CMD_PRESENT)
+				{
+					CmdPresent* pPresent = (CmdPresent*)c;
+					pPresent->nPrograms = (UINT)g_Programs.size();
+					pPresent->nPrepare = nTime;
+					if (pPresent->bReport)
+						nTime = 0;
+				}
+				const UINT nSize = c->nSize;
+				nRead += nSize;	// past here the command is the drawing thread's
+				if (++nReady >= 16)
+				{
+					nReady = 0;
+					g_ToDraw.Open(nRead);
+				}
+			}
+			nTime += Now() - nStart;
+		}
+		return 0;
 	}
 
 	// --- The fixed state ---------------------------------------------------
@@ -847,8 +1035,8 @@ namespace
 	{
 		LogMemory("before vitaGL");
 		vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
-		// Away from the game's core and this one
-		vglSetupGarbageCollector(0x10000100, SCE_KERNEL_CPU_MASK_USER_2);
+		// The core with nothing else to do; without a fourth, the preparing thread's
+		vglSetupGarbageCollector(0x10000100, g_bNolf2FourthCore ? SCE_KERNEL_CPU_MASK_SYSTEM : SCE_KERNEL_CPU_MASK_USER_2);
 		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
 		// system's libraries
 		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
@@ -866,14 +1054,15 @@ namespace
 		const uint64_t nStart = Now();
 		const uint64_t nCompiled = g_Sum.nCompile;
 		Program* p = d.pProgram;
-		if (!p->bMade)
+		if (p && !p->bMade)
 			MakeProgram(p);
-		const Nolf2Shader& S = p->pShader->Desc;
-		const BYTE* pData = (const BYTE*)(&d + 1);
-		if (!p->nName)
+		if (!p || !p->nName)
 			++g_Sum.nSkipped;
 		else
 		{
+			const Nolf2Shader& S = p->pShader->Desc;
+			const float* pConstants = d.pConstants;
+			const BYTE* pData = d.pHeap ? d.pHeap : (const BYTE*)(&d + 1);
 			SetArea(d.Viewport, (LONG)d.nTargetHeight, S.bRHW);
 			SetFixed(d);
 			if (g_GL.pProgram != p)
@@ -883,16 +1072,11 @@ namespace
 			}
 			if (d.bVC)
 			{
-				glUniform4fv(p->nVC, S.nVC, (const float*)pData);
-				pData += S.nVC * 16;
+				glUniform4fv(p->nVC, S.nVC, pConstants);
+				pConstants += S.nVC * 4;
 			}
 			if (d.bFC)
-			{
-				glUniform4fv(p->nFC, NOLF2_FC, (const float*)pData);
-				pData += NOLF2_FC * 16;
-			}
-			if (d.pHeap)
-				pData = d.pHeap;
+				glUniform4fv(p->nFC, NOLF2_FC, pConstants);
 			for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
 				if (S.aStages[i].bSampled)
 				{
@@ -930,6 +1114,7 @@ namespace
 		}
 		if (d.pHeap)
 			FreeHeap(d.pHeap, d.nVertBytes + (d.bIndices ? d.nCount * 2 : 0));
+		g_nConstRead.store(d.nConstantsEnd);
 		g_Sum.nDraw += Now() - nStart - (g_Sum.nCompile - nCompiled);
 	}
 
@@ -1007,9 +1192,9 @@ namespace
 			const float f = 1.0f / k_nReport;
 			const GameCounts& g = c.Game;
 			fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f); game: recording %.2f ms, waiting %.2f ms;"
-				" thread: draws %.2f ms, uploads %.2f ms, compiling %.2f ms, present %.2f ms; KB: tex %.1f buffers %.1f |"
+				" preparing %.2f ms; thread: draws %.2f ms, uploads %.2f ms, compiling %.2f ms, present %.2f ms; KB: tex %.1f buffers %.1f |"
 				" programs %u, samplers %u, free KB: video %u, main %u, contiguous %u\n",
-				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nRecord * f / 1000, g.nWait * f / 1000,
+				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nRecord * f / 1000, g.nWait * f / 1000, c.nPrepare * f / 1000,
 				g_Sum.nDraw * f / 1000, g_Sum.nUpload * f / 1000, g_Sum.nCompile * f / 1000, g_Sum.nPresent * f / 1000,
 				g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, c.nPrograms, (unsigned)g_Samplers.size(),
 				(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
@@ -1026,7 +1211,7 @@ namespace
 	void StopDrawing()
 	{
 		g_bStop.store(true);
-		sceKernelSignalSema(g_Wake, 1);
+		sceKernelSignalSema(g_ToDraw.Wake, 1);
 		SceUInt nTimeout = 1000000;
 		if (sceKernelWaitSema(g_Stopped, 1, &nTimeout) < 0)
 			nolf2_log("d3d8: the drawing thread did not stop");
@@ -1043,13 +1228,10 @@ namespace
 				sceKernelSignalSema(g_Stopped, 1);
 				sceKernelExitThread(0);
 			}
-			if (nRead == g_nPublished.load())
+			if (nRead == g_ToDraw.nTo.load())
 			{
-				g_bSleeping.store(true);
-				if (nRead == g_nPublished.load())
-					sceKernelWaitSema(g_Wake, 1, NULL);
-				g_bSleeping.store(false);
-				continue;	// a signal too many only comes back here
+				g_ToDraw.Wait(nRead);
+				continue;
 			}
 			const Cmd* c = (const Cmd*)(g_pRing + (nRead & (k_nRing - 1)));
 			switch (c->nType)
@@ -1094,20 +1276,28 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	if (!g_pLog || !g_pRing)
 		return false;
 	sceKernelCreateLwMutex(&g_Mutex, "d3d8", SCE_KERNEL_MUTEX_ATTR_RECURSIVE, 0, NULL);
-	g_Wake = sceKernelCreateSema("d3d8 wake", 0, 0, 1, NULL);
+	g_pConst = (BYTE*)memalign(16, k_nConst);
+	if (!g_pConst)
+		return false;
+	g_pState = new IDirect3DDevice8(pDevice->m_pD3D, pDevice->m_PP);
+	g_ToPrepare.Wake = sceKernelCreateSema("d3d8 prepare", 0, 0, 1, NULL);
+	g_ToDraw.Wake = sceKernelCreateSema("d3d8 draw", 0, 0, 1, NULL);
 	g_Done = sceKernelCreateSema("d3d8 done", 0, 0, 1, NULL);
 	g_Frames = sceKernelCreateSema("d3d8 frames", 0, 1, 2, NULL);
-	// The game's thread and this one each keep to a core; the others go where
-	// there is room
+	// The game's thread and these two each keep to a core
 	const SceUID nThread = sceKernelCreateThread("nolf2_draw", RenderThread, 0x10000100, 1024 * 1024, 0,
 		SCE_KERNEL_CPU_MASK_USER_1, NULL);
-	if (g_Wake < 0 || g_Done < 0 || g_Frames < 0 || nThread < 0 || sceKernelStartThread(nThread, 0, NULL) < 0)
+	const SceUID nPrepare = sceKernelCreateThread("nolf2_prepare", PrepareThread, 0x10000100, 256 * 1024, 0,
+		SCE_KERNEL_CPU_MASK_USER_2, NULL);
+	if (g_ToPrepare.Wake < 0 || g_ToDraw.Wake < 0 || g_Done < 0 || g_Frames < 0 || nThread < 0 || nPrepare < 0
+		|| sceKernelStartThread(nThread, 0, NULL) < 0 || sceKernelStartThread(nPrepare, 0, NULL) < 0)
 	{
-		nolf2_log("d3d8: no drawing thread (0x%08x)", (unsigned)nThread);
+		nolf2_log("d3d8: no drawing threads (0x%08x, 0x%08x)", (unsigned)nThread, (unsigned)nPrepare);
 		return false;
 	}
 	const int nMask = sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
-	nolf2_log("d3d8: drawing on core 1, the game on core 0 (0x%08x)", (unsigned)nMask);
+	nolf2_log("d3d8: the game on core 0, drawing on 1, preparing on 2, vitaGL's collector on %d (0x%08x)",
+		g_bNolf2FourthCore ? 3 : 2, (unsigned)nMask);
 	Lock l;
 	Run(StartGL, NULL);
 	g_bInit = true;
@@ -1129,6 +1319,26 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 
 void nolf2_r_term() {}
 
+static UINT CountBits(const DWORD* p, UINT nBits)
+{
+	UINT n = 0;
+	for (; nBits >= 32; nBits -= 32)
+		n += __builtin_popcount(*p++);
+	return nBits ? n + __builtin_popcount(*p & ((1u << nBits) - 1)) : n;
+}
+
+template <class F> static void EachBit(const DWORD* p, UINT nBits, F f)
+{
+	for (UINT nAt = 0; nAt < nBits; nAt += 32)
+	{
+		DWORD n = *p++;
+		if (nBits - nAt < 32)
+			n &= (1u << (nBits - nAt)) - 1;
+		for (; n; n &= n - 1)
+			f(nAt + __builtin_ctz(n));
+	}
+}
+
 void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 {
 	Lock l;
@@ -1139,20 +1349,20 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 		++g_Game.nDropped;
 		return;
 	}
-	const Nolf2D3DState& s = pDevice->m_State;
+	Nolf2D3DState& s = pDevice->m_State;
 	if (!s.Viewport.Width || !s.Viewport.Height)
 	{
 		++g_Game.nSkipped;
 		return;
 	}
-	const DWORD nBlend = BlendState(s.aRS);
-	Program* p = FindProgram(pDevice, nBlend);
-	const Nolf2Shader& S = p->pShader->Desc;
-
-	// What the draw reads goes before it
-	bool bOK = S.nVC <= NOLF2_MAX_VC;
-	for (UINT i = 0; bOK && i < NOLF2_D3D_STAGES; ++i)
-		if (S.aStages[i].bSampled)
+	// What the draw reads goes before it. The textures the shader may sample
+	bool bOK = true;
+	UINT nStages = 0;
+	if (!s.nPixelShader)
+		while (nStages < NOLF2_D3D_STAGES && s.aTSS[nStages][D3DTSS_COLOROP] != D3DTOP_DISABLE)
+			++nStages;
+	for (UINT i = 0; bOK && i < nStages; ++i)
+		if (s.aTextures[i])
 			bOK = SendTexture(s.aTextures[i]);
 	GLObject *pVB = NULL, *pIB = NULL;
 	if (bOK && !d.pVerts)
@@ -1171,27 +1381,50 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 		return;
 	}
 
-	float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_FC][4];
-	nolf2_shader_vertex_constants(pDevice, S, aVC);
-	nolf2_shader_fragment_constants(pDevice, aFC);
-	const bool bVC = S.nVC && (!p->bSet || memcmp(&p->aVC[0], aVC, S.nVC * 16));
-	const bool bFC = !p->bSet || memcmp(p->aFC, aFC, sizeof(aFC));
-	p->bSet = true;
+	Nolf2D3DDirty& D = pDevice->m_Dirty;
+	const UINT nRS = CountBits(D.aRS, NOLF2_D3D_RS), nLights = CountBits(D.aLights, NOLF2_D3D_LIGHTS);
+	const UINT nMatrices = CountBits(D.aWorld, NOLF2_D3D_WORLDS) + __builtin_popcount(D.nOther & 0x3ff);
+	UINT nTSS = 0;
+	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+		nTSS += CountBits(&D.aTSS[i], NOLF2_D3D_TSS);
+	const bool bMaterial = (D.nOther & NOLF2_DIRTY_MATERIAL) != 0;
+	const UINT nState = pHeap ? 0 : (nGiven + 3) & ~3u;
 
 	static const GLenum k_aMode[7] = { GL_POINTS, GL_POINTS, GL_LINES, GL_LINE_STRIP, GL_TRIANGLES, GL_TRIANGLE_STRIP, GL_TRIANGLE_FAN };
-	CmdDraw* c = Push<CmdDraw>(CMD_DRAW, (bVC ? S.nVC * 16 : 0) + (bFC ? sizeof(aFC) : 0) + (pHeap ? 0 : nGiven));
-	c->pProgram = p;
-	c->nBlend = nBlend;
-	PackFixed(s.aRS, *c);
+	CmdDraw* c = Push<CmdDraw>(CMD_DRAW, nState + (nRS + nTSS) * 8 + nMatrices * 68 + nLights * (4 + sizeof(D3DLIGHT8))
+		+ (bMaterial ? sizeof(D3DMATERIAL8) : 0));
+	c->nFVF = s.nVertexShader;
+	c->nPixelShader = s.nPixelShader;
+	memcpy(c->aTexKind, s.aTexKind, sizeof(c->aTexKind));
+	memset(c->aLightOn, 0, sizeof(c->aLightOn));
+	if (s.aRS[D3DRS_LIGHTING])	// without, they change nothing
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+			c->aLightOn[i >> 5] |= (DWORD)pDevice->m_aLightOn[i] << (i & 31);
+	c->nState = nState;
+	c->nRS = nRS;
+	c->nTSS = nTSS;
+	c->nMatrices = nMatrices;
+	c->nLights = nLights;
+	c->bMaterial = bMaterial;
+	DWORD* w = (DWORD*)((BYTE*)(c + 1) + nState);
+	EachBit(D.aRS, NOLF2_D3D_RS, [&](UINT i) { *w++ = i; *w++ = s.aRS[i]; });
+	for (UINT n = 0; n < NOLF2_D3D_STAGES; ++n)
+		EachBit(&D.aTSS[n], NOLF2_D3D_TSS, [&](UINT i) { *w++ = n << 8 | i; *w++ = s.aTSS[n][i]; });
+	const auto Matrix = [&](DWORD n) { *w++ = n; memcpy(w, &StateMatrix(pDevice, n), 64); w += 16; };
+	EachBit(&D.nOther, 10, [&](UINT i) { Matrix(i < 8 ? D3DTS_TEXTURE0 + i : i == 8 ? D3DTS_VIEW : D3DTS_PROJECTION); });
+	EachBit(D.aWorld, NOLF2_D3D_WORLDS, [&](UINT i) { Matrix(256 + i); });
+	EachBit(D.aLights, NOLF2_D3D_LIGHTS, [&](UINT i) { *w++ = i; memcpy(w, &pDevice->m_aLights[i], sizeof(D3DLIGHT8)); w += sizeof(D3DLIGHT8) / 4; });
+	if (bMaterial)
+		memcpy(w, &s.Material, sizeof(D3DMATERIAL8));
+	memset(&D, 0, sizeof(D));
 	c->Viewport = s.Viewport;
 	c->nTargetHeight = pDevice->m_pTarget->m_Desc.Height;
-	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
-		if (S.aStages[i].bSampled)
+	for (UINT i = 0; i < nStages; ++i)
+		if (IDirect3DBaseTexture8* t = s.aTextures[i])
 		{
-			IDirect3DBaseTexture8* t = s.aTextures[i];
 			const bool bCube = t->m_Type == D3DRTYPE_CUBETEXTURE;
 			c->aStages[i].pObject = (GLObject*)(uintptr_t)(bCube ? ((IDirect3DCubeTexture8*)t)->m_nGLName : ((IDirect3DTexture8*)t)->m_nGLName);
-			c->aStages[i].nSampler = SamplerKey(s.aTSS[i], bCube ? 1 : t->m_nLevels);
+			c->aLevels[i] = (BYTE)(bCube ? 1 : t->m_nLevels);
 		}
 	c->pVB = pVB;
 	c->pIB = pIB;
@@ -1204,26 +1437,10 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	c->nStride = d.nStride;
 	c->nVertBytes = nVertBytes;
 	c->bIndexed = d.bIndexed;
-	c->bVC = bVC;
-	c->bFC = bFC;
 	c->bVerts = d.pVerts != NULL;
 	c->bIndices = d.pIndices != NULL;
 	c->pHeap = pHeap;
-	BYTE* pTo = (BYTE*)(c + 1);
-	if (bVC)
-	{
-		memcpy(&p->aVC[0], aVC, S.nVC * 16);
-		memcpy(pTo, aVC, S.nVC * 16);
-		pTo += S.nVC * 16;
-	}
-	if (bFC)
-	{
-		memcpy(p->aFC, aFC, sizeof(aFC));
-		memcpy(pTo, aFC, sizeof(aFC));
-		pTo += sizeof(aFC);
-	}
-	if (pHeap)
-		pTo = pHeap;
+	BYTE* pTo = pHeap ? pHeap : (BYTE*)(c + 1);
 	if (d.pVerts)
 		memcpy(pTo, d.pVerts, (d.bIndexed ? d.nMin + d.nVerts : d.nStart + nCount) * d.nStride);
 	if (d.pIndices)
@@ -1265,15 +1482,21 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 	}
 }
 
-void nolf2_r_present(IDirect3DDevice8*)
+void nolf2_r_present(IDirect3DDevice8* pDevice)
 {
 	Lock l;
+	// The next frame sends its state whole: a change that two threads made at
+	// once, and so was not marked, lasts a frame at most
+	Nolf2D3DDirty& D = pDevice->m_Dirty;
+	memset(D.aRS, 0xff, sizeof(D.aRS));
+	memset(D.aTSS, 0xff, sizeof(D.aTSS));
+	D.nOther = ~0u;
+	D.aWorld[0] |= 15;	// all a draw blends without a palette
 	++g_nGameFrame;
 	CmdPresent* c = Push<CmdPresent>(CMD_PRESENT);
 	c->nFrame = g_nGameFrame;
 	c->bCapture = g_Captures.count(g_nGameFrame) != 0;
 	c->bReport = g_nGameFrame % k_nReport == 0;
-	c->nPrograms = (UINT)g_Programs.size();
 	c->Game = g_Game;
 	if (c->bReport)
 		memset(&g_Game, 0, sizeof(g_Game));

@@ -60,19 +60,9 @@ std::string nolf2_shader_key(const IDirect3DDevice8* p)
 		const DWORD* t = s.aTSS[i];
 		if (!s.nPixelShader && t[D3DTSS_COLOROP] == D3DTOP_DISABLE)
 			break;
-		if (s.nPixelShader && !s.aTextures[i])
+		if (s.nPixelShader && !s.aTexKind[i])
 			continue;
-		char cTex = '-';
-		if (s.aTextures[i])
-		{
-			cTex = s.aTextures[i]->m_Type == D3DRTYPE_CUBETEXTURE ? 'c' : '2';
-			if (cTex == '2')
-			{
-				D3DFORMAT f = ((IDirect3DTexture8*)s.aTextures[i])->m_aLevels[0]->m_Desc.Format;
-				if (f == D3DFMT_V8U8 || f == D3DFMT_X8L8V8U8)
-					cTex = 'b';
-			}
-		}
+		const char cTex = "-b2c"[s.aTexKind[i]];
 		Add(k, " %u:%c", i, cTex);
 		if (!s.nPixelShader)
 		{
@@ -136,20 +126,9 @@ DWORD nolf2_shader_hash(const IDirect3DDevice8* p)
 		const DWORD* t = s.aTSS[i];
 		if (!s.nPixelShader && t[D3DTSS_COLOROP] == D3DTOP_DISABLE)
 			break;
-		IDirect3DBaseTexture8* pTex = s.aTextures[i];
-		if (s.nPixelShader && !pTex)
+		const DWORD nTex = s.aTexKind[i];
+		if (s.nPixelShader && !nTex)
 			continue;
-		DWORD nTex = 0;
-		if (pTex)
-		{
-			nTex = pTex->m_Type;
-			if (nTex == D3DRTYPE_TEXTURE)
-			{
-				D3DFORMAT f = ((IDirect3DTexture8*)pTex)->m_aLevels[0]->m_Desc.Format;
-				if (f == D3DFMT_V8U8 || f == D3DFMT_X8L8V8U8)
-					nTex = 1;
-			}
-		}
 		Mix(h, i | nTex << 4 | t[D3DTSS_TEXCOORDINDEX] << 8);
 		Mix(h, t[D3DTSS_TEXTURETRANSFORMFLAGS]);
 		if (!s.nPixelShader)

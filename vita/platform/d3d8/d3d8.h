@@ -156,6 +156,16 @@ struct IDirect3DSwapChain8;
 enum { NOLF2_D3D_RS = 174, NOLF2_D3D_TSS = 29, NOLF2_D3D_STAGES = 8, NOLF2_D3D_WORLDS = 256,
 	NOLF2_D3D_LIGHTS = 64, NOLF2_D3D_STREAMS = 4, NOLF2_D3D_PSCONST = 8 };
 
+/* A stage's texture: none, bump map, plain, cube */
+enum { NOLF2_TEX_NONE, NOLF2_TEX_BUMP, NOLF2_TEX_2D, NOLF2_TEX_CUBE };
+
+/* What has changed since a backend last took the state, a bit each */
+enum { NOLF2_DIRTY_TEX0 = 1, NOLF2_DIRTY_VIEW = 0x100, NOLF2_DIRTY_PROJ = 0x200, NOLF2_DIRTY_MATERIAL = 0x400 };
+struct Nolf2D3DDirty {
+	DWORD aRS[(NOLF2_D3D_RS + 31) / 32], aTSS[NOLF2_D3D_STAGES], aWorld[NOLF2_D3D_WORLDS / 32], aLights[NOLF2_D3D_LIGHTS / 32];
+	DWORD nOther;
+};
+
 struct Nolf2D3DState {
 	DWORD aRS[NOLF2_D3D_RS];
 	DWORD aTSS[NOLF2_D3D_STAGES][NOLF2_D3D_TSS];
@@ -166,6 +176,7 @@ struct Nolf2D3DState {
 	DWORD nPixelShader;
 	float aPSConst[NOLF2_D3D_PSCONST][4];
 	IDirect3DBaseTexture8* aTextures[NOLF2_D3D_STAGES];
+	BYTE aTexKind[NOLF2_D3D_STAGES];  /* what a shader needs to know of them */
 	struct { IDirect3DVertexBuffer8* p; UINT nStride; } aStreams[NOLF2_D3D_STREAMS];
 	IDirect3DIndexBuffer8* pIndices;
 	UINT nBaseVertex;
@@ -214,7 +225,7 @@ struct IDirect3DDevice8 : Nolf2D3DObject {
 	HRESULT MultiplyTransform(D3DTRANSFORMSTATETYPE State, CONST D3DMATRIX* p);
 	HRESULT SetViewport(CONST D3DVIEWPORT8* p);
 	HRESULT GetViewport(D3DVIEWPORT8* p) { *p = m_State.Viewport; return D3D_OK; }
-	HRESULT SetMaterial(CONST D3DMATERIAL8* p) { m_State.Material = *p; ++m_nSerial; return D3D_OK; }
+	HRESULT SetMaterial(CONST D3DMATERIAL8* p) { m_State.Material = *p; m_Dirty.nOther |= NOLF2_DIRTY_MATERIAL; ++m_nSerial; return D3D_OK; }
 	HRESULT GetMaterial(D3DMATERIAL8* p) { *p = m_State.Material; return D3D_OK; }
 	HRESULT SetLight(DWORD n, CONST D3DLIGHT8* p);
 	HRESULT GetLight(DWORD n, D3DLIGHT8* p);
@@ -226,7 +237,11 @@ struct IDirect3DDevice8 : Nolf2D3DObject {
 	{
 		if ((DWORD)State >= NOLF2_D3D_RS)
 			return D3DERR_INVALIDCALL;
-		m_State.aRS[State] = n;
+		if (m_State.aRS[State] != n)
+		{
+			m_State.aRS[State] = n;
+			m_Dirty.aRS[State >> 5] |= 1u << (State & 31);
+		}
 		return D3D_OK;
 	}
 	HRESULT GetRenderState(D3DRENDERSTATETYPE State, DWORD* p)
@@ -257,7 +272,11 @@ struct IDirect3DDevice8 : Nolf2D3DObject {
 	{
 		if (nStage >= NOLF2_D3D_STAGES || (DWORD)Type >= NOLF2_D3D_TSS)
 			return D3DERR_INVALIDCALL;
-		m_State.aTSS[nStage][Type] = n;
+		if (m_State.aTSS[nStage][Type] != n)
+		{
+			m_State.aTSS[nStage][Type] = n;
+			m_Dirty.aTSS[nStage] |= 1u << Type;
+		}
 		return D3D_OK;
 	}
 	HRESULT ValidateDevice(DWORD* pPasses);
@@ -298,6 +317,7 @@ struct IDirect3DDevice8 : Nolf2D3DObject {
 	static HRESULT Unused(const char* pName);
 
 	Nolf2D3DState m_State;
+	Nolf2D3DDirty m_Dirty;
 	D3DMATRIX m_aWorld[NOLF2_D3D_WORLDS];
 	D3DLIGHT8 m_aLights[NOLF2_D3D_LIGHTS];
 	bool m_aLightOn[NOLF2_D3D_LIGHTS];

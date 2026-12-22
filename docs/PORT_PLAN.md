@@ -870,3 +870,24 @@ compila, da provare sulla Vita.
 shader, la gamma, il confronto con la build PC. Da `c12s01`: `GL error 501:
 cube upload`, `Error loading texture 72x96x2446`; da `c01s01`:
 `fx/waterfall2.ltb` con intestazione non valida. Gioco giocato mai misurato.
+
+### F3, quarta parte: un core per ogni stadio
+
+CPU a 444 MHz, bus e GPU a 222: impostati all'avvio e confermati dai log.
+
+| Core | Lavoro |
+|---|---|
+| 0 | gioco e `render_a`; per ogni draw registra solo lo stato cambiato |
+| 1 | `nolf2_draw`: tutte le chiamate a vitaGL |
+| 2 | `nolf2_prepare`: hash, programma, costanti, chiavi dei sampler |
+| 3 (CapUnlocker) | collector di vitaGL; senza CapUnlocker torna sul core 2 |
+
+`nolf2_prepare` tiene una copia dello stato del device, aggiornata dai draw, e
+completa ogni comando sul posto: il thread di disegno lo segue sullo stesso
+anello. Il gioco resta al massimo un frame avanti. A ogni frame lo stato va
+intero (matrici di palette e luci escluse).
+
+**Compila (`null`, `count`, `gl`); da provare sulla Vita:** immagini uguali ai
+riferimenti, tempi, chiusura. Il core 3 è quasi scarico: ci andranno suono e
+decodifica. Simulazione e `render_a` restano sul core 0, nell'ordine
+dell'originale; per dividerli serve prima un profilo delle loro parti.

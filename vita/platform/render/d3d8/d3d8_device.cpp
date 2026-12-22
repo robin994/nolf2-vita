@@ -272,12 +272,16 @@ namespace
 		memset(p->m_aLights, 0, sizeof(p->m_aLights));
 		memset(p->m_aLightOn, 0, sizeof(p->m_aLightOn));
 		++p->m_nSerial;
+		memset(&p->m_Dirty, 0xff, sizeof(p->m_Dirty));
 	}
 
 	void ReleaseBindings(IDirect3DDevice8* p)
 	{
 		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+		{
 			Assign<IDirect3DBaseTexture8>(p->m_State.aTextures[i], NULL);
+			p->m_State.aTexKind[i] = NOLF2_TEX_NONE;
+		}
 		for (UINT i = 0; i < NOLF2_D3D_STREAMS; ++i)
 		{
 			Assign<IDirect3DVertexBuffer8>(p->m_State.aStreams[i].p, NULL);
@@ -521,6 +525,16 @@ HRESULT IDirect3DDevice8::GetDepthStencilSurface(IDirect3DSurface8** pp)
 
 namespace
 {
+	void MarkMatrix(IDirect3DDevice8* p, DWORD n)
+	{
+		if (n >= 256)
+			p->m_Dirty.aWorld[(n - 256) >> 5] |= 1u << (n & 31);
+		else
+			p->m_Dirty.nOther |= n == D3DTS_VIEW ? NOLF2_DIRTY_VIEW : n == D3DTS_PROJECTION ? NOLF2_DIRTY_PROJ
+				: NOLF2_DIRTY_TEX0 << (n - D3DTS_TEXTURE0);
+		++p->m_nSerial;
+	}
+
 	D3DMATRIX* FindMatrix(IDirect3DDevice8* p, DWORD n)
 	{
 		if (n == D3DTS_VIEW) return &p->m_State.mView;
@@ -537,7 +551,7 @@ HRESULT IDirect3DDevice8::SetTransform(D3DTRANSFORMSTATETYPE State, CONST D3DMAT
 	if (!pTo || !p)
 		return D3DERR_INVALIDCALL;
 	*pTo = *p;
-	++m_nSerial;
+	MarkMatrix(this, State);
 	return D3D_OK;
 }
 
@@ -556,7 +570,7 @@ HRESULT IDirect3DDevice8::MultiplyTransform(D3DTRANSFORMSTATETYPE State, CONST D
 	if (!pTo || !p)
 		return D3DERR_INVALIDCALL;
 	*pTo = D3DXMATRIX(*p) * D3DXMATRIX(*pTo);
-	++m_nSerial;
+	MarkMatrix(this, State);
 	return D3D_OK;
 }
 
@@ -573,6 +587,7 @@ HRESULT IDirect3DDevice8::SetLight(DWORD n, CONST D3DLIGHT8* p)
 	if (n >= NOLF2_D3D_LIGHTS)
 		return D3DERR_INVALIDCALL;
 	m_aLights[n] = *p;
+	m_Dirty.aLights[n >> 5] |= 1u << (n & 31);
 	++m_nSerial;
 	return D3D_OK;
 }
@@ -613,6 +628,18 @@ HRESULT IDirect3DDevice8::SetTexture(DWORD nStage, IDirect3DBaseTexture8* p)
 	if (nStage >= NOLF2_D3D_STAGES)
 		return D3DERR_INVALIDCALL;
 	Assign(m_State.aTextures[nStage], p);
+	BYTE nKind = NOLF2_TEX_NONE;
+	if (p)
+	{
+		nKind = p->m_Type == D3DRTYPE_CUBETEXTURE ? NOLF2_TEX_CUBE : NOLF2_TEX_2D;
+		if (nKind == NOLF2_TEX_2D)
+		{
+			const D3DFORMAT f = ((IDirect3DTexture8*)p)->m_aLevels[0]->m_Desc.Format;
+			if (f == D3DFMT_V8U8 || f == D3DFMT_X8L8V8U8)
+				nKind = NOLF2_TEX_BUMP;
+		}
+	}
+	m_State.aTexKind[nStage] = nKind;
 	return D3D_OK;
 }
 
