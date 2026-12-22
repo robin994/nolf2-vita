@@ -33,6 +33,8 @@ void nolf2_clientfx_fxSetAppFocus();
 void nolf2_clientfx_fxSetCreateFunction();
 void nolf2_clientfx_fxCreatePropList();
 void nolf2_clientfx_fxFreePropList();
+void nolf2_snddrv_SoundSysDesc();
+void nolf2_snddrv_SoundSysMake();
 }
 
 struct BuiltinExport
@@ -65,6 +67,12 @@ static const BuiltinExport s_ClientFxExports[] = {
 	{ NULL, NULL },
 };
 
+static const BuiltinExport s_SndDrvExports[] = {
+	{ "SoundSysDesc", nolf2_snddrv_SoundSysDesc },
+	{ "SoundSysMake", nolf2_snddrv_SoundSysMake },
+	{ NULL, NULL },
+};
+
 struct Builtin
 {
 	const char* fileName; // as the PC game names the file
@@ -75,6 +83,7 @@ static const Builtin s_Builtins[] = {
 	{ "cshell.dll", s_CShellExports },
 	{ "object.lto", s_ObjectExports },
 	{ "clientfx.fxd", s_ClientFxExports },
+	{ "snddrv.dll", s_SndDrvExports },
 };
 
 // --- Loaded modules

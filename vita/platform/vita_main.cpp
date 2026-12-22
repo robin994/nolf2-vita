@@ -165,13 +165,10 @@ namespace
 		sCmd += " +multiplayer 0";
 
 		// The advanced options as a fresh install has them
-		// (CLauncherApp::GetAdvancedOptionsCommandLineString), but for music
-		// and sound, which the launcher's "Disable" boxes turn off until the
-		// Vita has their drivers (docs/PORT_PLAN.md, G-sound and G-music):
-		// with no sound driver the engine's sound system is NULL, and only
-		// the game's own "sound disabled" path (CGameClientShell::InitSound)
-		// keeps clear of it.
-		sCmd += " +DisableMusic 1 +DisableSound 1 +DisableTripBuf 0"
+		// (CLauncherApp::GetAdvancedOptionsCommandLineString), but for music,
+		// which the launcher's "Disable" box turns off until the Vita has
+		// DirectMusic's part (docs/PORT_PLAN.md, G-music).
+		sCmd += " +DisableMusic 1 +DisableSound 0 +DisableTripBuf 0"
 			" +DisableHardwareCursor 0 +DisableHardwareSound 0 +DisableSoundFilters 0";
 
 		// The display (CDisplayMgr::GetDisplaySettingsString): the renderer's

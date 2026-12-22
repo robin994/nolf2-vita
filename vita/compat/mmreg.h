@@ -9,6 +9,7 @@
 #define WAVE_FORMAT_PCM       1
 #define WAVE_FORMAT_ADPCM     2
 #define WAVE_FORMAT_IMA_ADPCM 0x0011
+#define WAVE_FORMAT_MPEGLAYER3 0x0055
 #define WAVE_MAPPER           ((UINT)-1)
 #ifndef MAKEFOURCC
 #define MAKEFOURCC(c0, c1, c2, c3) \

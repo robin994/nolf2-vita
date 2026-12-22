@@ -436,6 +436,8 @@ DWORD  WINAPI WaitForMultipleObjects(DWORD count, const HANDLE *objects, BOOL wa
 BOOL   WINAPI PulseEvent(HANDLE event);
 HANDLE WINAPI CreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T stack, LPTHREAD_START_ROUTINE start, LPVOID param, DWORD flags, LPDWORD thread_id);
 BOOL   WINAPI CloseHandle(HANDLE object);
+/* Never: the sound driver would, for a thread that does not end in a second */
+static inline BOOL TerminateThread(HANDLE thread, DWORD code) { (void)thread; (void)code; return FALSE; }
 /* GDI's object release. The loading screen calls it on its two events (a
  * Win32 bug: GDI refuses them and they stay open); the Vita does the same,
  * nothing, and returns FALSE. */
@@ -621,6 +623,8 @@ HFILE WINAPI OpenFile(LPCSTR path, LPOFSTRUCT ofs, UINT style);
 void  WINAPI DebugBreak(void);
 /* The one window's focus and title (CWinUtil::GetFocusWindow). */
 HWND  WINAPI GetForegroundWindow(void);
+/* The sound driver looks for the window by its class, then takes the one in front */
+static inline HWND FindWindow(LPCSTR cls, LPCSTR title) { (void)cls; (void)title; return NULL; }
 int   WINAPI GetWindowTextA(HWND hwnd, LPSTR out, int size);
 #define GetWindowText GetWindowTextA
 

@@ -178,7 +178,13 @@ bool CTextureScriptInstance::Install(uint32 nNumChannels, ...)
 
 	for(uint32 nCurrChannel = 0; nCurrChannel < nNumChannels; nCurrChannel++)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: an enum passes through "..." as an int, and GCC makes va_arg of
+		// the enum itself a trap
+		ChannelList[nCurrChannel] = (ETextureScriptChannel)va_arg(vl, int);
+#else
 		ChannelList[nCurrChannel] = (ETextureScriptChannel)va_arg(vl, ETextureScriptChannel);
+#endif
 	}
 	va_end(vl);
 
@@ -280,7 +286,13 @@ bool CTextureScriptInstance::Uninstall(uint32 nNumChannels, ...)
 
 	for(uint32 nCurrChannel = 0; nCurrChannel < nNumChannels; nCurrChannel++)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: an enum passes through "..." as an int, and GCC makes va_arg of
+		// the enum itself a trap
+		ChannelList[nCurrChannel] = (ETextureScriptChannel)va_arg(vl, int);
+#else
 		ChannelList[nCurrChannel] = (ETextureScriptChannel)va_arg(vl, ETextureScriptChannel);
+#endif
 	}
 	va_end(vl);
 

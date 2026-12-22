@@ -944,4 +944,39 @@ prima che qualcuno legga o liberi i dati (disegno della griglia,
 lo fa chi aspetta: senza CapUnlocker il gioco funziona come prima.
 
 `d3d8.log` riporta ora anche i tempi degli effetti per tipo, l'attesa del
-core 3 e il lavoro che ha fatto. **Compila; non ancora provato sulla Vita.**
+core 3 e il lavoro che ha fatto. Provato sulla Vita il 2026-12-22: gli effetti
+speciali passano da 3,6 a 1,1 ms a frame in `c01s01`; il core 3 prende tutti i
+lavori (120 su 120).
+
+### Suono: il driver originale su un DirectSound scritto per la Vita
+
+`s_dx8.cpp`, il driver del gioco, si compila così com'è (blocchi Vita minimi)
+ed è un quinto modulo dell'eboot, `snddrv`. Sotto ha tre pezzi in
+`vita/platform/sound/`:
+
+- `dsound_mixer.cpp`: DirectSound 8 in software. 48 kHz stereo, blocchi di 512
+  campioni, un thread sul core 3 (core 2 senza CapUnlocker). Distanze, volume e
+  pan come DirectSound; l'ascolto 3D (ritardo, attenuazione e filtro
+  dell'orecchio lontano) **approssima** l'HRTF di Microsoft, non lo copia.
+- `msacm_vita.cpp`: MP3 con minimp3 (CC0) e IMA ADPCM. Confronto con
+  `afconvert` su 100 MP3 e 30 IMA presi a caso dal gioco: 94 MP3 e 30 IMA
+  coincidono (correlazione > 0,98); gli altri 6 MP3 macOS non li apre.
+- `mmio_vita.cpp`: la lettura dei file RIFF di winmm.
+
+I flussi decodificano solo i primi 3/8 di secondo sul thread del gioco, il
+resto sul thread dei flussi: il picco scende da 60 a 15 ms.
+
+Un file `soundlog.txt` nella cartella dei dati fa scrivere `sounddump.wav`.
+
+Vita, 2026-12-22: `c01s01` mediana 12,3 ms, p95 14,5 (senza suono e con
+l'acqua sul core 0: 13,5 e 14,9), fino a 8 voci, mixer 1,0 ms ogni 10,7 del
+core 3, nessun ritardo; `c12s01` mediana 11,5, p95 17,9.
+
+**Lacune:** riverbero EAX (non c'è, come su un PC senza EAX); musica.
+Nessuno ha ancora ascoltato il risultato sulla console.
+
+### Crash negli script di texture
+
+`va_arg(vl, ETextureScriptChannel)`: GCC ne fa un'istruzione che interrompe il
+programma, MSVC legge un `int`. Cinque livelli su 53 si fermavano lì; corretto
+e riprovato su Vita3K (`c05s03`, `c06s01`, `c10s01`, `c13s01`, `c15s01`).

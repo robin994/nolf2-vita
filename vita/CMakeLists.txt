@@ -195,6 +195,9 @@ else()
 endif()
 nolf2_dsp_library(lt_ui Lib_UI)
 nolf2_dsp_library(lt_iltsound Lib_ILTSound)
+# SndDrv.dll, the DirectSound 8 driver, over the port's DirectSound and ACM
+nolf2_dsp_library(lt_snddrv snddrv)
+target_sources(lt_snddrv PRIVATE ${NOLF2_SRC}/Engine/snddrv/eaxguid/eaxguid.cpp)	# eaxguid.lib
 nolf2_dsp_library(game_clientshellshared ClientShellShared)
 nolf2_dsp_library(game_clientshell_to2 ClientShellTO2)
 nolf2_dsp_library(game_objectshared ObjectShared)
@@ -221,7 +224,11 @@ add_library(nolf2_win32 STATIC
   ${NOLF2_VITA}/platform/win32/win32_registry.cpp
   ${NOLF2_VITA}/platform/win32/win32_sync.cpp
   ${NOLF2_VITA}/platform/win32/win32_time.cpp
-  ${NOLF2_VITA}/platform/win32/win32_window.cpp)
+  ${NOLF2_VITA}/platform/win32/win32_window.cpp
+  ${NOLF2_VITA}/platform/sound/dsound_mixer.cpp
+  ${NOLF2_VITA}/platform/sound/mmio_vita.cpp
+  ${NOLF2_VITA}/platform/sound/msacm_vita.cpp)
+target_include_directories(nolf2_win32 PRIVATE ${NOLF2_VITA}/platform/third_party/minimp3)
 target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 
 # ---------------------------------------------------------------------------
@@ -296,6 +303,12 @@ nolf2_module(clientfx
   EXPORTS SetMasterDatabase fxGetNum fxGetRef fxDelete fxSetPlayer fxSetAppFocus
           fxSetCreateFunction fxCreatePropList fxFreePropList)
 
+# SndDrv.dll. It shares names with the engine (g_pSoundSys, the counters)
+nolf2_module(snddrv
+  WHOLE lt_snddrv
+  LIBS lt_stdlith lt_mem
+  EXPORTS SoundSysDesc SoundSysMake)
+
 # ---------------------------------------------------------------------------
 # Lithtech.exe as a module too: its objects all go in (with the Vita entry
 # point, which stands for WinMain), its libraries as the exe linked them. Its
@@ -318,17 +331,17 @@ nolf2_module(engine ENGINE
 # the link misses (nothing, since F2 part seven).
 # ---------------------------------------------------------------------------
 set(NOLF2_MODULE_OBJECTS ${NOLF2_MODULE_engine} ${NOLF2_MODULE_cshell}
-  ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx})
+  ${NOLF2_MODULE_object} ${NOLF2_MODULE_clientfx} ${NOLF2_MODULE_snddrv})
 add_executable(nolf2 EXCLUDE_FROM_ALL ${NOLF2_MODULE_OBJECTS} ${NOLF2_VITA}/platform/vita_memory.c)
 set_source_files_properties(${NOLF2_MODULE_OBJECTS} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 set_target_properties(nolf2 PROPERTIES LINKER_LANGUAGE CXX)
-add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx)
+add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx module_snddrv)
 # The C library's path functions translate Win32 paths first (vita_path.h)
 foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opendir chdir getcwd)
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 ${NOLF2_GL_LIBS} SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 ${NOLF2_GL_LIBS} SceAudio_stub SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
 
 # ---------------------------------------------------------------------------

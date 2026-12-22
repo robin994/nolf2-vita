@@ -212,10 +212,7 @@ def platform_file(path):
     # render_a runs on the port's Direct3D 8 (vita/platform/d3d8): kept.
     if rel.startswith("engine/runtime/render_a/"):
         return False
-    # snddrv/s_dx8.cpp is the DirectSound and ACM sound driver, which the
-    # Vita's software mixer replaces (docs/PORT_PLAN.md, "Suono").
-    return ("/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")
-            or rel == "engine/snddrv/s_dx8.cpp")
+    return "/sys/win/" in rel or "/d3d" in rel or rel.endswith("d3d.cpp")
 
 
 def compile_one(job, show=False):

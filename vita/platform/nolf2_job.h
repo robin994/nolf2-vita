@@ -19,6 +19,11 @@ enum { NOLF2_JOB_BYTES = 128 };
 extern "C" {
 /* Makes the worker; without it (no fourth core) jobs run where they start */
 void nolf2_job_init(bool bFourthCore);
+/* The affinity mask of the core the game leaves free: the fourth, or with no
+ * CapUnlocker the third */
+int nolf2_spare_core(void);
+/* Moves the calling thread there */
+void nolf2_to_spare_core(void);
 /* A slot's memory for the job's data, NULL if none is free; then its start */
 void* nolf2_job_alloc();
 void nolf2_job_start(void* pSlot, void (*pfn)(void*));

@@ -425,6 +425,24 @@ set(NOLF2_P_Lib_ILTSound_DEFINES
 set(NOLF2_P_Lib_ILTSound_FORCED)
 set(NOLF2_P_Lib_ILTSound_GENERATED OFF)
 
+# --- snddrv: Engine/snddrv/snddrv.dsp
+set(NOLF2_P_snddrv_SOURCES
+  Engine/snddrv/counter.cpp
+  Engine/snddrv/parsewavefile.cpp
+  Engine/snddrv/s_dx8.cpp
+  Engine/snddrv/stdafx.cpp
+)
+set(NOLF2_P_snddrv_INCLUDES
+  Engine/snddrv
+  Engine/sdk/inc
+)
+set(NOLF2_P_snddrv_DEFINES
+  NDEBUG
+  _FINAL
+)
+set(NOLF2_P_snddrv_FORCED)
+set(NOLF2_P_snddrv_GENERATED OFF)
+
 # --- ClientShellShared: Game/ClientShellDLL/ClientShellShared/ClientShellShared.dsp
 set(NOLF2_P_ClientShellShared_SOURCES
   Game/ClientShellDLL/ClientShellShared/ActivateObjectFX.cpp

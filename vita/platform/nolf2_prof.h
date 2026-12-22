@@ -13,7 +13,7 @@
 #define NOLF2_PROF_PARTS(X) X(INTERFACE, "interface") X(PLAYER, "player") X(SFX, "special fx") X(FX, "clientfx update") \
 	X(CAMERA, "camera") X(FXDRAW, "clientfx draw") X(DRAW2D, "2D") \
 	X(VISIBLE, "[visible") X(WORLD, "world") X(MODELINFO, "model queue") X(MODELS, "models") X(TRANSLUCENT, "translucent") X(FLUSH, "objects in all]") \
-	X(JOBWAIT, "waiting for core 3") X(JOBS, "work on core 3")
+	X(JOBWAIT, "waiting for core 3") X(JOBS, "work on core 3") X(DECODE, "sound decoding, all threads")
 
 #define NOLF2_PROF_ENUM(n, s) NOLF2_PROF_##n,
 enum { NOLF2_PROF_PARTS(NOLF2_PROF_ENUM) NOLF2_PROF_COUNT };

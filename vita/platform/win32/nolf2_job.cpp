@@ -25,7 +25,7 @@ namespace
 	std::atomic<int> g_nLive(0);	// not FREE
 	std::atomic<unsigned> g_nAll(0), g_nStolen(0);
 	SceUID g_Wake = -1;
-	bool g_bWorker;
+	bool g_bWorker, g_bFourthCore;
 
 	unsigned GetFPSCR() { unsigned n; __asm__ volatile("vmrs %0, fpscr" : "=r"(n)); return n; }
 	void SetFPSCR(unsigned n) { __asm__ volatile("vmsr fpscr, %0" : : "r"(n)); }
@@ -62,12 +62,23 @@ extern "C" {
 
 void nolf2_job_init(bool bFourthCore)
 {
+	g_bFourthCore = bFourthCore;
 	if (!bFourthCore || g_bWorker)
 		return;
 	g_Wake = sceKernelCreateSema("nolf2 jobs", 0, 0, 8, NULL);
 	const SceUID n = sceKernelCreateThread("nolf2_jobs", Worker, 0x10000100, 64 * 1024, 0, SCE_KERNEL_CPU_MASK_SYSTEM, NULL);
 	g_bWorker = g_Wake >= 0 && n >= 0 && sceKernelStartThread(n, 0, NULL) >= 0;
 	nolf2_log("jobs: core 3 %s (0x%08x)", g_bWorker ? "takes them" : "refused, the game thread does them", (unsigned)n);
+}
+
+int nolf2_spare_core()
+{
+	return g_bFourthCore ? SCE_KERNEL_CPU_MASK_SYSTEM : SCE_KERNEL_CPU_MASK_USER_2;
+}
+
+void nolf2_to_spare_core()
+{
+	sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), nolf2_spare_core());
 }
 
 void* nolf2_job_alloc()

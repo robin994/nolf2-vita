@@ -121,6 +121,45 @@ public:
 
 // ============================================================================
 
+#ifdef NOLF2SRC_VITA
+// Vita: the one driver, SndDrv.dll, is a module of the eboot (the module
+// loader answers for it): there is no file to look for
+#include "windows.h"
+
+DECLARE_SOUND_FACTORY( Vita )
+
+#define VITA_SOUND_DRIVER	"SndDrv.dll"
+
+bool CVitaSoundFactory::FillSoundSystems( char* pcSoundSysNames, uint uiMaxStringLen )
+{
+	typedef char* ( *SoundSysDescFn )( );
+	SoundSysDescFn fnDesc = ( SoundSysDescFn )::GetProcAddress( ::LoadLibrary( VITA_SOUND_DRIVER ), "SoundSysDesc" );
+	if( fnDesc == NULL || pcSoundSysNames == NULL || uiMaxStringLen < strlen( VITA_SOUND_DRIVER ) + strlen( fnDesc( ) ) + 3 )
+		return false;
+
+	// The name, its description, and an empty name after them
+	strcpy( pcSoundSysNames, VITA_SOUND_DRIVER );
+	pcSoundSysNames += strlen( pcSoundSysNames ) + 1;
+	strcpy( pcSoundSysNames, fnDesc( ) );
+	pcSoundSysNames[strlen( pcSoundSysNames ) + 1] = 0;
+	return true;
+}
+
+ILTSoundSys* CVitaSoundFactory::MakeSoundSystem( const char* )
+{
+	typedef ILTSoundSys* ( *SoundSysMakeFn )( );
+
+	if( m_pSoundSysNodes != NULL )
+		return m_pSoundSysNodes->Find( VITA_SOUND_DRIVER );
+
+	SoundSysMakeFn fnMake = ( SoundSysMakeFn )::GetProcAddress( ::LoadLibrary( VITA_SOUND_DRIVER ), "SoundSysMake" );
+	ILTSoundSys* pSoundSys = fnMake ? fnMake( ) : NULL;
+	if( pSoundSys == NULL || !pSoundSys->Init( ) )
+		return NULL;
+	LT_MEM_TRACK_ALLOC(m_pSoundSysNodes = new soundSysNode_t( VITA_SOUND_DRIVER, pSoundSys, m_pSoundSysNodes ),LT_MEM_TYPE_SOUND);
+	return pSoundSys;
+}
+#endif
 #ifdef WIN32
 #ifndef __XBOX
 

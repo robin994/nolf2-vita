@@ -13,6 +13,9 @@
 #include <vector>
 
 #include "counter.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 
 CDx8SoundSys* g_pSoundSys = NULL;
 
@@ -1662,6 +1665,12 @@ void CStream::HandleUpdate( CDx8SoundSys* pSoundSys )
 		nBytesToWrite = ( m_uiBufferSize - m_uiNextWriteOffset ) + dwCurrentPlayPos;
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: at most 3/16 of a second a turn (every 10 ms): the lock held
+	// meanwhile is the one the game's thread takes to use a stream
+	if( nBytesToWrite > m_uiBufferSize / 16 )
+		nBytesToWrite = m_uiBufferSize / 16;
+#endif
 	if( nBytesToWrite == 0 )
 	{
 		return;
@@ -1709,9 +1718,18 @@ uint32 CStream::FillBuffer( CDx8SoundSys* pSoundSys )
     DWORD   dwDSLockedBufferSize = 0;
 	uint32 uiBytesRead = 0;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the first 3/8 of a second. Decoding all of the 3 seconds here
+	// stopped the game's thread for up to 60 ms; the streams' thread does the
+	// rest (HandleUpdate), long before it is heard
+    if( FAILED( hr = m_pDSBuffer->Lock( 0, m_uiBufferSize / 8,
+                                 &pDSLockedBuffer, &dwDSLockedBufferSize,
+                                 NULL, NULL, 0L ) ) )
+#else
     if( FAILED( hr = m_pDSBuffer->Lock( 0, m_uiBufferSize,
                                  &pDSLockedBuffer, &dwDSLockedBufferSize,
                                  NULL, NULL, 0L ) ) )
+#endif
 	{
 		return 0;
 	}
@@ -1771,6 +1789,10 @@ BOOL CStream::SetCurrentPosition( DWORD dwStartOffset )
 
 unsigned long _stdcall CDx8SoundSys::ThreadBootstrap(void *pUserData)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the thread that decodes the streams, off the game's core
+	nolf2_to_spare_core();
+#endif
 	CDx8SoundSys* pSoundSys = (CDx8SoundSys*) pUserData;
 	return (unsigned long)pSoundSys->Thread_Func();
 }
@@ -2328,7 +2350,12 @@ void GetACMDriverListDetails( const TACMDriverList &aDriverList, TACMDriverDetai
 
 	for( ; iCurDriver != aDriverList.end(); ++iCurDriver )
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: GCC's vector has no push_back() without a value
+		aDriverDetails.push_back( ACMDRIVERDETAILS() );
+#else
 		aDriverDetails.push_back();
+#endif
 		memset( &aDriverDetails.back(), 0, sizeof( aDriverDetails.back() ) );
 		aDriverDetails.back().cbStruct = sizeof( aDriverDetails.back() );
 		acmDriverDetails( *iCurDriver, &aDriverDetails.back(), 0 );
@@ -2345,7 +2372,11 @@ HACMDRIVERID SelectHardCodedADPCMCodec()
 		LOG_WRITE( g_pLogFile, "Unable to load IMAADP32.ACM\n" );
 		return NULL;
 	}
+#ifdef NOLF2SRC_VITA
+	void *pDriverProc = (void*)GetProcAddress( hDLL, "DriverProc" );
+#else
 	void *pDriverProc = GetProcAddress( hDLL, "DriverProc" );
+#endif
 	HACMDRIVERID hResult;
 	MMRESULT mmResult;
 	mmResult = acmDriverAdd( &hResult, hDLL, (LPARAM)pDriverProc, 0, ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL );
@@ -2431,7 +2462,11 @@ HACMDRIVERID SelectHardCodedMP3Codec()
 		LOG_WRITE( g_pLogFile, "Unable to load L3CODECA.ACM\n" );
 		return NULL;
 	}
+#ifdef NOLF2SRC_VITA
+	void *pDriverProc = (void*)GetProcAddress( hDLL, "DriverProc" );
+#else
 	void *pDriverProc = GetProcAddress( hDLL, "DriverProc" );
+#endif
 	HACMDRIVERID hResult;
 	MMRESULT mmResult;
 	mmResult = acmDriverAdd( &hResult, hDLL, (LPARAM)pDriverProc, 0, ACM_DRIVERADDF_FUNCTION | ACM_DRIVERADDF_LOCAL );
@@ -3173,7 +3208,13 @@ void CDx8SoundSys::Set3DPosition( LH3DPOBJECT hObj, float fX, float fY, float fZ
 		return;
 
 	I3DObject* p3DObject = ( I3DObject* )hObj;
+#ifdef NOLF2SRC_VITA
+	// Vita: GCC binds no temporary to a non-const reference (here and below)
+	LTVector vPos( fX, fY, fZ );
+	p3DObject->SetPosition( vPos );
+#else
 	p3DObject->SetPosition( LTVector( fX, fY, fZ ) );
+#endif
 }
 
 void CDx8SoundSys::Set3DVelocityVector( LH3DPOBJECT hObj, float fDX_per_s, float fDY_per_s, float fDZ_per_s )
@@ -3182,7 +3223,12 @@ void CDx8SoundSys::Set3DVelocityVector( LH3DPOBJECT hObj, float fDX_per_s, float
 		return;
 
 	I3DObject* p3DObject = ( I3DObject* )hObj;
+#ifdef NOLF2SRC_VITA
+	LTVector vVel( fDX_per_s, fDY_per_s, fDZ_per_s );
+	p3DObject->SetVelocity( vVel );
+#else
 	p3DObject->SetVelocity( LTVector( fDX_per_s, fDY_per_s, fDZ_per_s ) );
+#endif
 }
 
 void CDx8SoundSys::Set3DOrientation( LH3DPOBJECT hObj, float fX_face, float fY_face, float fZ_face, float fX_up, float fY_up, float fZ_up )
@@ -3191,7 +3237,12 @@ void CDx8SoundSys::Set3DOrientation( LH3DPOBJECT hObj, float fX_face, float fY_f
 		return;
 
 	I3DObject* p3DObject = ( I3DObject* )hObj;
+#ifdef NOLF2SRC_VITA
+	LTVector vUp( fX_up, fY_up, fZ_up ), vFace( fX_face, fY_face, fZ_face );
+	p3DObject->SetOrientation( vUp, vFace );
+#else
 	p3DObject->SetOrientation( LTVector( fX_up, fY_up, fZ_up ), LTVector( fX_face, fY_face, fZ_face ) );
+#endif
 }
 
 void CDx8SoundSys::Set3DUserData( LH3DPOBJECT hObj, U32 uiIndex, S32 siValue )
