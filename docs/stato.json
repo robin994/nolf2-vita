@@ -18,7 +18,7 @@
   [
    "Comandi",
    "parziale",
-   "Tasti, levette e touch collegati. Nuova partita dal menu verificata; movimento e fuoco non ancora verificati."
+   "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu. Fuoco, armi e uso degli oggetti non ancora verificati."
   ],
   [
    "Suono e voci",
@@ -33,7 +33,7 @@
   [
    "Salvataggi e cambio di livello",
    "parziale",
-   "I salvataggi vengono creati; ricarica e passaggio al livello successivo non provati."
+   "Su Vita3K: salvataggio rapido e dal menu, caricamento rapido alla posizione salvata, quattro livelli di seguito in una nuova partita (uscita forzata da comando). Da provare: salvataggi con nome, uscite vere, la console."
   ],
   [
    "Ombre, bagliori, acqua increspata, gamma",
@@ -378,6 +378,10 @@
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-22",
+   "Verificati su Vita3K salvataggio, caricamento rapido e passaggio c01 → c01s01 → c01s02 → c02s01."
+  ],
   [
    "2026-12-22",
    "Musica dinamica funzionante sulla Vita; corretto un blocco saltuario durante il caricamento."

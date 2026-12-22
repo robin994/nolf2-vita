@@ -1019,3 +1019,18 @@ si passano eventi, sulla Vita: con il codice vecchio fermi entro il primo
 secondo, con quello nuovo (un semaforo del kernel per ogni thread in attesa)
 6100 scambi al secondo per 20 secondi. Il difetto c'era già senza musica.
 Avvii di `c01s01` sulla Vita: prima 3 bloccati su 6, dopo 5 riusciti su 5.
+
+### Comandi, salvataggi, cambio di livello (Vita3K)
+
+Lo script dei comandi (`vita_padscript.h`) accetta anche `key=N` (un tasto di
+Windows) e `con COMANDO` (la console del gioco). Risultati, 2026-12-22:
+
+- levette: il personaggio si sposta e gira (`GetPos` prima e dopo);
+- F6 e il menu di pausa, solo con i tasti della Vita, scrivono `Quick.sav`;
+- F9 e conferma: si torna alla posizione salvata. La finestra di conferma
+  risponde solo alla tastiera, ma sulla Vita F9 non c'è: si carica dal menu;
+- nuova partita dal menu, poi `ExitLevel` due volte: `c01`, `c01s01`,
+  `c01s02`, `c02s01`, con il file che conserva lo stato (`Kpalv.sav`).
+
+Da provare: salvataggi con nome, caricamento dal menu, uscite vere dei
+livelli, fuoco e oggetti, tutto questo sulla console.

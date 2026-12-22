@@ -8,13 +8,16 @@
 // Each line: start and length in seconds (from the title's start), then what
 // is held: the names below, lx ly rx ry with a value 0..255 (128 centre, up
 // and left 0), rearleft and rearright, or "shot", which saves the picture
-// (capture_FRAME.ppm) at the start. # starts a comment. Vita3K on a Mac gives
+// (capture_FRAME.ppm) at the start; key=N, a Windows key code pressed and
+// released at the start (117: F6, the quick save); or con and the rest of the
+// line, a command for the game's console. # starts a comment. Vita3K on a Mac gives
 // black pictures (MoltenVK: no memory mapping, so no surface is copied back):
 // look at its window there.
 //
 //     12.0 0.1 cross
 //     15.0 2.0 ly=0 r
 //     17.5 0   shot
+//     18.0 0   con GetPos
 //
 // ------------------------------------------------------------------------- //
 
@@ -28,6 +31,9 @@
 
 // The renderer takes a picture when this changes
 extern "C" int g_nNolf2Shot;
+// Lines done: the engine and the client shell each read the script
+extern "C" unsigned char g_aNolf2Script[512];
+extern "C" void nolf2_log(const char* fmt, ...);
 
 namespace
 {
@@ -38,6 +44,8 @@ namespace
 		short aAxis[4];			// -1: not named
 		unsigned char nRear;	// 1 left, 2 right
 		bool bShot;
+		int nKey;
+		char aConsole[100];
 	};
 
 	PadScriptLine* g_pPadScript = NULL;
@@ -73,6 +81,13 @@ namespace
 			if (sscanf(a, "%f %f%n", &l.fStart, &fLength, &nRead) < 2)
 				continue;
 			l.fEnd = l.fStart + fLength;
+			const char* pLine = a + nRead + strspn(a + nRead, " \t");
+			if (!strncmp(pLine, "con ", 4))
+			{
+				snprintf(l.aConsole, sizeof(l.aConsole), "%.*s", (int)strcspn(pLine + 4, "\r\n"), pLine + 4);
+				g_nPadScript++;
+				continue;
+			}
 			for (char* p = strtok(a + nRead, " \t\r\n"); p; p = strtok(NULL, " \t\r\n"))
 			{
 				for (unsigned int i = 0; i < sizeof(s_aNames) / sizeof(s_aNames[0]); i++)
@@ -88,6 +103,8 @@ namespace
 					l.nRear |= 1;
 				if (!strcmp(p, "rearright"))
 					l.nRear |= 2;
+				if (!strncmp(p, "key=", 4))
+					sscanf(p + 4, "%d", &l.nKey);
 				if (!strcmp(p, "shot"))
 					l.bShot = true;
 			}
@@ -116,6 +133,21 @@ namespace
 				l.bShot = false;
 				g_nNolf2Shot = n + 1;	// each module reads the script: the same shot once
 			}
+			if (l.nKey && !g_aNolf2Script[n])
+			{
+				g_aNolf2Script[n] = 1;
+				nolf2_log("script: %.1f s, key %d", fNow, l.nKey);
+				PostMessageA(NULL, WM_KEYDOWN, l.nKey, 1);
+				PostMessageA(NULL, WM_KEYUP, l.nKey, 1);
+			}
+#ifdef __PLAYER_MGR_H__	// the client shell's reader (clientpad.cpp)
+			if (l.aConsole[0] && !g_aNolf2Script[n])
+			{
+				g_aNolf2Script[n] = 1;
+				nolf2_log("script: %.1f s, %s", fNow, l.aConsole);
+				g_pLTClient->RunConsoleString(l.aConsole);
+			}
+#endif
 			if (fNow >= l.fEnd)
 				continue;
 			pCtrl->buttons |= l.nButtons;
