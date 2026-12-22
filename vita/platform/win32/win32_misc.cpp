@@ -375,4 +375,4 @@ int _mbscmp(const unsigned char* a, const unsigned char* b)
 } // extern "C"
 
 // The game thread's profile (nolf2_prof.h)
-extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT]; }
+extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT], g_aNolf2ProfFx[NOLF2_PROF_FXTYPES]; }

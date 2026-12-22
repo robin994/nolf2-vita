@@ -929,3 +929,19 @@ al motore, per darlo al core 3. In `c12s01` pesa il server (4,2).
 
 Lo sfondo animato del menu si vede (`capture_550`). Resta `GL error 501: cube
 upload` in `c12s01`.
+
+### F3, quinta parte: le onde dell'acqua sul core 3
+
+`c01s01` ha una superficie d'acqua di 150x70 punti (letta dal file del
+livello), ricalcolata a ogni frame da `CPolyGridFX::UpdateWaveProp`: calcolo
+puro sui buffer dell'effetto. Ora lo fa il core 3, con lo stesso codice e la
+stessa modalità in virgola mobile, mentre il gioco prosegue; `rand()` e le
+onde dei modelli restano sul thread del gioco, nello stesso ordine.
+
+`nolf2_job.h`: `Nolf2JobStart` affida un lavoro, `nolf2_job_wait` aspetta
+prima che qualcuno legga o liberi i dati (disegno della griglia,
+`GetPolyGridInfo`, distruttori). Se il core 3 non ha ancora preso il lavoro,
+lo fa chi aspetta: senza CapUnlocker il gioco funziona come prima.
+
+`d3d8.log` riporta ora anche i tempi degli effetti per tipo, l'attesa del
+core 3 e il lavoro che ha fatto. **Compila; non ancora provato sulla Vita.**

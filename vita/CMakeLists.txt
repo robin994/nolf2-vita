@@ -215,6 +215,7 @@ add_library(nolf2_win32 STATIC
   ${NOLF2_VITA}/platform/win32/win32_file.cpp
   ${NOLF2_VITA}/platform/win32/win32_math.cpp
   ${NOLF2_VITA}/platform/win32/win32_misc.cpp
+  ${NOLF2_VITA}/platform/win32/nolf2_job.cpp
   ${NOLF2_VITA}/platform/win32/win32_module.cpp
   ${NOLF2_VITA}/platform/win32/win32_profile.cpp
   ${NOLF2_VITA}/platform/win32/win32_registry.cpp

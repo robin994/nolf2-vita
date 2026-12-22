@@ -16,6 +16,9 @@
 
 //ILTRenderStyles
 #include "iltrenderstyles.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 static ILTRenderStyles* renderstyles;
 define_holder(ILTRenderStyles, renderstyles);
 
@@ -1655,6 +1658,9 @@ LTPolyGrid::LTPolyGrid()
 
 LTPolyGrid::~LTPolyGrid()
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_job_wait();
+#endif
 	if(m_Data)
 	{
 		dfree(m_Data);

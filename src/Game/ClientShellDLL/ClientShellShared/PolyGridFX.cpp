@@ -19,6 +19,9 @@
 #include "GameSettings.h"
 #include "ILTCommon.h"  // For g_pCommonLT
 #include "VarTrack.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 
 //variable to track if the artist wants to simulate the minimum frame rate of the polygrids
 VarTrack g_cvarMinPGFrameRate;
@@ -1158,6 +1161,12 @@ void CPolyGridFX::UpdateWaveProp(float fFrameTime)
 	float fVelocCoeff = fFrameTime / m_fPrevFrameTime;
 
 	char*  pOut = pPGData;
+#ifdef NOLF2SRC_VITA
+	// Vita: the grid's step runs on the fourth core (nolf2_job.h). It only
+	// touches this effect's buffers and the polygrid's heights: whatever reads
+	// or frees those waits for it first
+	Nolf2JobStart([=]() mutable {
+#endif
 	uint32 nX, nY;
 
 	if(m_DampenBuffer.GetWidth() > 0)
@@ -1231,6 +1240,9 @@ void CPolyGridFX::UpdateWaveProp(float fFrameTime)
 		}
 	}
 
+#ifdef NOLF2SRC_VITA
+	});
+#endif
 	//switch our buffer to be the other one
 	m_nCurrWaveBuffer = nPrevBufferIndex;
 

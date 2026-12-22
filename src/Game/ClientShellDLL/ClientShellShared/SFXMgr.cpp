@@ -72,6 +72,9 @@
 #include "TriggerFX.h"
 #include "RadarObjectFX.h"
 #include "ActivateObjectFX.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_prof.h"
+#endif
 
 // NOTE:  These indexes should map EXACTLY to the SFX ids defined
 // in SFXMsgIds.h...
@@ -1670,6 +1673,9 @@ void CSFXMgr::UpdateDynamicSpecialFX()
 	for (int j=0; j < DYN_ARRAY_SIZE; j++)
 	{
 		int nNumSFX  = m_dynSFXLists[j].GetSize();
+#ifdef NOLF2SRC_VITA
+		Nolf2ProfFx cProf(j);
+#endif
 
 		for (int i=0; i < nNumSFX; i++)
 		{

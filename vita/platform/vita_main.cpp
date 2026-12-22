@@ -30,6 +30,7 @@
 #include <psp2/kernel/threadmgr.h>
 #include <psp2/power.h>
 
+#include "nolf2_job.h"
 #include "vita_path.h"
 
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow);
@@ -263,6 +264,7 @@ int main(int, char**)
 		sceKernelChangeThreadCpuAffinityMask(nSelf, nWas);
 	nolf2_log("main: fourth core %s (0x%08x), thread mask 0x%x", g_bNolf2FourthCore ? "available" : "refused: is CapUnlocker loaded?",
 		(unsigned)nFourth, (unsigned)nWas);
+	nolf2_job_init(g_bNolf2FourthCore);
 	nolf2_log("main: clocks ARM %d, bus %d, GPU %d MHz", scePowerGetArmClockFrequency(),
 		scePowerGetBusClockFrequency(), scePowerGetGpuClockFrequency());
 

@@ -1,6 +1,9 @@
 
 #include "bdefs.h"
 #include "polygrid.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 
 
 
@@ -205,6 +208,9 @@ bool pg_Init(LTPolyGrid *pGrid, uint32 width, uint32 height, uint32 nPGFlags, bo
 
 void pg_Term(LTPolyGrid *pGrid)
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_job_wait();
+#endif
 	if(pGrid->m_Data)
 	{
 		dfree(pGrid->m_Data);

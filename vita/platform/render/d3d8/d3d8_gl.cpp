@@ -33,6 +33,7 @@
 // ----------------------------------------------------------------------------
 
 #include "d3d8_shader.h"
+#include "nolf2_job.h"
 #include "nolf2_prof.h"
 
 #include <psp2/gxm.h>
@@ -170,7 +171,7 @@ namespace
 		BYTE* pHeap;	// the vertices and indices, if many
 	};
 	struct CmdClear : Cmd { DWORD nRects, nFlags; D3DCOLOR Color; float fZ; DWORD nStencil; D3DVIEWPORT8 Viewport; UINT nTargetHeight; };
-	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; UINT nStateErrors; UINT aProf[NOLF2_PROF_COUNT]; };
+	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; UINT nStateErrors; UINT aProf[NOLF2_PROF_COUNT], aFx[NOLF2_PROF_FXTYPES], nStolen, nJobs; };
 	struct CmdFree : Cmd { GLObject* pObject; };
 
 	const UINT k_nRing = 4 * 1024 * 1024;		// a power of two
@@ -1274,6 +1275,11 @@ namespace
 			for (UINT i = 0; i < NOLF2_PROF_COUNT; ++i)
 				fprintf(g_pLog, "%s %s %.2f", i ? "," : "", k_aNames[i], c.aProf[i] * f / 1000);
 			fprintf(g_pLog, "\n");
+			fprintf(g_pLog, "%u core 3: %u jobs, %u done by the game thread; special fx by type, ms:", g_nFrame, c.nJobs, c.nStolen);
+			for (UINT i = 0; i < NOLF2_PROF_FXTYPES; ++i)
+				if (c.aFx[i] * f >= 20)
+					fprintf(g_pLog, " %u: %.2f", i, c.aFx[i] * f / 1000);
+			fprintf(g_pLog, "\n");
 			if (g_bCheckState)
 				fprintf(g_pLog, "%u state check: %u draws differ since the start\n", g_nFrame, c.nStateErrors);
 			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
@@ -1588,6 +1594,10 @@ void nolf2_r_present(IDirect3DDevice8* pDevice)
 		for (UINT i = 0; i < NOLF2_PROF_COUNT; ++i)
 			c->aProf[i] = (UINT)g_aNolf2Prof[i];
 		memset(g_aNolf2Prof, 0, sizeof(g_aNolf2Prof));
+		for (UINT i = 0; i < NOLF2_PROF_FXTYPES; ++i)
+			c->aFx[i] = (UINT)g_aNolf2ProfFx[i];
+		memset(g_aNolf2ProfFx, 0, sizeof(g_aNolf2ProfFx));
+		nolf2_job_stats(&c->nStolen, &c->nJobs);
 	}
 	Publish();
 	// Until the frame before this one is done

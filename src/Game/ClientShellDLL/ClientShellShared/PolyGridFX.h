@@ -136,6 +136,9 @@ inline PGCREATESTRUCT::PGCREATESTRUCT()
 }
 
 
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 class CPolyGridFX : public CSpecialFX
 {
 	public :
@@ -210,6 +213,9 @@ class CPolyGridFX : public CSpecialFX
 
 		~CPolyGridFX()
 		{
+#ifdef NOLF2SRC_VITA
+			nolf2_job_wait();	// a step still writing the buffers
+#endif
 		}
 
         virtual LTBOOL Init(SFXCREATESTRUCT* psfxCreateStruct);

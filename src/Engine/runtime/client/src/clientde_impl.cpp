@@ -47,6 +47,9 @@
 
 //IWorldClientBSP holder
 #include "world_client_bsp.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_job.h"
+#endif
 static IWorldClientBSP *world_bsp_client;
 define_holder(IWorldClientBSP, world_bsp_client);
 
@@ -2860,6 +2863,9 @@ LTRESULT ci_GetPolyGridInfo(HLOCALOBJ hObj, char **pBytes, uint32 *pWidth, uint3
 	if (!pGrid || pGrid->m_ObjectType != OT_POLYGRID || !pBytes || !pWidth || !pHeight || !pColorTable)
 		RETURN_ERROR(0, GetPolyGridInfo, LT_INVALIDPARAMS);
 
+#ifdef NOLF2SRC_VITA
+	nolf2_job_wait();
+#endif
 	*pBytes = pGrid->m_Data;
 	*pWidth = pGrid->m_Width;
 	*pHeight = pGrid->m_Height;
