@@ -887,8 +887,7 @@ completa ogni comando sul posto: il thread di disegno lo segue sullo stesso
 anello. Il gioco resta al massimo un frame avanti. A ogni frame lo stato va
 intero (matrici di palette e luci escluse).
 
-**Compila (`null`, `count`, `gl`); da provare sulla Vita:** immagini uguali ai
-riferimenti, tempi, chiusura. Il core 3 è quasi scarico: ci andranno suono e
+Il core 3 è quasi scarico: ci andranno suono e
 decodifica. Simulazione e `render_a` restano sul core 0, nell'ordine
 dell'originale; per dividerli serve prima un profilo delle loro parti.
 
@@ -903,3 +902,30 @@ dell'originale; per dividerli serve prima un profilo delle loro parti.
 - All'avvio un thread di prova gira sul core 3; se non parte, il collector va
   sul core 2. vitaGL non controlla la creazione del suo thread e senza si
   bloccherebbe dopo pochi frame.
+
+**Provata sulla Vita, 2026-12-22** (7 prove, tutte chiuse senza core dump; prima
+del fermo ordinato erano 2 crash su 9). Copia dello stato: 0 differenze in
+`c01s01`, `c12s01` e menu. Il thread di prova gira sul core 3. Con gli
+effetti, ultimi 200 frame di ogni prova, ms a frame:
+
+| | `c01s01` prima | `c01s01` ora (2 prove) | `c12s01` ora |
+|---|---|---|---|
+| render sul thread del gioco | 8,1-8,2 | 6,4-6,7 | 4,7 |
+| di cui registrare i comandi | 4,2 | 2,3-2,5 | 1,4 |
+| preparare, core 2 | - | 3,2 | 2,3 |
+| disegno, core 1 | 3,9 | 3,8-3,9 | 2,3 |
+| margine medio (`limit`) | 0,7-1,0 | 2,2-2,3 | 4,6 |
+| frame oltre 17,7 ms | 1-6 | 1 | 3 (prima 22) |
+
+Una terza prova di `c01s01`, su un tratto più leggero, dà 3,2 ms di margine e
+1 frame oltre. Scena introduttiva o giocatore fermo, senza suono: non è il
+gioco giocato.
+
+Dove va il resto del core 0 (`c01s01`): special fx 3,2-3,6, mondo 2,1-2,3,
+modelli 2,1-2,3, server 2,0, traslucidi 1,4, clientfx 0,8, giocatore 0,7. La
+voce più pesante è `CSFXMgr::UpdateDynamicSpecialFX`: **prossimo passo**,
+misurarla per tipo di effetto e vedere se il calcolo si separa dalle chiamate
+al motore, per darlo al core 3. In `c12s01` pesa il server (4,2).
+
+Lo sfondo animato del menu si vede (`capture_550`). Resta `GL error 501: cube
+upload` in `c12s01`.
