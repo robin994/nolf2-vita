@@ -6,9 +6,6 @@
 # Replaced by the Vita platform layer, not compiled:
 #   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
-#   Engine/runtime/kernel/src/sys/win/ltdirectmusic_impl.cpp
-#   Engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
-#   Engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp
 #   Engine/runtime/kernel/src/sys/win/ltthread.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
 set(NOLF2_P_Lithtech_SOURCES
@@ -77,6 +74,9 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/kernel/src/sys/win/load_pcx.cpp
   Engine/runtime/kernel/net/src/localdriver.cpp
   Engine/runtime/client/src/ltbenchmark_impl.cpp
+  Engine/runtime/kernel/src/sys/win/ltdirectmusic_impl.cpp
+  Engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp
+  Engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp
   Engine/sdk/inc/lterror.cpp
   Engine/runtime/kernel/src/sys/win/lthread.cpp
   Engine/runtime/client/src/ltinfo_impl.cpp

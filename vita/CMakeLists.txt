@@ -225,9 +225,11 @@ add_library(nolf2_win32 STATIC
   ${NOLF2_VITA}/platform/win32/win32_sync.cpp
   ${NOLF2_VITA}/platform/win32/win32_time.cpp
   ${NOLF2_VITA}/platform/win32/win32_window.cpp
+  ${NOLF2_VITA}/platform/sound/dmusic_vita.cpp
   ${NOLF2_VITA}/platform/sound/dsound_mixer.cpp
   ${NOLF2_VITA}/platform/sound/mmio_vita.cpp
-  ${NOLF2_VITA}/platform/sound/msacm_vita.cpp)
+  ${NOLF2_VITA}/platform/sound/msacm_vita.cpp
+  ${NOLF2_VITA}/platform/sound/music_core.cpp)
 target_include_directories(nolf2_win32 PRIVATE ${NOLF2_VITA}/platform/third_party/minimp3)
 target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 

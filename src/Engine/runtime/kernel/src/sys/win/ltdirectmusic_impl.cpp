@@ -560,6 +560,11 @@ void CLTDirectMusicMgr::HandleSegmentNotification( DMUS_NOTIFICATION_PMSG* pPmsg
 			break;
 		}
 	}
+#ifdef NOLF2SRC_VITA
+	// Vita: GetSegment's reference was never given back: each segment leaked
+	if (pDMSegment)
+		pDMSegment->Release();
+#endif
 }
 
 DWORD CLTDirectMusicMgr::CommandThread_Bootstrap(void *pData)

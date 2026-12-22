@@ -12,7 +12,11 @@ class CPacket_Data;
 
 
 #ifdef __LINUX
+#ifdef NOLF2SRC_VITA
+long InterlockedIncrement(long* pAddend);
+#else
 void InterlockedIncrement(long* pAddend);
+#endif
 long InterlockedDecrement(long * pAddend);
 #endif
 

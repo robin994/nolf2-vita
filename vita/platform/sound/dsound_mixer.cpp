@@ -19,6 +19,7 @@
 #include <dsound.h>
 
 #include "nolf2_job.h"
+#include "nolf2_mixer.h"
 #include "vita_path.h"
 
 #include <psp2/audioout.h>
@@ -42,6 +43,8 @@ const GUID IID_IDirectSound3DListener = { 0x279afa84, 0x4981, 0x11ce, { 0xa5, 0x
 const GUID IID_IKsPropertySet = { 0x31efac30, 0x515c, 0x11d0, { 0xa9, 0xaa, 0x00, 0xaa, 0x00, 0x61, 0xbe, 0x93 } };
 const GUID DS3DALG_DEFAULT = { 0, 0, 0, { 0, 0, 0, 0, 0, 0, 0, 0 } };
 const GUID DS3DALG_HRTF_FULL = { 0xc2413340, 0x1c1b, 0x11d2, { 0x94, 0xf5, 0x00, 0xc0, 0x4f, 0xc2, 0x8a, 0xca } };
+
+void (*volatile g_pfnNolf2Music)(float*, int);
 
 namespace
 {
@@ -558,6 +561,8 @@ namespace
 					if (p && p->m_bPlaying)
 						nPlaying += p->Mix(s_aMix);
 				}
+			if (g_pfnNolf2Music)
+				g_pfnNolf2Music(s_aMix, BLOCK);
 			short* pOut = s_aOut[nTurn];
 			const float fMaster = g_fMaster * 32767.0f;
 			for (int i = 0; i < BLOCK * 2; ++i)
@@ -641,12 +646,9 @@ namespace
 	};
 }
 
-HRESULT CoCreateInstance(REFGUID clsid, LPUNKNOWN, DWORD, REFIID, LPVOID* ppv)
+bool nolf2_mixer_start(void)
 {
 	static bool s_bStarted;
-	*ppv = NULL;
-	if (!(clsid == CLSID_DirectSound8))
-		return REGDB_E_CLASSNOTREG;
 	if (!s_bStarted)
 	{
 		sceKernelCreateLwMutex(&g_Mutex, "nolf2 sound", SCE_KERNEL_MUTEX_ATTR_RECURSIVE, 0, NULL);
@@ -654,9 +656,19 @@ HRESULT CoCreateInstance(REFGUID clsid, LPUNKNOWN, DWORD, REFIID, LPVOID* ppv)
 		const int nStart = n >= 0 ? sceKernelStartThread(n, 0, NULL) : n;
 		nolf2_log("sound: mixer thread 0x%08x, core mask 0x%x", (unsigned)nStart, nolf2_spare_core());
 		if (nStart < 0)
-			return DSERR_NODRIVER;
+			return false;
 		s_bStarted = true;
 	}
+	return true;
+}
+
+HRESULT CoCreateInstance(REFGUID clsid, LPUNKNOWN, DWORD, REFIID riid, LPVOID* ppv)
+{
+	*ppv = NULL;
+	if (!(clsid == CLSID_DirectSound8))
+		return nolf2_dmusic_create(clsid, riid, ppv);
+	if (!nolf2_mixer_start())
+		return DSERR_NODRIVER;
 	*ppv = static_cast<IDirectSound8*>(new DirectSound);
 	return S_OK;
 }

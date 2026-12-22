@@ -631,7 +631,8 @@ docs/           questo piano, census.md
   `+DisableSound 1 +DisableMusic 1`, le caselle "Disabilita" del launcher:
   il gioco salta l'inizializzazione del suono
   (`CGameClientShell::InitSound`), un percorso che esiste anche su PC.
-  Si torna a 0 quando arrivano i driver.
+  Dal 2026-12-22 i driver ci sono e valgono entrambi 0 (sezioni "Suono" e
+  "Musica").
 - **L'eboot collega:** 0 nomi mancanti. Census 954/1028.
 - **Dati sulla Vita** (`ux0:data/nolf2`): i `.rez` retail. In più servono o
   il `GameDLL.rez` retail o la cartella `custom/` di una build upstream: il
@@ -972,7 +973,7 @@ Vita, 2026-12-22: `c01s01` mediana 12,3 ms, p95 14,5 (senza suono e con
 l'acqua sul core 0: 13,5 e 14,9), fino a 8 voci, mixer 1,0 ms ogni 10,7 del
 core 3, nessun ritardo; `c12s01` mediana 11,5, p95 17,9.
 
-**Lacune:** riverbero EAX (non c'è, come su un PC senza EAX); musica.
+**Lacune:** riverbero EAX (non c'è, come su un PC senza EAX).
 Nessuno ha ancora ascoltato il risultato sulla console.
 
 ### Crash negli script di texture
@@ -980,3 +981,41 @@ Nessuno ha ancora ascoltato il risultato sulla console.
 `va_arg(vl, ETextureScriptChannel)`: GCC ne fa un'istruzione che interrompe il
 programma, MSVC legge un `int`. Cinque livelli su 53 si fermavano lì; corretto
 e riprovato su Vita3K (`c05s03`, `c06s01`, `c10s01`, `c13s01`, `c15s01`).
+
+### Musica: il gestore originale su un DirectMusic scritto per la Vita
+
+I tre file originali (`ltdirectmusic_impl.cpp`, `ltdirectmusicloader.cpp`,
+`ltdirectmusiccontrolfile.cpp`) sono compilati: scelta dei segmenti,
+intensità e transizioni sono quelle del gioco. Sotto, in `vita/platform/sound`:
+
+- `music_core.cpp`, senza dipendenze dalla Vita: legge i `.SGT` (tempo,
+  battute, onde, curve di volume CC7/CC11), mette in fila i segmenti con i
+  confini di DirectMusic e legge le onde a pezzi, in anticipo.
+- `dmusic_vita.cpp`: le interfacce COM che il gestore usa. Un thread sul core 3
+  legge e decodifica; il mixer del suono aggiunge il risultato.
+
+Il caricatore dà a un'onda il posto del suo file nel `.REZ` invece di leggerla
+tutta. `HandleSegmentNotification` ora restituisce il riferimento di
+`GetSegment`: prima ogni segmento restava in memoria.
+
+**Prove sul Mac:** 1542 segmenti letti senza errori; catena
+esplorazione, transizione, combattimento, silenzio con inizi e fini esatti;
+un'onda coincide con `afconvert` (correlazione 0,9987, volume atteso).
+
+**Prove di gioco:** su Vita3K `c01s01`, `c05s03` e `c13s01` suonano e cambiano
+intensità. Sulla Vita `c01s01`: fino a 3 onde insieme, 0 ritardi, 0 vuoti,
+lettura e decodifica fino al 5,7% del core 3; mediana 12,2 ms, p95 13,4.
+
+**Ipotesi:** le code delle onde suonano oltre la fine del segmento anche senza
+`NOINVALIDATE`; la documentazione parla solo di note e curve.
+
+**Lacune:** nessuno ha ascoltato la musica sulla console; nel gioco mancano già
+in origine due onde (`IndiaEndTb.wav`, `IndiaEndNTb.wav`).
+
+**Blocco all'avvio, corretto.** Con la musica il gioco a volte si fermava
+durante il caricamento, con tutti i thread addormentati sulla variabile di
+condizione dei pthread usata da `win32_sync.cpp`. Una prova con tre thread che
+si passano eventi, sulla Vita: con il codice vecchio fermi entro il primo
+secondo, con quello nuovo (un semaforo del kernel per ogni thread in attesa)
+6100 scambi al secondo per 20 secondi. Il difetto c'era già senza musica.
+Avvii di `c01s01` sulla Vita: prima 3 bloccati su 6, dopo 5 riusciti su 5.

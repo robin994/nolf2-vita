@@ -27,8 +27,8 @@
   ],
   [
    "Musica",
-   "da fare",
-   "1542 segmenti DirectMusic: suonano solo file WAV, nessuno strumento. Stessa strada del suono."
+   "parziale",
+   "Gestore originale sopra un lettore di segmenti scritto per la Vita: parte e cambia intensità su Vita3K, suona sulla console. Manca l'ascolto sulla Vita."
   ],
   [
    "Salvataggi e cambio di livello",
@@ -326,8 +326,8 @@
  "prestazioni": [
   [
    "c01s01",
-   "mediana 12,3 ms su 16,7 (95% dei fotogrammi entro 14,5)",
-   "Vita, con suono, 22/12"
+   "mediana 12,2 ms su 16,7 (95% dei fotogrammi entro 13,4)",
+   "Vita, con suono e musica, 22/12"
   ],
   [
    "c12s01",
@@ -350,6 +350,11 @@
    "GCC trasforma in un'interruzione la lettura di un enum da una lista variabile."
   ],
   [
+   "Blocco saltuario durante il caricamento",
+   "corretto: 5 avvii riusciti su 5 sulla Vita",
+   "Un segnale tra thread poteva andare perso; riscritto con i semafori del sistema."
+  ],
+  [
    "Scatti isolati di 20–55 ms durante il gioco",
    "aperto",
    "Letture di file dalla scheda e avvio dei suoni sul thread principale."
@@ -366,7 +371,6 @@
   ]
  ],
  "piano": [
-  "Musica",
   "Comandi, salvataggi, cambio di livello",
   "Ombre, bagliori, acqua, gamma",
   "Filmati",
@@ -374,6 +378,10 @@
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-22",
+   "Musica dinamica funzionante sulla Vita; corretto un blocco saltuario durante il caricamento."
+  ],
   [
    "2026-12-22",
    "Suono funzionante sulla Vita; onde dell'acqua sul quarto core; corretto il crash dei 5 livelli."

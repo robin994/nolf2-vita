@@ -11,6 +11,17 @@
 
 static pthread_mutex_t g_hInterlockedMutex = PTHREAD_MUTEX_INITIALIZER;
 
+#ifdef NOLF2SRC_VITA
+// Vita: returns the new value, as on Windows (the music's loader uses it)
+long InterlockedIncrement(long* pAddend)
+{
+	return __sync_add_and_fetch(pAddend, 1);
+}
+long InterlockedDecrement(long* pAddend)
+{
+	return __sync_sub_and_fetch(pAddend, 1);
+}
+#else
 void InterlockedIncrement(long* pAddend)
 {
 	::pthread_mutex_lock(&g_hInterlockedMutex);
@@ -26,6 +37,7 @@ long InterlockedDecrement(long * pAddend)
 
 	return nRV;
 }
+#endif
 
 #endif
 

@@ -165,10 +165,8 @@ namespace
 		sCmd += " +multiplayer 0";
 
 		// The advanced options as a fresh install has them
-		// (CLauncherApp::GetAdvancedOptionsCommandLineString), but for music,
-		// which the launcher's "Disable" box turns off until the Vita has
-		// DirectMusic's part (docs/PORT_PLAN.md, G-music).
-		sCmd += " +DisableMusic 1 +DisableSound 0 +DisableTripBuf 0"
+		// (CLauncherApp::GetAdvancedOptionsCommandLineString)
+		sCmd += " +DisableMusic 0 +DisableSound 0 +DisableTripBuf 0"
 			" +DisableHardwareCursor 0 +DisableHardwareSound 0 +DisableSoundFilters 0";
 
 		// The display (CDisplayMgr::GetDisplaySettingsString): the renderer's

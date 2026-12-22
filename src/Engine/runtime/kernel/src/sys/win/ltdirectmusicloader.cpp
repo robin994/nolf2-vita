@@ -18,6 +18,9 @@
 
 #include "lith.h"
 #include "ltdirectmusicloader.h"
+#ifdef NOLF2SRC_VITA
+#include "de_file.h"
+#endif
 
 //server file mgr.
 #include "client_filemgr.h"
@@ -1487,6 +1490,29 @@ STDMETHODIMP CLTDMLoader::GetObject(
 	return hr;
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: the player streams a wave from its place in the .REZ, on a thread of
+// its own, as the sound driver does with its streams
+static HRESULT LocateWave(IUnknown* pWave, const WCHAR* pwszPath)
+{
+	char sName[MAX_PATH + 1] = "";
+	wcstombs( sName, pwszPath, MAX_PATH );
+
+	FileRef Ref;
+	Ref.m_FileType = FILE_CLIENTFILE;
+	Ref.m_pFilename = sName;
+	FileIdentifier* pIdent = g_pLTClientFileMgr->GetFileIdentifier(&Ref, TYPECODE_SOUND);
+
+	char sFile[_MAX_PATH + 1];
+	uint32 nPos, nSize;
+	if (!pIdent || !df_GetRawInfo(pIdent->m_hFileTree, pIdent->m_Filename, sFile, _MAX_PATH, &nPos, &nSize))
+	{
+		LTDMConOutWarning("LTDirectMusic loader failed to open file %s\n", sName);
+		return E_FAIL;
+	}
+	return nolf2_wave_set_file(pWave, sFile, nPos, nSize);
+}
+#endif
 HRESULT CLTDMLoader::LoadFromFile(LPDMUS_OBJECTDESC pDesc,IDirectMusicObject8 ** ppIObject)
 
 {
@@ -1527,6 +1553,11 @@ HRESULT CLTDMLoader::LoadFromFile(LPDMUS_OBJECTDESC pDesc,IDirectMusicObject8 **
 				wcscat(wzFullPath, pDesc->wszFileName);
 			}
 			
+#ifdef NOLF2SRC_VITA
+			if (pDesc->guidClass == CLSID_DirectSoundWave)
+				hr = LocateWave(*ppIObject, wzFullPath);
+			else
+#endif
 			hr = pStream->Open(wzFullPath,GENERIC_READ);
 			if (SUCCEEDED(hr))
 			{

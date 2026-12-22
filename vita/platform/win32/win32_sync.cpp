@@ -44,14 +44,17 @@ void WINAPI LeaveCriticalSection(LPCRITICAL_SECTION cs)
 // the caller's reference, a running thread holds one on its own handle
 // until it returns. An event is manual or auto reset; a thread's handle is
 // signalled when the thread has returned, as on Windows. All waits share
-// one lock and one condition variable, so a wait on several objects
-// (WaitForMultipleObjects) and PulseEvent are exact: these objects are few
-// and rarely signalled, so the shared lock costs nothing that matters.
+// one lock, and every signal wakes every waiter to look again, so a wait on
+// several objects (WaitForMultipleObjects) and PulseEvent are exact: these
+// objects are few and rarely signalled, so that costs nothing that matters.
+//
+// Each waiter sleeps on a kernel semaphore of its own, which remembers a
+// signal that comes before the sleep. The first version slept on a pthread
+// condition variable, and the game stopped now and then while starting,
+// every thread asleep on it (docs/PORT_PLAN.md, "Musica").
 
 #include <pthread.h>
-#include <errno.h>
-#include <time.h>
-#include <sys/time.h>
+#include <psp2/kernel/processmgr.h>
 
 #include "win32_internal.h"
 
@@ -75,8 +78,36 @@ struct KObject
 	DWORD exitCode;
 };
 
-pthread_mutex_t g_Lock = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t g_Changed = PTHREAD_COND_INITIALIZER;
+struct Waiter
+{
+	SceUID wake;
+	Waiter* next;
+};
+
+Waiter* g_Waiting;	// asleep, or about to be
+Waiter* g_Spare;
+
+// Made at the first use: globals' constructors make events too
+SceKernelLwMutexWork* Mutex()
+{
+	struct Work
+	{
+		SceKernelLwMutexWork w;
+		Work() { sceKernelCreateLwMutex(&w, "nolf2_objects", 0, 0, NULL); }
+	};
+	static Work s_Work;
+	return &s_Work.w;
+}
+
+void Lock() { sceKernelLockLwMutex(Mutex(), 1, NULL); }
+void Unlock() { sceKernelUnlockLwMutex(Mutex(), 1); }
+
+// With the lock held
+void WakeAll()
+{
+	for (Waiter* w = g_Waiting; w; w = w->next)
+		sceKernelSignalSema(w->wake, 1);	// at most 1: refused when it is already awake
+}
 
 KObject* NewObject(KType type, bool manual, bool signaled)
 {
@@ -98,7 +129,7 @@ KObject* AsObject(HANDLE h)
 	return o;
 }
 
-// With g_Lock held
+// With the lock held
 void ReleaseLocked(KObject* o)
 {
 	if (--o->refs > 0)
@@ -111,31 +142,20 @@ void* ThreadMain(void* arg)
 {
 	KObject* o = (KObject*)arg;
 	DWORD code = o->start(o->param);
-	pthread_mutex_lock(&g_Lock);
+	Lock();
 	o->exitCode = code;
 	o->signaled = true;
-	pthread_cond_broadcast(&g_Changed);
+	WakeAll();
 	ReleaseLocked(o);
-	pthread_mutex_unlock(&g_Lock);
+	Unlock();
 	return NULL;
 }
 
-void Deadline(DWORD ms, struct timespec* until)
-{
-	struct timeval now;
-	gettimeofday(&now, NULL);
-	long long ns = (long long)now.tv_usec * 1000 + (long long)(ms % 1000) * 1000000;
-	until->tv_sec = now.tv_sec + ms / 1000 + (time_t)(ns / 1000000000);
-	until->tv_nsec = (long)(ns % 1000000000);
-}
-
-// Wait until one of the objects (or all, if all) is signalled. With g_Lock
+// Wait until one of the objects (or all, if all) is signalled. With the lock
 // held. Returns WAIT_OBJECT_0 + index, WAIT_TIMEOUT or WAIT_FAILED.
 DWORD WaitLocked(DWORD count, KObject* const* objs, bool all, DWORD timeout_ms)
 {
-	struct timespec until;
-	if (timeout_ms != INFINITE && timeout_ms != 0)
-		Deadline(timeout_ms, &until);
+	const uint64_t until = sceKernelGetProcessTimeWide() + (uint64_t)timeout_ms * 1000;
 	unsigned pulses[64];
 	for (DWORD i = 0; i < count; ++i)
 		pulses[i] = objs[i]->pulses;
@@ -169,10 +189,35 @@ DWORD WaitLocked(DWORD count, KObject* const* objs, bool all, DWORD timeout_ms)
 		}
 		if (timeout_ms == 0)
 			return WAIT_TIMEOUT;
-		if (timeout_ms == INFINITE)
-			pthread_cond_wait(&g_Changed, &g_Lock);
-		else if (pthread_cond_timedwait(&g_Changed, &g_Lock, &until) == ETIMEDOUT)
-			timeout_ms = 0; // one last look, then time out
+		SceUInt left = 0;
+		if (timeout_ms != INFINITE)
+		{
+			const uint64_t now = sceKernelGetProcessTimeWide();
+			if (now >= until)
+				return WAIT_TIMEOUT;
+			left = until - now > 1000000000 ? 1000000000 : (SceUInt)(until - now);
+		}
+		Waiter* w = g_Spare;
+		if (w)
+			g_Spare = w->next;
+		else
+		{
+			w = (Waiter*)malloc(sizeof(Waiter));
+			w->wake = sceKernelCreateSema("nolf2_wait", 0, 0, 1, NULL);
+		}
+		w->next = g_Waiting;
+		g_Waiting = w;
+		Unlock();
+		sceKernelWaitSema(w->wake, 1, timeout_ms == INFINITE ? NULL : &left);
+		Lock();
+		Waiter** at = &g_Waiting;
+		while (*at != w)
+			at = &(*at)->next;
+		*at = w->next;
+		// A signal that came after a timeout would only wake its next user
+		// once for nothing
+		w->next = g_Spare;
+		g_Spare = w;
 	}
 }
 } // namespace
@@ -193,13 +238,13 @@ static BOOL SetEventState(HANDLE h, int op)
 		nolf2_set_last_error(ERROR_INVALID_HANDLE);
 		return FALSE;
 	}
-	pthread_mutex_lock(&g_Lock);
+	Lock();
 	if (op == 0)
 		o->signaled = false;
 	else if (op == 1)
 	{
 		o->signaled = true;
-		pthread_cond_broadcast(&g_Changed);
+		WakeAll();
 	}
 	else
 	{
@@ -208,9 +253,9 @@ static BOOL SetEventState(HANDLE h, int op)
 		// engine pulses only its manual one, lthread.cpp)
 		++o->pulses;
 		o->signaled = false;
-		pthread_cond_broadcast(&g_Changed);
+		WakeAll();
 	}
-	pthread_mutex_unlock(&g_Lock);
+	Unlock();
 	return TRUE;
 }
 
@@ -251,9 +296,9 @@ DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL wai
 			return WAIT_FAILED;
 		}
 	}
-	pthread_mutex_lock(&g_Lock);
+	Lock();
 	DWORD r = WaitLocked(count, objs, wait_all != FALSE, timeout_ms);
-	pthread_mutex_unlock(&g_Lock);
+	Unlock();
 	return r;
 }
 
@@ -299,9 +344,9 @@ BOOL WINAPI CloseHandle(HANDLE h)
 		nolf2_set_last_error(ERROR_INVALID_HANDLE);
 		return FALSE;
 	}
-	pthread_mutex_lock(&g_Lock);
+	Lock();
 	ReleaseLocked(o);
-	pthread_mutex_unlock(&g_Lock);
+	Unlock();
 	return TRUE;
 }
 

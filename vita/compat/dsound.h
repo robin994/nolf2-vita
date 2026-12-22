@@ -106,7 +106,11 @@ struct IDirectSoundBuffer8 : public IUnknown
 	STDMETHOD(Stop)() PURE;
 	STDMETHOD(Unlock)(LPVOID pAudio1, DWORD dwBytes1, LPVOID pAudio2, DWORD dwBytes2) PURE;
 	STDMETHOD(Restore)() PURE;
+	/* Effects: none, as a card's driver may answer */
+	STDMETHOD(SetFX)(DWORD, struct _DSEFFECTDESC *, LPDWORD) { return DSERR_CONTROLUNAVAIL; }
+	STDMETHOD(GetObjectInPath)(REFGUID, DWORD, REFGUID, LPVOID *ppv) { *ppv = NULL; return DSERR_CONTROLUNAVAIL; }
 };
+typedef struct _DSEFFECTDESC { DWORD dwSize, dwFlags; GUID guidDSFXClass; DWORD_PTR dwReserved1, dwReserved2; } DSEFFECTDESC;
 
 struct IDirectSound3DBuffer : public IUnknown
 {
