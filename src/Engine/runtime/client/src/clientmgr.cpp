@@ -864,7 +864,9 @@ static void cm_ModernFrameLogLine(const char *pLine)
     {
         fputs(pLine, s_pModernFrameLog);
         fputc('\n', s_pModernFrameLog);
+#ifndef NOLF2SRC_VITA	// a write to the card takes longer than a frame: kept in memory (below)
         fflush(s_pModernFrameLog);
+#endif
     }
 }
 
@@ -916,6 +918,11 @@ static void cm_ModernFrameLog()
             g_bModernFrameLog = false;
             return;
         }
+#ifdef NOLF2SRC_VITA
+        // Vita: a minute and a half of frames fits; the watchdog's exit writes them
+        static char s_aBuffer[1024 * 1024];
+        setvbuf(s_pModernFrameLog, s_aBuffer, _IOFBF, sizeof(s_aBuffer));
+#endif
         strftime(szTime, sizeof(szTime), "%Y-%m-%d %H:%M:%S", localtime(&nTime));
         sprintf(szLine, "%s FrameTimeLog %g: each frame of %g ms or more (seconds since this line, its ms, its parts' ms); MaxFPS %g; %ux%u",
             szTime, g_CV_FrameTimeLog, g_CV_FrameTimeLog, g_CV_MaxFPS,
@@ -956,7 +963,9 @@ static void cm_ModernFrameLog()
             sprintf(szLine, "%10.3f %7.1f ms:", fNow, fFrame);
             cm_ModernFrameLogParts(szLine, sizeof(szLine), afParts);
             cm_ModernFrameLogLine(szLine);
+#ifndef NOLF2SRC_VITA	// the console is written to log.txt
             dsi_ConsolePrint("%s", szLine);
+#endif
             s_nModernSummarySlow++;
         }
 

@@ -195,6 +195,7 @@ static int WatchdogThread(SceSize, void* pArg)
 	sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
 	if (g_bWatchdogExit)
 	{
+		fflush(NULL);	// frametime.log is kept in memory until here
 		nolf2_log("watchdog: %d s, end of the measurement", nSeconds);
 		sceKernelExitProcess(0);
 	}
@@ -228,6 +229,8 @@ static void LogExit()
 	nolf2_log("main: exit()");
 }
 
+bool g_bNolf2FourthCore;	// threads may ask for SCE_KERNEL_CPU_MASK_SYSTEM
+
 int main(int, char**)
 {
 	// The launcher's SetCurrentDirectory(InstallDir)
@@ -244,6 +247,16 @@ int main(int, char**)
 	scePowerSetBusClockFrequency(222);
 	scePowerSetGpuClockFrequency(222);
 	scePowerSetGpuXbarClockFrequency(166);
+	// The system's core is the game's only with the CapUnlocker plugin: the
+	// kernel says so by accepting the mask
+	const SceUID nSelf = sceKernelGetThreadId();
+	const int nWas = sceKernelGetThreadCpuAffinityMask(nSelf);
+	const int nFourth = sceKernelChangeThreadCpuAffinityMask(nSelf, SCE_KERNEL_CPU_MASK_SYSTEM);
+	g_bNolf2FourthCore = nFourth >= 0;
+	if (g_bNolf2FourthCore)
+		sceKernelChangeThreadCpuAffinityMask(nSelf, nWas);
+	nolf2_log("main: fourth core %s (0x%08x), thread mask 0x%x", g_bNolf2FourthCore ? "available" : "refused: is CapUnlocker loaded?",
+		(unsigned)nFourth, (unsigned)nWas);
 	nolf2_log("main: clocks ARM %d, bus %d, GPU %d MHz", scePowerGetArmClockFrequency(),
 		scePowerGetBusClockFrequency(), scePowerGetGpuClockFrequency());
 

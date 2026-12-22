@@ -4,13 +4,15 @@
  * bits in main memory; a backend gets a draw with the state to read, and
  * nothing outside a backend touches the GPU.
  *
- * Backends: d3d8_count.cpp (draws nothing, counts; NOLF2_RENDERER=count).
- * The vitaGL one is F3's next step (docs/PORT_PLAN.md).
+ * Backends: d3d8_gl.cpp (vitaGL; NOLF2_RENDERER=gl) and d3d8_count.cpp
+ * (draws nothing, counts; NOLF2_RENDERER=count).
  */
 #ifndef NOLF2_D3D8_BACKEND_H
 #define NOLF2_D3D8_BACKEND_H
 
 #include "d3d8.h"
+
+#include <string>
 
 struct Nolf2D3DDraw {
 	D3DPRIMITIVETYPE Type;
@@ -34,6 +36,12 @@ void nolf2_r_present(IDirect3DDevice8* pDevice);
 void nolf2_r_locked(D3DRESOURCETYPE Type, UINT nBytes);
 void nolf2_r_free_texture(IDirect3DBaseTexture8* pTexture);
 void nolf2_r_free_buffer(D3DRESOURCETYPE Type, DWORD nGLName);
+
+/* d3d8_key.cpp */
+std::string nolf2_shader_key(const IDirect3DDevice8* pDevice);
+std::string nolf2_pipeline_key(const IDirect3DDevice8* pDevice);
+DWORD nolf2_shader_hash(const IDirect3DDevice8* pDevice);
+DWORD nolf2_pipeline_hash(const IDirect3DDevice8* pDevice);
 
 /* Formats (d3d8_surface.cpp) */
 bool nolf2_fmt_compressed(D3DFORMAT Fmt);

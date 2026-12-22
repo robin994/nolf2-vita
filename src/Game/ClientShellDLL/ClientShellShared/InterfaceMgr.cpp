@@ -1269,6 +1269,17 @@ void CInterfaceMgr::UpdateSplashScreenState()
 
     LTRect rcDst;
 	rcDst.Init(0, 0, nWidth, nHeight);
+#ifdef NOLF2SRC_VITA
+	// Vita: the picture is 4:3; on the wide screen it keeps its shape, between
+	// black margins, as the menus' page does (M-G2)
+	if (nWidth * 3 > nHeight * 4)
+	{
+		int nPicture = (int)(nHeight * 4 / 3);
+		rcDst.left = ((int)nWidth - nPicture) / 2;
+		rcDst.right = rcDst.left + nPicture;
+		g_pLTClient->ClearScreen(LTNULL, CLEARSCREEN_SCREEN);
+	}
+#endif
 
     g_pLTClient->GetSurfaceDims(g_hSplash, &nWidth, &nHeight);
 

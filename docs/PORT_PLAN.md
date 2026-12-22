@@ -799,3 +799,41 @@ senza core dump.
 
 **Prossimo passo:** il backend vitaGL, nell'ordine Clear/Present, font e
 menu, texture, mondo, modelli.
+
+### F3, 2026-12-22 (seconda parte: il backend vitaGL)
+
+`-DNOLF2_RENDERER=gl` disegna con una copia propria di vitaGL
+(`tools/build_vitagl.sh`: commit e opzioni fissati, in `build/vitagl`; quella
+dell'SDK non è usata). Gli shader Cg sono generati dallo stato D3D8
+(`d3d8_shader.cpp`) e tenuti in `ux0:data/nolf2/shader_cache`; uno nuovo
+costa 0,3–0,7 s la prima volta, 4–7 ms poi.
+
+**Texture.** I livelli sono scritti dalla CPU nella memoria di vitaGL. La sua
+`glCompressedTexImage2D` copia ogni livello DXT con la GPU mentre il livello
+dopo può spostare il blocco: caricando `c01s01` l'heap si corrompeva (core
+dump in `malloc`); con la scrittura diretta il livello si carica.
+
+**Requisiti.** 960×544 nativi. L'interfaccia resta 4:3 e centrata (M-G2);
+anche l'immagine del titolo, prima stirata, ora ha i margini neri. I film
+non sono ancora riprodotti. `ATTRIBUTE2=12` verificato nel `param.sfo`. Il
+quarto core è disponibile con CapUnlocker (`main: fourth core` in `log.txt`),
+ma **nessun lavoro del gioco è ancora distribuito sui core**: simulazione e
+disegno stanno sullo stesso thread.
+
+**Misure con `gl`** su `c01s01`, 444 MHz, senza input, suono nullo, shader
+in cache, durante la **scena introduttiva** (non il gioco giocato): 764 frame dopo il caricamento, 7 oltre 17,7 ms, tutti ai cambi di
+scena (texture e shader: fino a 272 ms). Tratto più pesante: 420 draw, circa
+16 ms di CPU per frame, cioè **meno di 1 ms di margine**. I 60 fps qui
+reggono, ma non sono dimostrati per il gioco giocato, il suono e gli altri livelli.
+
+Attenzione alle misure: `frametime.log` e `d3d8.log` scrivevano sulla scheda
+durante il gioco (28–31 ms a frame il primo). Ora restano in memoria fino
+alla chiusura del watchdog; con un crash le ultime righe si perdono.
+
+`vita_deploy.py run` accende lo schermo e lo spegne sempre alla fine.
+
+**Manca:** lo sfondo del menu (nero), i render target (ombre, bagliore), il
+bump dell'acqua, i tre pixel shader, la gamma, il confronto con la build PC.
+
+**Prossimo passo:** il disegno su un thread e un core propri, per avere
+margine; poi i pezzi mancanti.

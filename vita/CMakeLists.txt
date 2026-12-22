@@ -144,8 +144,8 @@ target_sources(lt_engine PRIVATE
 #   null   draws nothing and has no device (vita/platform/render)
 #   count  the engine's own renderer (render_a) on the port's Direct3D 8,
 #          whose backend counts the draws and draws nothing
-set(NOLF2_RENDERER null CACHE STRING "null or count")
-set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count)
+set(NOLF2_RENDERER null CACHE STRING "null, count or gl")
+set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count gl)
 nolf2_dsp_library(lt_render_a RenderA)
 target_sources(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp)
 target_include_directories(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src)
@@ -156,8 +156,21 @@ target_compile_definitions(lt_render_a PRIVATE
 add_library(nolf2_d3d8 STATIC
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_device.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_surface.cpp
-  ${NOLF2_VITA}/platform/render/d3d8/d3d8_count.cpp)
+  ${NOLF2_VITA}/platform/render/d3d8/d3d8_key.cpp)
 target_link_libraries(nolf2_d3d8 PRIVATE nolf2_flags)
+# The backends
+add_library(nolf2_d3d8_count STATIC ${NOLF2_VITA}/platform/render/d3d8/d3d8_count.cpp)
+target_link_libraries(nolf2_d3d8_count PRIVATE nolf2_flags)
+# The port's own vitaGL, built by tools/build_vitagl.sh
+set(NOLF2_VITAGL ${CMAKE_CURRENT_LIST_DIR}/../build/vitagl)
+set(NOLF2_GL_LIBS)
+if(EXISTS ${NOLF2_VITAGL}/libvitaGL.a)
+  add_library(nolf2_d3d8_gl STATIC
+    ${NOLF2_VITA}/platform/render/d3d8/d3d8_shader.cpp
+    ${NOLF2_VITA}/platform/render/d3d8/d3d8_gl.cpp)
+  target_include_directories(nolf2_d3d8_gl PRIVATE ${NOLF2_VITAGL}/source)
+  target_link_libraries(nolf2_d3d8_gl PRIVATE nolf2_flags)
+endif()
 target_include_directories(nolf2_d3d8 PRIVATE ${NOLF2_VITA}/platform/d3d8)
 if(NOLF2_RENDERER STREQUAL "null")
   target_sources(lt_engine PRIVATE
@@ -167,7 +180,16 @@ if(NOLF2_RENDERER STREQUAL "null")
   set(NOLF2_RENDER_LIBS)
 elseif(NOLF2_RENDERER STREQUAL "count")
   set(NOLF2_RENDER_WHOLE lt_render_a)
-  set(NOLF2_RENDER_LIBS nolf2_d3d8)
+  set(NOLF2_RENDER_LIBS nolf2_d3d8 nolf2_d3d8_count)
+elseif(NOLF2_RENDERER STREQUAL "gl")
+  if(NOT TARGET nolf2_d3d8_gl)
+    message(FATAL_ERROR "NOLF2_RENDERER=gl: run tools/build_vitagl.sh first")
+  endif()
+  set(NOLF2_RENDER_WHOLE lt_render_a)
+  set(NOLF2_RENDER_LIBS nolf2_d3d8 nolf2_d3d8_gl)
+  set(NOLF2_GL_LIBS ${NOLF2_VITAGL}/libvitaGL.a vitashark mathneon SceShaccCgExt taihen_stub
+    SceShaccCg_stub SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceAppMgr_stub SceKernelDmacMgr_stub
+    SceSysmem_stub SceIofilemgr_stub SceSysmodule_stub)
 else()
   message(FATAL_ERROR "NOLF2_RENDERER: ${NOLF2_RENDERER}")
 endif()
@@ -305,7 +327,7 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 ${NOLF2_GL_LIBS} SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
 
 # ---------------------------------------------------------------------------

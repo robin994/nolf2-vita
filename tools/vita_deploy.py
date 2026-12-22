@@ -40,6 +40,7 @@ import ftplib
 import io
 import ipaddress
 import os
+import re
 import socket
 import sys
 import time
@@ -57,6 +58,10 @@ def private_ipv4(text):
     if not ip.is_private:
         raise argparse.ArgumentTypeError("use the console's private LAN address")
     return str(ip)
+
+
+# A frame the vitaGL backend wrote (d3d8_gl.cpp)
+CAPTURE = re.compile(r"capture_\d+\.ppm")
 
 
 class Vita:
@@ -210,7 +215,7 @@ def save_log(v):
     return data
 
 
-def run(v, watchdog, wait, extra, clean=False):
+def run(v, watchdog, wait, extra, clean=False, capture=""):
     print("kill:", v.command("kill " + TITLE_ID))
     time.sleep(2)
     install(v)
@@ -223,8 +228,12 @@ def run(v, watchdog, wait, extra, clean=False):
         v.ftp.storbinary("STOR " + DATA + "/args.txt", io.BytesIO(extra.encode("ascii") + b"\n"))
     elif "args.txt" in names:
         v.ftp.delete(DATA + "/args.txt")
-    for old in ("log.txt", "frametime.log", "d3d8.log"):
-        if old in names:
+    if capture:
+        v.ftp.storbinary("STOR " + DATA + "/capture.txt", io.BytesIO(capture.replace(",", "\n").encode("ascii") + b"\n"))
+    elif "capture.txt" in names:
+        v.ftp.delete(DATA + "/capture.txt")
+    for old in names:
+        if old in ("log.txt", "frametime.log", "d3d8.log") or CAPTURE.fullmatch(old):
             v.ftp.delete(DATA + "/" + old)
     before = dumps(v)
     print("launch:", v.command("launch " + TITLE_ID))
@@ -249,8 +258,8 @@ def run(v, watchdog, wait, extra, clean=False):
             f.write(v.get("ux0:data/" + n))
         print("saved", out)
     names = v.names(DATA) or set()
-    for name in ("frametime.log", "d3d8.log"):
-        if name in names:
+    for name in sorted(names):
+        if name in ("frametime.log", "d3d8.log") or CAPTURE.fullmatch(name):
             out = os.path.join(ROOT, "build", "vita", name)
             with open(out, "wb") as f:
                 f.write(v.get(DATA + "/" + name))
@@ -267,6 +276,7 @@ def main():
     ap.add_argument("--profile", help="data: the Default.prf to copy")
     ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
     ap.add_argument("--clean", action="store_true", help="run: the watchdog ends the game, with no core dump")
+    ap.add_argument("--capture", default="", help="run: frames to save as build/vita/capture_N.ppm, e.g. 0,60,300")
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
     args = ap.parse_args()
@@ -279,7 +289,12 @@ def main():
         elif args.action == "install":
             install(v)
         elif args.action == "run":
-            run(v, args.watchdog, args.wait, args.args, args.clean)
+            # The screen is on only while a run needs it
+            print("screen on:", v.command("screen on"))
+            try:
+                run(v, args.watchdog, args.wait, args.args, args.clean, args.capture)
+            finally:
+                print("\nscreen off:", v.command("screen off"))
         elif args.action == "data":
             upload_data(v, args.gamedir, args.profile)
         elif args.action == "launch":
