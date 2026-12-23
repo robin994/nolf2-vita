@@ -95,7 +95,7 @@
   "c03s01": {
    "vita3k": "ok",
    "vita": "ok",
-   "nota": "Neve: mediana 16,7 ms, 95% entro 17,9, giocatore fermo (23/12)."
+   "nota": "Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12)."
   },
   "c03s03": {
    "vita3k": "ok",
@@ -342,7 +342,7 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra il 3% e il 5% di fotogrammi in ritardo nel primo tratto e tra il 10% e il 13% nel finale (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
+  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
   "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
   "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
   "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -388,7 +388,7 @@
  "diario": [
   [
    "2026-12-23",
-   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45% al 3-5% nel primo tratto e dal 57% al 10-13% nel finale, due giri. La porta che si muove non è più la causa principale: nel tratto finale è il carico complessivo del gioco a essere al limite."
+   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45% all'1-2,4% nel primo tratto e dal 57% all'1,1-1,3% nel finale, due giri. Il server prepara solo gli oggetti da inviare e le voci si decodificano sul quarto core. Restano scatti isolati, tra cui la lettura dei suoni dalla scheda."
   ],
   [
    "2026-12-23",

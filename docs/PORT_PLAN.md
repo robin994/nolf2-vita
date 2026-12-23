@@ -1396,6 +1396,21 @@ mixer aspetta ciò che non c'è ancora, e le labbra si fanno decodificare il
 tratto che leggono. Campioni identici alla decodifica intera: 5 suoni, 0
 differenze; nessuna attesa delle labbra.
 
-Verificato su Vita3K, non ancora misurato sulla Vita. Da cercare: i 4-14 ms di
-rete nello stesso fotogramma, e gli scatti della scena (9-14 ms), che vengono
-insieme all'attesa del backend.
+Misurato sulla Vita, `c03s01`, giocatore fermo (v1 pulita, v2 con cronometri):
+
+| | prima (w3, w3d) | v1 | v2 |
+|---|---|---|---|
+| 52-61 s, oltre 17,5 ms | 5,1% e 3,0% | 2,4% | 0,9% |
+| 61-70 s, oltre 17,5 ms | 9,6% e 12,8% | 1,1% | 1,3% |
+| 95% entro (61-70 s) | 17,9 ms | 16,7 | 16,7 |
+| server, mediana | 4,6-4,8 ms | 3,1-3,2 | 3,0 |
+
+Lo scatto delle voci non c'è più: nessun fotogramma con 32 ms nel gioco.
+Restano fotogrammi isolati, 17 su 881 in v1 e 9 su 855 in v2:
+
+- rete a 7-30 ms: almeno in un caso è la lettura di un suono dalla scheda quando
+  parte (`CSoundBuffer::LoadData`, 22 ms). È il prossimo da togliere;
+- scena a 7-14 ms insieme a 1-2 ms di presentazione: il gioco sembra
+  aspettare il backend, da confermare;
+- server a 7-11 ms per un fotogramma, e un'attesa di 37 ms in presentazione
+  (v1, 59,8 s): cause non cercate.
