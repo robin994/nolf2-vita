@@ -562,6 +562,11 @@ docs/           questo piano, census.md
 - **Lacune registrate:**
   - G-video: niente Bink. `CreateVideoMgr` non restituisce un gestore e i
     filmati si saltano, come quando manca `bink32.dll`;
+    Verificato il 2026-12-23: il gioco nomina solo quattro filmati, i loghi
+    d'apertura (`Movies\sierralogo.bik`, `foxlogo`, `lithLogo`, `ltLogo`), e
+    nella copia usata per il port non ci sono (né sciolti né nei `.rez`).
+    `src/modern/binkw32` fornisce già il lettore su FFmpeg; la libavcodec di
+    VitaSDK è compilata senza i decoder Bink, quindi FFmpeg va ricompilata;
   - G-console: la console moderna usa un font installato, e sulla Vita non
     ce ne sono, quindi resta il font bitmap.
 - **Il link dell'eboot ora manca di 8 nomi:** il renderer (`rdll_*`, le due

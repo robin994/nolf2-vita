@@ -43,7 +43,7 @@
   [
    "Filmati",
    "da fare",
-   "Il formato Bink non ha un lettore libero nativo per Vita: serve una scelta."
+   "Il gioco usa solo quattro filmati, i loghi d'apertura; le scene della storia sono dentro i livelli. I quattro file non ci sono nella copia usata per il port, e il gioco passa al menu. Per leggerli serve FFmpeg compilato per la Vita con Bink: quello di VitaSDK non lo comprende."
   ],
   [
    "Riverbero ambientale (EAX)",
@@ -373,7 +373,7 @@
  ],
  "piano": [
   "Comandi, salvataggi, cambio di livello",
-  "Filmati",
+  "Filmati dei loghi d'apertura",
   "Partita completa e rifiniture",
   "Eliminare gli scatti da lettura file"
  ],
