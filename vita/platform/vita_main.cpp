@@ -35,6 +35,9 @@
 
 extern "C" int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdParam, int nCmdShow);
 extern "C" int _newlib_heap_size_user;
+#ifdef NOLF2_SAMPLER
+void nolf2_start_sampler(const char* pCommandLine);	// sampler.cpp
+#endif
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 namespace
@@ -286,6 +289,9 @@ int main(int, char**)
 		fclose(f);
 	}
 	nolf2_log("main: command line:%s", sCmd.c_str());
+#ifdef NOLF2_SAMPLER
+	nolf2_start_sampler(sCmd.c_str());
+#endif
 
 	std::vector<char> aCmd(sCmd.begin(), sCmd.end());
 	aCmd.push_back('\0');

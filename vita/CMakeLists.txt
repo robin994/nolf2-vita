@@ -29,6 +29,9 @@ foreach(line IN LISTS NOLF2_FLAG_LINES)
     message(FATAL_ERROR "vita/flags.txt: unknown kind '${kind}'")
   endif()
 endforeach()
+# To compare builds, such as -DNOLF2_EXTRA_FLAGS="-O3;-fno-math-errno"
+set(NOLF2_EXTRA_FLAGS "" CACHE STRING "Compiler options after flags.txt's")
+target_compile_options(nolf2_flags INTERFACE ${NOLF2_EXTRA_FLAGS})
 
 function(nolf2_library name dir)
   cmake_parse_arguments(A "" "" "SOURCES;INCLUDES;DEFINES" ${ARGN})
@@ -321,6 +324,18 @@ nolf2_module(snddrv
 # C runtime as they did through msvcrt. Only main stays global.
 # ---------------------------------------------------------------------------
 add_library(nolf2_main STATIC ${NOLF2_VITA}/platform/vita_main.cpp)
+option(NOLF2_SAMPLER "Diagnostics: sample what the game thread runs (platform/sampler.cpp)" OFF)
+if(NOLF2_SAMPLER)
+  enable_language(ASM)
+  set(NOLF2_STUBS ${CMAKE_CURRENT_BINARY_DIR}/sampler_stubs)
+  execute_process(COMMAND $ENV{VITASDK}/bin/vita-libs-gen-2 -yml=${NOLF2_VITA}/sampler_stubs.yml
+    -output=${NOLF2_STUBS} -cmake=true COMMAND_ERROR_IS_FATAL ANY)
+  file(GLOB NOLF2_STUB_SOURCES ${NOLF2_STUBS}/*.S)
+  add_library(nolf2_sampler_stubs STATIC ${NOLF2_STUB_SOURCES})
+  target_compile_definitions(nolf2_sampler_stubs PRIVATE GEN_WEAK_EXPORTS=0)
+  target_sources(nolf2_main PRIVATE ${NOLF2_VITA}/platform/sampler.cpp)
+  target_compile_definitions(nolf2_main PRIVATE NOLF2_SAMPLER)
+endif()
 target_link_libraries(nolf2_main PRIVATE nolf2_flags)
 
 nolf2_module(engine ENGINE
@@ -344,6 +359,9 @@ add_dependencies(nolf2 module_engine module_cshell module_object module_clientfx
 foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opendir chdir getcwd)
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
+if(NOLF2_SAMPLER)
+  target_link_libraries(nolf2 PRIVATE nolf2_sampler_stubs)
+endif()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
   nolf2_win32 ${NOLF2_GL_LIBS} SceAvPlayer_stub SceGxm_stub SceSysmodule_stub SceSysmem_stub SceIofilemgr_stub SceAudio_stub SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)

@@ -1738,7 +1738,10 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 {
 	Nolf2D3DDraw d = Draw;
 	Lock l;
-	const uint64_t nStart = Now(), nWaited = g_Game.nWait;
+	// Reading the clock is a system call: one draw in eight stands for the rest
+	static UINT s_nDraw;
+	const bool bTime = !(++s_nDraw & 7);
+	const uint64_t nStart = bTime ? Now() : 0, nWaited = g_Game.nWait;
 	++g_Game.nDraws;
 	if (g_bDrop)
 	{
@@ -1805,8 +1808,13 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 	memcpy(c->aTexKind, s.aTexKind, sizeof(c->aTexKind));
 	memset(c->aLightOn, 0, sizeof(c->aLightOn));
 	if (s.aRS[D3DRS_LIGHTING])	// without, they change nothing
-		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
-			c->aLightOn[i >> 5] |= (DWORD)pDevice->m_aLightOn[i] << (i & 31);
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; i += 4)
+		{
+			DWORD n;	// four flags, a byte each: most are off
+			memcpy(&n, &pDevice->m_aLightOn[i], 4);
+			if (n)
+				c->aLightOn[i >> 5] |= (n * 0x10204080u >> 28) << (i & 31);
+		}
 	c->nState = nState;
 	c->nRS = nRS;
 	c->nTSS = nTSS;
@@ -1861,7 +1869,8 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 		memcpy(pTo + nVertBytes, d.pIndices, nCount * 2);
 	if (++g_nUnpublished >= 32)
 		Publish();
-	g_Game.nRecord += Now() - nStart - (g_Game.nWait - nWaited);
+	if (bTime)
+		g_Game.nRecord += 8 * (Now() - nStart - (g_Game.nWait - nWaited));
 }
 
 void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil)

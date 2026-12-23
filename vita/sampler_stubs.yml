@@ -1,0 +1,22 @@
+# What VitaSDK has no stubs for: reading another thread's registers, for the
+# sampler (NOLF2_SAMPLER). NIDs from vita-headers' own database.
+version: 2
+firmware: 3.60
+modules:
+  SceLibKernel:
+    nid: 0xF9C9C52F
+    libraries:
+      SceLibKernel:
+        kernel: false
+        nid: 0xCAE9ACE6
+        functions:
+          sceKernelGetThreadContextForVM: 0x22C9595E
+  SceKernelThreadMgr:
+    nid: 0xF46ED7B2
+    libraries:
+      SceThreadmgr:
+        kernel: false
+        nid: 0x859A24B1
+        functions:
+          sceKernelResumeThreadForVM: 0x7EB55DAC
+          sceKernelSuspendThreadForVM: 0x1FF5960D

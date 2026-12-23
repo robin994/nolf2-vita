@@ -110,7 +110,12 @@ RCONVAR(g_CV_BackBufferCount, "BackBufferCount", int, 2);
 RCONVAR(g_CV_ZBitDepth, "ZBitDepth", int, 32);
 RCONVAR(g_CV_StencilBitDepth, "StencilBitDepth", int, 0);
 RCONVAR(g_CV_ForceSwapEffectBlt, "ForceSwapEffectBlt", int, 0);
+#ifdef NOLF2SRC_VITA
+// Vita: the GPU resolves the samples in its tiles, for about 0.4 ms
+RCONVAR(g_CV_AntiAliasFSOverSample, "AntiAliasFSOverSample", int, 4);
+#else
 RCONVAR(g_CV_AntiAliasFSOverSample, "AntiAliasFSOverSample", int, 0);
+#endif
 RCONVAR(g_CV_ForceSWVertProcess, "ForceSWVertProcess", int, 0);
 RCONVAR(g_CV_Dither, "Dither", int, 1);
 RCONVAR(g_CV_S3TCEnable, "S3TCEnable", int, 1);
