@@ -375,6 +375,13 @@ endforeach()
 if(NOLF2_SAMPLER)
   target_link_libraries(nolf2 PRIVATE nolf2_sampler_stubs)
 endif()
+option(NOLF2_GPU_PROF "Diagnostics: the GPU's time by scene (platform/gpu_prof.c)" OFF)
+if(NOLF2_GPU_PROF)
+  target_sources(nolf2 PRIVATE ${NOLF2_VITA}/platform/gpu_prof.c)
+  foreach(fn sceGxmBeginScene sceGxmEndScene sceGxmDisplayQueueAddEntry)
+    target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
+  endforeach()
+endif()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
   nolf2_win32 ${NOLF2_GL_LIBS} SceAvPlayer_stub SceGxm_stub SceSysmodule_stub SceSysmem_stub SceIofilemgr_stub SceAudio_stub SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
