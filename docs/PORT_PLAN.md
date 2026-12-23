@@ -1508,7 +1508,25 @@ cinque al secondo del giro `x1` erano dovute ai contatori.
 - L'immagine sulla Vita (`c03s01`, fotogramma 600) è la stessa con il disegno
   di prima e con quello nuovo: cambiano neve e icone animate.
 
-Restano ritardi da 18-25 ms, a gruppi ogni 3,3 s in `c03s01`: i lavori del core
-3 passano da pochi ms a tutto il fotogramma e la copia della scena li aspetta.
-Sospetto non verificato: la musica, che riempie 0,37 s di ogni onda nuova in un
-colpo. Pronte due build di prova.
+I ritardi da 18-25 ms a gruppi ogni 3,3 s in `c03s01` venivano dalla neve, non
+dalla musica (con la decodifica diluita restano, e cadono in fotogrammi in cui
+la musica non lavora). `FillShown` sul core 3 costava 10-13 ms di media: quando
+superava il fotogramma, la copia della scena e il disegno la aspettavano. Il
+ciclo scalare aveva otto confronti con salto a fiocco; ora fa tutto quattro
+alla volta in NEON. Confronto fuori dal gioco, 4000 nevicate casuali: 1,27
+milioni di triangoli identici bit per bit.
+
+**Sulla Vita, `c03s01`, dall'inizio del gioco (13-15 s):**
+
+| | fotogrammi doppi sullo schermo | in ritardo nel registro |
+|---|---|---|
+| ombre con il livello (`sh1`, `sh3`) | 2 e 4 | 9 (458) e 17 (666) |
+| e shader noti, 53 in 0,2 s al caricamento (`mu3`, `mu4`) | 3 e 3 | 18 (653) e 21 (654) |
+| e neve in NEON (`sn1`, `sn2`) | 1 e 1 | 8 (662) e 7 (670) |
+
+`mu3` e `mu4` avevano la diagnostica accesa. L'elenco degli shader di serie: 948
+stati, 53 livelli e i menu, al massimo 226 in un livello, da giri di 44 s su
+Vita3K; quelli che mancano si aggiungono giocando. Su Vita3K, prima partita con
+l'elenco: nessuno shader nuovo nel gioco in `c01s01`, `c03s01`, `c12s01`. Sulla
+Vita l'elenco di serie, e gli altri livelli con queste modifiche, sono da
+provare.

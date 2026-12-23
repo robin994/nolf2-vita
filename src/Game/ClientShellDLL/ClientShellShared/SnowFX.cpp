@@ -754,6 +754,14 @@ bool CSnowFXAirspace::Deactivate( void )
 
 
 #ifdef NOLF2SRC_VITA
+// x, 0, z, 0
+static inline float32x4_t SnowXZ( float x, float z )
+{
+	return vsetq_lane_f32( z, vsetq_lane_f32( x, vdupq_n_f32( 0.0f ), 0 ), 2 );
+}
+
+static_assert( sizeof( DynamicParticleVertex ) == 24, "x, y, z, color, u and v" );
+
 // Vita: FillVertexBuffer without the particles out of the view and those with
 // no alpha, which the alpha test drops: a snowfall is 20000 triangles, and few
 // of them are on the screen. The others are the same, in the same order. It
@@ -802,6 +810,68 @@ bool CSnowFXAirspace::FillShown( const float (*pSides)[4], void* pVertexBufferDa
 	uint32 wanted = 0, wantedEnd = 0;		// a bit for each particle up to wantedEnd
 
 	uint32 i = nPrevFilledVerts ? m_NextParticle : 0;
+
+	// what the loop below does, four at a time: a comparison of floats that
+	// decides a jump costs the Vita's processor some 20 cycles, and it has eight
+	if( !lit )
+	{
+		const float32x4_t one = vdupq_n_f32( 1.0f ), fade = vdupq_n_f32( 2.5f ), alphaScale = vdupq_n_f32( (float)baseAlpha );
+		const uint32x4_t plain = vdupq_n_u32( initialColor ), full = vdupq_n_u32( initialColor | baseAlphaShifted );
+		const uint32x4_t alphaBits = vdupq_n_u32( 0xff000000 ), isColor = vsetq_lane_u32( 0xffffffff, vdupq_n_u32( 0 ), 3 );
+		const float32x4_t up = vsetq_lane_f32( particleSize, vdupq_n_f32( 0.0f ), 1 );
+		const float32x2_t uv0 = vset_lane_f32( -1.0f, vdup_n_f32( 0.0f ), 1 ), uv1 = vset_lane_f32( 1.0f, vdup_n_f32( 0.0f ), 1 );
+		const float32x2_t uv2 = vset_lane_f32( 2.0f, vdup_n_f32( 1.0f ), 0 );
+		for( int side = 0; side < 4; ++side )
+			sideD[side] = vdupq_n_f32( pSides[side][3] - radius );
+		for( ; i + 4 <= numParticles && endVert - curVert >= 12; i += 4 )
+		{
+			__builtin_prefetch( &particles[i + 16] );
+			__builtin_prefetch( &minY[i + 32] );
+			const float32x4x4_t four = vld4q_f32( (const float*)&particles[i] );
+			float32x4_t up1 = vsubq_f32( four.val[1], offsetY );
+			up1 = vbslq_f32( vcltq_f32( up1, bottom ), vaddq_f32( up1, two ), up1 );
+			const float32x4_t y = vmlaq_f32( centerY, up1, dimY );
+			const float32x4_t x = vmlaq_f32( centerX, four.val[0], dimX );
+			const float32x4_t z = vmlaq_f32( centerZ, four.val[2], dimZ );
+			const float32x4_t alpha = vmulq_f32( vsubq_f32( one, up1 ), fade );
+			uint32x4_t color = vorrq_u32( plain, vshlq_n_u32( vcvtq_u32_f32( vmulq_f32( alpha, alphaScale ) ), 24 ) );
+			color = vbslq_u32( vcltq_f32( alpha, one ), color, full );
+			color = vbslq_u32( vcltq_f32( y, vld1q_f32( &minY[i] ) ), plain, color );
+			uint32x4_t in = vtstq_u32( color, alphaBits );
+			for( int side = 0; side < 4; ++side )
+				in = vandq_u32( in, vcgeq_f32( vmlaq_f32( vmlaq_f32( vmulq_f32( x, sideX[side] ), y, sideY[side] ), z, sideZ[side] ), sideD[side] ) );
+			uint32 lanes = vget_lane_u32( vreinterpret_u32_u8( vmovn_u16( vcombine_u16( vmovn_u32( in ), vdup_n_u16( 0 ) ) ) ), 0 );
+			if( !lanes )
+				continue;
+			// x, y, z and color of each
+			const float32x4x2_t xz = vzipq_f32( x, z );
+			const float32x4x2_t yc = vzipq_f32( y, vreinterpretq_f32_u32( color ) );
+			const float32x4x2_t low = vzipq_f32( xz.val[0], yc.val[0] ), high = vzipq_f32( xz.val[1], yc.val[1] );
+			const float32x4_t ats[4] = { low.val[0], low.val[1], high.val[0], high.val[1] };
+			for( uint32 lane = 0; lanes; ++lane, lanes >>= 8 )
+			{
+				if( !(lanes & 1) )
+					continue;
+				const uint32 id = particles[i + lane].id;
+				const uint32 tumble = (rndTable[id] + tumbleOffset) % SNOWFX_TABLESIZE;
+				const float32x4_t at = ats[lane];
+				const float32x4_t where = vaddq_f32( at, SnowXZ( tumbleRadius * sinTable[tumble + SNOWFX_COSOFFSET], tumbleRadius * sinTable[tumble] ) );
+				const float32x4_t turn = SnowXZ( particleSize * sinTable[id + SNOWFX_COSOFFSET], particleSize * sinTable[id] );
+				const float32x4_t left = vsubq_f32( where, turn );
+				float* const out = &curVert->x;
+				vst1q_f32( out, vbslq_f32( isColor, at, vaddq_f32( left, up ) ) );
+				vst1_f32( out + 4, uv0 );
+				vst1q_f32( out + 6, vbslq_f32( isColor, at, vsubq_f32( left, up ) ) );
+				vst1_f32( out + 10, uv1 );
+				vst1q_f32( out + 12, vbslq_f32( isColor, at, vsubq_f32( vaddq_f32( where, turn ), up ) ) );
+				vst1_f32( out + 16, uv2 );
+				curVert += 3;
+			}
+		}
+		for( int side = 0; side < 4; ++side )
+			sideD[side] = vdupq_n_f32( pSides[side][3] - radius - 1.0f );
+	}
+
 	for( ; i < numParticles && curVert != endVert; ++i )
 	{
 		if( i >= wantedEnd && i + 4 <= numParticles )
