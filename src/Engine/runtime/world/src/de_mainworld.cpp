@@ -111,6 +111,37 @@ void w_SetPlaneTypes(Node *pNodes, uint32 nNodes, bool bUsePlaneTypes)
 
 
 
+#ifdef NOLF2SRC_VITA
+#include <arm_neon.h>
+
+// Vita: MatVMul and MatVMul_3x3, the same sums in the same order, four at a time
+struct CNeonMatrix
+{
+	CNeonMatrix(const LTMatrix& m)
+	{
+		const float32x4x4_t t = vld4q_f32(&m.m[0][0]);	// by columns
+		c0 = t.val[0]; c1 = t.val[1]; c2 = t.val[2]; c3 = t.val[3];
+	}
+	float32x4_t Rotate(float32x4_t v) const
+	{
+		return vmlaq_lane_f32(vmlaq_lane_f32(vmulq_lane_f32(c0, vget_low_f32(v), 0), c1, vget_low_f32(v), 1), c2, vget_high_f32(v), 0);
+	}
+	float32x4_t Move(float32x4_t v) const	{ return vaddq_f32(Rotate(v), c3); }
+
+	static float32x4_t Load(const LTVector& v)
+	{
+		return vcombine_f32(vld1_f32(&v.x), vld1_lane_f32(&v.z, vdup_n_f32(0.0f), 0));
+	}
+	static void Store(LTVector& v, float32x4_t f)
+	{
+		vst1_f32(&v.x, vget_low_f32(f));
+		vst1q_lane_f32(&v.z, f, 2);
+	}
+
+	float32x4_t c0, c1, c2, c3;
+};
+
+#endif
 // -------------------------------------------------------------- //
 // Interface functions.
 // -------------------------------------------------------------- //
@@ -135,6 +166,38 @@ void w_TransformWorldModel(WorldModelInstance *pInst, LTMatrix *pMat, bool bPart
     }
 
 
+#ifdef NOLF2SRC_VITA
+	// Vita: a moving door asks for the same one several times in a row
+	if (pDest->m_pTransformedFrom == pSrc && !memcmp(&pDest->m_mTransformedBy, pMat, sizeof(*pMat)))
+		return;
+	pDest->m_pTransformedFrom = pSrc;
+	pDest->m_mTransformedBy = *pMat;
+
+	const CNeonMatrix m(*pMat);
+	for (i=0; i < pDest->m_nPoints; i++)
+		m.Store(pDest->m_Points[i].m_Vec, m.Move(m.Load(pSrc->m_Points[i].m_Vec)));
+
+	for (i=0; i < pDest->m_nPlanes; i++)
+	{
+		const float32x4_t vNormal = m.Load(pSrc->m_Planes[i].m_Normal);
+		const float32x4_t vPoint = m.Move(vmulq_n_f32(vNormal, pSrc->m_Planes[i].m_Dist));
+		const float32x4_t vTo = m.Rotate(vNormal), vDot = vmulq_f32(vTo, vPoint);
+		m.Store(pDest->m_Planes[i].m_Normal, vTo);
+		const float32x2_t vSum = vpadd_f32(vget_low_f32(vDot), vget_low_f32(vDot));
+		vst1_lane_f32(&pDest->m_Planes[i].m_Dist, vadd_f32(vSum, vget_high_f32(vDot)), 0);
+	}
+
+	for (i=0; i < pDest->m_nPolies; i++)
+	{
+		if (i + 8 < pDest->m_nPolies)
+		{
+			__builtin_prefetch(pDest->m_Polies[i + 8]);
+			__builtin_prefetch(pSrc->m_Polies[i + 8]);
+		}
+		m.Store(pDest->m_Polies[i]->GetCenter(), m.Move(m.Load(pSrc->m_Polies[i]->GetCenter())));
+	}
+	return;
+#endif
     // Transform the points.
     for (i=0; i < pDest->m_nPoints; i++)
     {
@@ -255,6 +318,9 @@ WorldBsp::~WorldBsp()
 
 void WorldBsp::Clear()
 {
+#ifdef NOLF2SRC_VITA
+    m_pTransformedFrom = NULL;
+#endif
     m_MemoryUse = 0;
     
     m_Planes = NULL;
@@ -680,6 +746,9 @@ ELoadWorldStatus WorldBsp::Load(ILTStream *pStream, bool bUsePlaneTypes)
 
 void WorldBsp::CalcBoundingSpheres() 
 {
+#ifdef NOLF2SRC_VITA
+	m_pTransformedFrom = NULL;	// the centers are made anew
+#endif
     uint32 i, j;
     WorldPoly *pPoly;
     float dist;

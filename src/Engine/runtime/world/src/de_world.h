@@ -432,6 +432,12 @@ public:
     uint32          m_PolyDataSize;
 
     char            m_WorldName[MAX_WORLDNAME_LEN+1];   // Name of this world.
+#ifdef NOLF2SRC_VITA
+
+    // Vita: what w_TransformWorldModel last made this one with, NULL if nothing
+    const WorldBsp  *m_pTransformedFrom;
+    LTMatrix        m_mTransformedBy;
+#endif
 };
 
 

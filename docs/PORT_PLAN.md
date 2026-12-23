@@ -1291,17 +1291,24 @@ Misure sulla Vita, per fotogramma:
 
 Una porta girevole costa circa 3 ms per aggiornamento: un picco, non una media.
 
-**Fatto e misurato sulla Vita** (`c03s01`, giocatore fermo, stessi 9 secondi,
-un giro per versione: gli scarti sotto 1 ms sono indicativi):
+**Fatto e misurato sulla Vita** (`c03s01`, giocatore fermo, dal secondo 52 al
+70, fotogrammi oltre 17,5 ms). I giri variano molto tra loro: un primo giro di
+9 secondi dava il 10% di ritardi, il successivo, con in più i raggi del sole,
+il 31% nello stesso tratto. Il primo valore era fortuna, non vale.
 
-| | prima | dopo |
+| | prima (`rb`) | dopo (`s3`) |
 |---|---|---|
-| fotogrammi oltre 17,5 ms | 45% | 10% |
-| p95 | 21,0 ms | 18,3 ms |
-| mediana | 17,2 ms | 16,7 ms (il limite dello schermo) |
-| preparazione dei draw | 6,1-6,3 ms | 4,2-4,3 ms |
-| visibilità degli oggetti | 2,9 ms (3,8 con i contatori) | 2,2 ms con i contatori |
-| server -> client | 2,0 ms | 1,8 ms |
+| fotogrammi in ritardo, 52-61 s | 45% | 31% |
+| fotogrammi in ritardo, 61-70 s | 57% | 19% |
+| p95, 61-70 s | 22,4 ms | 19,1 ms |
+| parte del gioco che prepara la scena, 61-70 s | 7,0 ms | 5,3 ms |
+| preparazione dei draw | 6,1-7,0 ms | 4,2-4,6 ms |
+
+Dove cadono i ritardi rimasti: 185 su 232 in quattro secondi (56, 59, 60 e 64),
+quelli in cui il server sale da 4,4 a 6-7 ms perché una porta girevole si apre
+o si chiude. Negli altri secondi sono circa il 6%.
+
+`c12s01`, 62-72 s: ritardi dal 21% al 13%.
 
 Le modifiche:
 
@@ -1316,14 +1323,16 @@ Le modifiche:
 Il flag "livello cambiato" delle texture, misurato sulla Vita, toglie 0,6-0,7 ms
 alla registrazione. Un anello dei comandi da 1 MB invece di 4 non cambia nulla.
 
+Misurati anche i raggi verso il sole (diritti al modello principale del mondo,
+stesso punto e poligono in circa 8.400 raggi) e la lettura anticipata dei dati
+di rete: sono compresi nella colonna "dopo".
+
 **Fatto dopo, verificato su Vita3K, non ancora misurato sulla Vita:**
 
-- raggi verso il sole: vanno diritti al modello principale del mondo, l'unico
-  che possono colpire, invece di visitare ogni oggetto lungo il percorso (circa
-  0,8 ms su 1,5); stesso punto e stesso poligono in circa 8.400 raggi;
-- server -> client: si leggono in anticipo anche i dati di rete dell'oggetto e
-  del client, non solo l'oggetto.
+- porte e altri pezzi di mondo in movimento: la porta di `c03s01` ha 353 punti,
+  264 piani e 296 poligoni, e a ogni passo la sua trasformazione era chiesta
+  circa 13 volte. Ora si salta se il risultato c'è già (circa il 44% delle
+  chiamate) e il resto è in NEON; uguale bit per bit in 10.000 chiamate.
 
-Restano: il tratto più pesante di `c03s01` (oltre i 61 s) da rimisurare senza
-cattura, la porta girevole in movimento (circa 2,4 ms a fotogramma per 1,5 s),
-la parte dei raggi dentro il BSP (0,7 ms).
+Restano: circa il 6% di ritardi fuori dalla porta, il backend tra 15,4 e 16,3 ms
+in `c03s01` (vicino al limite), la parte dei raggi dentro il BSP (0,7 ms).
