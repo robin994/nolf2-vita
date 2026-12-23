@@ -42,8 +42,8 @@
   ],
   [
    "Filmati",
-   "da fare",
-   "Il gioco usa solo quattro filmati, i loghi d'apertura; le scene della storia sono dentro i livelli. I quattro file non ci sono nella copia usata per il port, e il gioco passa al menu. Per leggerli serve FFmpeg compilato per la Vita con Bink: quello di VitaSDK non lo comprende."
+   "funziona",
+   "Convertiti una volta sul computer in H.264 (tools/movies.py) e riprodotti con SceAvPlayer. Sulla Vita i quattro loghi vanno fino in fondo al loro ritmo, con immagini giuste, e i pulsanti li saltano; provati con i loghi del primo NOLF, perché quelli di NOLF 2 mancano dalla copia usata per il port. Il suono viene riprodotto per intero, ma nessuno lo ha ancora ascoltato."
   ],
   [
    "Riverbero ambientale (EAX)",
@@ -373,11 +373,14 @@
  ],
  "piano": [
   "Comandi, salvataggi, cambio di livello",
-  "Filmati dei loghi d'apertura",
   "Partita completa e rifiniture",
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-23",
+   "Filmati: conversione in H.264 e lettore su SceAvPlayer, funzionanti sulla Vita."
+  ],
   [
    "2026-12-23",
    "Ombre, bagliori, mare e gamma visti e misurati sulla Vita; le ombre costavano circa 50 ms a fotogramma per indici rimandati per intero, ora molto meno."

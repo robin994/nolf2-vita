@@ -37,6 +37,7 @@
 #include "nolf2_job.h"
 #include "nolf2_prof.h"
 
+#include <limits.h>
 #include <psp2/gxm.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/sysmem.h>
@@ -54,6 +55,7 @@
 #include <vector>
 
 extern bool g_bNolf2FourthCore;	// vita_main.cpp
+extern "C" bool nolf2_movies_planned(void);	// bink_vita.cpp
 
 extern "C" int g_nNolf2Shot;	// win32_misc.cpp
 
@@ -1265,8 +1267,9 @@ namespace
 		// the screen each time: scenes for each
 		vglSetupRenderTargetScenesNum(8, 8);
 		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
-		// system's libraries
-		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
+		// system's libraries; with movies, all the contiguous memory too, which
+		// the decoder needs (platform/video/bink_vita.cpp)
+		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, nolf2_movies_planned() ? INT_MAX : 0, 0, SCE_GXM_MULTISAMPLE_NONE);
 		LogMemory("after vitaGL");
 		// GL_TRUE means that it fell back to a smaller size
 		nolf2_log("d3d8: vitaGL started (%d), vendor %s", (int)bOK, (const char*)glGetString(GL_VENDOR));

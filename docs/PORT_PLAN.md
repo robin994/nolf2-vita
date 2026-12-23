@@ -128,9 +128,8 @@ docs/           questo piano, census.md
   motivi, DLS: `ltdirectmusic_impl.cpp`, 3.7k righe; `Game/.../Music.cpp`).
   Su Vita non esiste: serve un player di segmenti DirectMusic reimplementato.
   È il singolo lavoro più rischioso dopo il renderer (rischio R2).
-- **Video.** Bink su FFmpeg, come fa la build modern (`src/modern/binkw32`),
-  con FFmpeg cross-compilato per arm-vita-eabi e la decodifica su un core
-  dedicato.
+- **Video.** I filmati Bink si convertono una volta sul computer in H.264
+  (`tools/movies.py`) e li riproduce il decoder della Vita, SceAvPlayer.
 - **Input.** Il layer XInput della build modern (`src/modern/xinput`,
   `##gamepad`) su `sceCtrl`: `vita/platform/vita_padread.h` dà le stesse tre
   funzioni di `padread.h` sullo stesso stato XInput, così `gamepad_device.h`
@@ -560,13 +559,19 @@ docs/           questo piano, census.md
   debug dell'engine; sulla Vita `CreateFont` fallisce come su Windows per un
   font che non si può creare, e i grafici restano senza etichette.
 - **Lacune registrate:**
-  - G-video: niente Bink. `CreateVideoMgr` non restituisce un gestore e i
-    filmati si saltano, come quando manca `bink32.dll`;
-    Verificato il 2026-12-23: il gioco nomina solo quattro filmati, i loghi
-    d'apertura (`Movies\sierralogo.bik`, `foxlogo`, `lithLogo`, `ltLogo`), e
-    nella copia usata per il port non ci sono (né sciolti né nei `.rez`).
-    `src/modern/binkw32` fornisce già il lettore su FFmpeg; la libavcodec di
-    VitaSDK è compilata senza i decoder Bink, quindi FFmpeg va ricompilata;
+  - G-video, chiusa il 2026-12-23. Il gioco nomina solo quattro filmati, i
+    loghi d'apertura (`Movies\sierralogo.bik`, `foxlogo`, `lithLogo`,
+    `ltLogo`). `tools/movies.py` li converte sul computer in H.264 e AAC;
+    `vita/platform/video/bink_vita.cpp` è il `Binkw32.dll` che il motore cerca,
+    sopra SceAvPlayer, e apre `X.mp4` dove il gioco chiede `X.bik`.
+    `binkvideomgrimpl.cpp` e `videomgr.cpp` sono quelli originali. Senza i file
+    si passa al menu, come su PC. Con i filmati vitaGL lascia al decoder la
+    memoria contigua (26 MB, che non usava). La copia usata per il port non ha
+    i quattro file: le prove usano i loghi del primo NOLF.
+    **Misurato sulla Vita:** 200 fotogrammi su 201, 140 su 141, 271 su 272,
+    259 su 260; la conversione NV12→BGRA prende 9-12 ms sul suo thread (a un
+    byte alla volta, da memoria non in cache, passava un fotogramma su due o
+    meno). I pulsanti saltano. Il suono non è stato ascoltato da nessuno;
   - G-console: la console moderna usa un font installato, e sulla Vita non
     ce ne sono, quindi resta il font bitmap.
 - **Il link dell'eboot ora manca di 8 nomi:** il renderer (`rdll_*`, le due

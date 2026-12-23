@@ -169,6 +169,16 @@ def upload_data(v, src, profile):
     print("data ready in", DATA)
 
 
+def upload_movies(v, src):
+    names = [n for n in sorted(os.listdir(src)) if n.lower().endswith(".mp4")]
+    if not names:
+        sys.exit("no .mp4 in " + src + ": make them with tools/movies.py")
+    v.mkdirs(DATA + "/Movies")
+    for n in names:
+        v.put(os.path.join(src, n), DATA + "/Movies/" + n)
+    print("movies ready in", DATA + "/Movies:", ", ".join(names))
+
+
 def check(v):
     data = v.names(DATA)
     if data is None:
@@ -279,8 +289,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", type=private_ipv4, default=DEFAULT_HOST)
     ap.add_argument("--timeout", type=int, default=20)
-    ap.add_argument("action", choices=["check", "install", "launch", "log", "run", "data"])
-    ap.add_argument("gamedir", nargs="?", help="data: the PC game folder")
+    ap.add_argument("action", choices=["check", "install", "launch", "log", "run", "data", "movies"])
+    ap.add_argument("gamedir", nargs="?", help="data: the PC game folder; movies: the folder made by tools/movies.py")
     ap.add_argument("--profile", help="data: the Default.prf to copy")
     ap.add_argument("--watchdog", type=int, default=0, help="run: seconds before a forced core dump")
     ap.add_argument("--clean", action="store_true", help="run: the watchdog ends the game, with no core dump")
@@ -291,8 +301,8 @@ def main():
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
     args = ap.parse_args()
-    if args.action == "data" and not args.gamedir:
-        ap.error("data needs the PC game folder")
+    if args.action in ("data", "movies") and not args.gamedir:
+        ap.error(args.action + " needs a folder")
     v = Vita(args.host, args.timeout)
     try:
         if args.action == "check":
@@ -308,6 +318,8 @@ def main():
                 print("\nscreen off:", v.command("screen off"))
         elif args.action == "data":
             upload_data(v, args.gamedir, args.profile)
+        elif args.action == "movies":
+            upload_movies(v, args.gamedir)
         elif args.action == "launch":
             print("launch:", v.command("launch " + TITLE_ID))
         elif args.action == "log":

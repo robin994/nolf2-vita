@@ -4,7 +4,6 @@
 
 # --- Lithtech: Engine/runtime/winbuild/lithtech/Lithtech.dsp
 # Replaced by the Vita platform layer, not compiled:
-#   Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
 #   Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
 #   Engine/runtime/kernel/src/sys/win/ltthread.cpp
 #   Engine/runtime/kernel/src/sys/win/text_mgr.cpp
@@ -13,6 +12,7 @@ set(NOLF2_P_Lithtech_SOURCES
   Engine/runtime/model/src/animtracker.cpp
   Engine/runtime/shared/src/bdefs.cpp
   Engine/runtime/kernel/src/sys/win/bindmgr.cpp
+  Engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp
   Engine/runtime/shared/src/classbind.cpp
   Engine/runtime/server/src/classmgr.cpp
   Engine/runtime/kernel/src/sys/win/client.cpp

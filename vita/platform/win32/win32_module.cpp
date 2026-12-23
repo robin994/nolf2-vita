@@ -17,6 +17,7 @@
 
 #include "vita_path.h"
 #include "win32_internal.h"
+#include "../video/bink_vita.h"
 
 // --- The game's DLLs in the eboot
 
@@ -36,12 +37,6 @@ void nolf2_clientfx_fxFreePropList();
 void nolf2_snddrv_SoundSysDesc();
 void nolf2_snddrv_SoundSysMake();
 }
-
-struct BuiltinExport
-{
-	const char* name;
-	void (*fn)();
-};
 
 static const BuiltinExport s_CShellExports[] = {
 	{ "SetMasterDatabase", nolf2_cshell_SetMasterDatabase },
@@ -84,6 +79,7 @@ static const Builtin s_Builtins[] = {
 	{ "object.lto", s_ObjectExports },
 	{ "clientfx.fxd", s_ClientFxExports },
 	{ "snddrv.dll", s_SndDrvExports },
+	{ "binkw32.dll", g_BinkExports },	// over SceAvPlayer (bink_vita.cpp)
 };
 
 // --- Loaded modules

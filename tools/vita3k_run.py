@@ -52,6 +52,7 @@ def main():
     ap.add_argument("--args", default="")
     ap.add_argument("--capture", default="")
     ap.add_argument("--input")
+    ap.add_argument("--movies", help="a folder made by tools/movies.py")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="another setting of Vita3K")
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--eboot", default=os.path.join(ROOT, "build/vita/vita/vpk/eboot.bin"))
@@ -80,6 +81,11 @@ def main():
     if not a.keep:
         for d in ("Save", "Profiles"):
             shutil.rmtree(os.path.join(data, d), ignore_errors=True)
+    shutil.rmtree(data + "/Movies", ignore_errors=True)
+    if a.movies:
+        for n in os.listdir(a.movies):
+            if n.lower().endswith(".mp4"):
+                clone(os.path.join(a.movies, n), os.path.join(data, "Movies", n))
     for d in ("Save", "Profiles", "custom"):
         os.makedirs(os.path.join(data, d), exist_ok=True)
     if not os.path.exists(os.path.join(data, "Profiles/Default.prf")):

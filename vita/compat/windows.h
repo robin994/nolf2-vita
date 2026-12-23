@@ -214,7 +214,7 @@ HLOCAL WINAPI LocalFree(HLOCAL mem);
  * (tools/link_module.py): LoadLibrary finds them by name and GetProcAddress
  * gives their exports. Any other DLL file (CRes.dll, SRes.dll: resources
  * only) is read as data for its resources; nothing in it is run. A driver
- * DLL the Vita has none of (DirectSound, DirectMusic, Bink) is not found,
+ * DLL the Vita has none of (DirectSound, DirectMusic) is not found,
  * as on a PC without it. */
 HMODULE WINAPI LoadLibraryA(LPCSTR name);
 HMODULE WINAPI GetModuleHandleA(LPCSTR name);

@@ -198,6 +198,7 @@ PORTED_PLATFORM = {
     "engine/runtime/kernel/src/sys/win/ltdirectmusiccontrolfile.cpp",
     "engine/runtime/kernel/src/sys/win/ltdirectmusicloader.cpp",
     "engine/runtime/kernel/src/sys/win/videomgr.cpp",
+    "engine/runtime/kernel/src/sys/win/binkvideomgrimpl.cpp",
     "engine/runtime/kernel/net/src/sys/win/udpdriver.cpp",
     "engine/runtime/kernel/src/sys/win/version_resource.cpp",
     "engine/runtime/kernel/src/sys/win/client.cpp",

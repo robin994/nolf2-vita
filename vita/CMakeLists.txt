@@ -177,7 +177,8 @@ if(NOLF2_RENDERER STREQUAL "null")
     ${NOLF2_VITA}/platform/render/render_null.cpp
     ${NOLF2_VITA}/platform/render/drawprim_null.cpp)
   set(NOLF2_RENDER_WHOLE)
-  set(NOLF2_RENDER_LIBS)
+  # The movies' player names Direct3D; with no device it never gets that far
+  set(NOLF2_RENDER_LIBS nolf2_d3d8 nolf2_d3d8_count)
 elseif(NOLF2_RENDERER STREQUAL "count")
   set(NOLF2_RENDER_WHOLE lt_render_a)
   set(NOLF2_RENDER_LIBS nolf2_d3d8 nolf2_d3d8_count)
@@ -229,7 +230,8 @@ add_library(nolf2_win32 STATIC
   ${NOLF2_VITA}/platform/sound/dsound_mixer.cpp
   ${NOLF2_VITA}/platform/sound/mmio_vita.cpp
   ${NOLF2_VITA}/platform/sound/msacm_vita.cpp
-  ${NOLF2_VITA}/platform/sound/music_core.cpp)
+  ${NOLF2_VITA}/platform/sound/music_core.cpp
+  ${NOLF2_VITA}/platform/video/bink_vita.cpp)
 target_include_directories(nolf2_win32 PRIVATE ${NOLF2_VITA}/platform/third_party/minimp3)
 target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 
@@ -343,7 +345,7 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
   target_link_options(nolf2 PRIVATE -Wl,--wrap=${fn})
 endforeach()
 target_link_libraries(nolf2 PRIVATE nolf2_flags
-  nolf2_win32 ${NOLF2_GL_LIBS} SceAudio_stub SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
+  nolf2_win32 ${NOLF2_GL_LIBS} SceAvPlayer_stub SceGxm_stub SceSysmodule_stub SceSysmem_stub SceIofilemgr_stub SceAudio_stub SceCtrl_stub SceTouch_stub ScePower_stub SceRtc_stub SceProcessmgr_stub SceKernelThreadMgr_stub SceLibKernel_stub
   pthread stdc++ m)
 
 # ---------------------------------------------------------------------------

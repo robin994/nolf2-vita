@@ -18,6 +18,7 @@ binario viene distribuito finché i termini non sono chiari.
 | `src/` | sorgente nolf2src importato; le modifiche del port stanno in blocchi `#ifdef NOLF2SRC_VITA` |
 | `vita/` | build CMake per arm-vita-eabi, flag condivisi (`vita/flags.txt`), header di compatibilità MSVC/Win32 (`vita/compat`), layer di piattaforma (`vita/platform`) |
 | `vita/platform/third_party/` | librerie di terzi incluse nel repository: stb_truetype 1.26 (dominio pubblico o MIT, licenza in fondo al file) |
+| `tools/movies.py` | converte i filmati del gioco (`Movies/*.bik`) in H.264 per la Vita; poi `tools/vita_deploy.py movies CARTELLA` li copia sulla console |
 | `tools/import_upstream.sh` | ricrea `src/` da un checkout di nolf2src (riproducibile) |
 | `tools/census.py` | compila ogni file dei progetti di Monolith per Vita e scrive `docs/census.md` |
 | `tools/link_module.py` | collega un modulo del gioco (CShell, Object, ClientFx) come oggetto a sé, con solo i suoi export globali, e rifiuta i nomi che prenderebbe dall'engine |
