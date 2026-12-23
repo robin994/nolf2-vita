@@ -1095,13 +1095,27 @@ fanno tutte le texture; lo schermo è una scena sola. Venti posti per le texture
 delle ombre, creati al primo uso (un filmato di gioco chiede fino a 10 ombre);
 oltre quelli, o senza limite di ombre, si torna al vecchio ordine. La
 cancellazione dello schermo aspetta il suo primo disegno (`FlushClears`).
-Nella stessa inquadratura, con e senza: ciò che è fermo è identico al pixel.
+Nella stessa inquadratura, con e senza, ciò che è fermo è uguale, a meno di una
+riga sottile su un muro lontano (al massimo 6 livelli su 255). Eseguiti sulla
+Vita anche con cinque ombre insieme; la gamma con il nuovo ordine solo su Vita3K,
+senza errori.
 
-Sulla Vita, 10 s, ombre medie: `c01s01` filmato iniziale mediana 15,1 ms, 95%
-entro 16,2, 16 fotogrammi su 585 oltre 17,5 ms (prima 50 su 558); `c12s01`
-mediana 14,2, 95% entro 17,4, 27 su 581. Ombre e bagliori insieme: 21,0 ms nel
-filmato di `c01s01` (prima 28), circa 19 in `c12s01`; giocando, nella prima
-inquadratura di `c01s01`, 60 fps con circa 4 ms di margine.
+Sulla Vita, dal momento in cui le ombre si accendono alla fine della prova. I
+confronti con prima riguardano tutta la modifica (venti posti, cancellazione
+rimandata, ordine); `fin1` aveva in più i filmati installati.
+
+| Scena | Mediana | 95% | Oltre 17,5 ms | Prima |
+|---|---|---|---|---|
+| `c01s01`, ombre medie | 15,1 | 16,1 | 29 su 1269 | 16,6 / 32,8 / 104 su 1165 |
+| `c01s01`, ombre e bagliori | 21,2 | 29,0 | 863 su 885 | 28,3 / 33,4 / 691 su 701 |
+| `c12s01`, ombre medie | 14,3 | 20,5 | 127 su 1341 | non misurato |
+| `c12s01`, ombre e bagliori | 18,9 | 33,3 | 371 su 507 | non misurato |
+
+Il solo ordine, alternato nella stessa corsa con il resto già presente, conta
+poco: ombre medie, 95% da 17,2 a 16,3 ms; con i bagliori, mediana da 22,5 a 21,6.
+Senza effetti `c01s01` sta a 12,3 ms di mediana. Nella prima inquadratura di
+gioco (2 s per voce): niente 11,5, sole ombre 12,2, soli bagliori 14,5, entrambi
+16,6 ms, cioè senza margine; con `ScreenGlowFilterSize` 4 invece di 28, 15,8.
 
 **Sulla Vita**, 2026-12-23. Forme di prova giuste (verso, facce nascoste,
 sfocatura, spostamento del bump); viste nel gioco l'ombra di un personaggio in
