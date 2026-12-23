@@ -104,8 +104,15 @@ private:
 
 //------------------------------------------------------------------------------
 // interface database
+#ifdef NOLF2SRC_VITA
+// Vita: the renderer's frontend records the game's calls
+#include "nolf2_frontprim.h"
+define_interface(CNolf2FrontPrim, ILTDrawPrim);
+instantiate_interface(CNolf2FrontPrim, ILTDrawPrim, Internal);
+#else
 define_interface(CD3DDrawPrim, ILTDrawPrim);
 instantiate_interface(CD3DDrawPrim, ILTDrawPrim, Internal);
+#endif
 
 //------------------------------------------------------------------------------
 //CD3DDrawPrim

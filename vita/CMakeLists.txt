@@ -150,13 +150,18 @@ target_sources(lt_engine PRIVATE
 set(NOLF2_RENDERER null CACHE STRING "null, count or gl")
 set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count gl)
 nolf2_dsp_library(lt_render_a RenderA)
-target_sources(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp)
-target_include_directories(lt_render_a PRIVATE ${NOLF2_SRC}/Engine/runtime/render_b/src)
+target_sources(lt_render_a PRIVATE
+  ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
+  ${NOLF2_VITA}/platform/render/frame/nolf2_front.cpp)
+target_include_directories(lt_render_a PRIVATE
+  ${NOLF2_SRC}/Engine/runtime/render_b/src
+  ${NOLF2_VITA}/platform/render/frame)
 # The renderer's own uint32 pair, apart from the engine's int32 ones of the
 # same name (engine_vars.cpp): MSVC's decorated names tell them apart
 target_compile_definitions(lt_render_a PRIVATE
   g_ScreenWidth=g_RenderScreenWidth g_ScreenHeight=g_RenderScreenHeight)
 add_library(nolf2_d3d8 STATIC
+  ${NOLF2_VITA}/platform/render/frame/nolf2_frame.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_device.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_surface.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_key.cpp)

@@ -18,6 +18,9 @@
 
 // Shadow texture map related includes...
 #include "../shadows/d3dshadowtexture.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_front.h"
+#endif
 
 
 RMode* g_pModeList;
@@ -444,6 +447,10 @@ void rdll_RenderDLLSetup(RenderStruct *pStruct)
 	pStruct->SetGlowDefaultRenderStyle	= d3d_SetGlowDefaultRenderStyle;
 	pStruct->SetNoGlowRenderStyle		= d3d_SetNoGlowRenderStyle;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the renderer's frontend goes before these
+	nolf2_front_setup(pStruct);
+#endif
 	//initialize our object group list
 	CObjectGroupMgr::InitObjectGroups();
 }
