@@ -11,6 +11,9 @@
 #include "d3d_rendershader_gouraud.h"
 #include "d3d_rendershader_gouraud_fullbright.h"
 #include "d3d_rendershader_lightmap.h"
+#ifdef NOLF2SRC_VITA
+#include "d3d_rendershader_glow.h"
+#endif
 #include "modelshadowshader.h"
 #include "d3d_viewparams.h"
 #include "common_draw.h"
@@ -693,6 +696,10 @@ void CD3D_RenderWorld::Draw(const ViewParams& Params, bool bTransformed)
 			{
 				(*iCurRB)->Draw(Params);
 			}
+#ifdef NOLF2SRC_VITA
+			// Vita: what the screen glow draws in black, all blocks at once
+			CRenderShader_Glow::FlushBlack();
+#endif
 
 			// Flush the shaders 
 			for (uint32 nCurShader = 0; nCurShader < k_eShader_Num; ++nCurShader)

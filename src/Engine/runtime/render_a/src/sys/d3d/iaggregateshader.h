@@ -52,6 +52,13 @@ public:
 										ERenderShader eShaderID			//the ID of the shader for custom setup
 								) = 0;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: whether drawing what is in this box (the main world's space)
+	// cannot change a pixel; and whether the sections of a shader may go
+	// down in one draw (nolf2_gather.h)
+	virtual bool	ChangesNothing(const LTVector& vMin, const LTVector& vMax) const { return false; }
+	virtual bool	CanGather() const { return false; }
+#endif
 	//called to render a shader block. It takes in all data needed to render the underlying
 	//geometry as well as the ID of the shader type so that it can perform custom rendering
 	//operations upon it

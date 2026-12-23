@@ -288,6 +288,8 @@ struct IDirect3DDevice8 : Nolf2D3DObject {
 	HRESULT DrawPrimitive(D3DPRIMITIVETYPE Type, UINT nStart, UINT nPrims);
 	HRESULT DrawIndexedPrimitive(D3DPRIMITIVETYPE Type, UINT nMin, UINT nVerts, UINT nStart, UINT nPrims);
 	HRESULT DrawPrimitiveUP(D3DPRIMITIVETYPE Type, UINT nPrims, CONST void* pVerts, UINT nStride);
+	// The port's: triangles from stream 0 with the indices given (nolf2_gather.h)
+	HRESULT DrawGathered(UINT nMin, UINT nVerts, CONST WORD* pIndices, UINT nPrims);
 	HRESULT DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE Type, UINT nMin, UINT nVerts, UINT nPrims, CONST void* pIndices, D3DFORMAT IndexFmt, CONST void* pVerts, UINT nStride);
 	HRESULT ProcessVertices(UINT, UINT, UINT, IDirect3DVertexBuffer8*, DWORD) { return Unused("ProcessVertices"); }
 	HRESULT CreateVertexShader(CONST DWORD*, CONST DWORD*, DWORD*, DWORD) { return Unused("CreateVertexShader"); }

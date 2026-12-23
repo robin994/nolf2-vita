@@ -9,6 +9,9 @@
 #endif
 
 
+#ifdef NOLF2SRC_VITA
+#include "nolf2_gather.h"
+#endif
 class SharedTexture;
 
 class CRenderShader_Glow
@@ -25,6 +28,13 @@ public:
 	//draws a shader in just pitch black
 	static void	DrawBlack(uint32 nVertStart, uint32 nVertCount, uint32 nIndexStart, uint32 nTriCount);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: where to add a black section of this vertex buffer; and drawing
+	// those added, true if there were any. All of one world: they are drawn
+	// with the transform of the moment
+	static Nolf2Gather&	QueueBlack(IDirect3DVertexBuffer8* pVB, uint32 nVertSize, uint32 nFVF, bool bAlphaTest);
+	static bool	FlushBlack();
+#endif
 private:
 	CRenderShader_Glow()	{}
 };

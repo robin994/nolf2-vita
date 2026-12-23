@@ -37,8 +37,8 @@
   ],
   [
    "Ombre, bagliori, acqua increspata, gamma",
-   "funziona, costo da ridurre",
-   "Visti sulla Vita: ombra a terra, bagliore, mare increspato, gamma. Nella scena iniziale di c01s01 la mediana è 12,3 ms con le impostazioni di partenza, 16,9 con le ombre medie, 28,8 con tutto acceso: oltre 16,7 non si tengono i 60 fps. Le impostazioni di partenza li tengono spenti."
+   "funziona, spento in partenza",
+   "Visti sulla Vita: ombra a terra, bagliore, mare increspato, gamma. Scena iniziale di c01s01, misurata sulla console: con le ombre medie la mediana è 16,3 ms e circa un fotogramma su 11 supera i 16,7 (prima 17,3 ms e più di uno su 3); con i soli bagliori, in una prova di pochi secondi, quasi sempre 60 fps; con ombre e bagliori insieme 28 ms, perché aspetta la GPU. Per tenere i 60 fps le impostazioni di partenza li lasciano spenti; si accendono dal menu."
   ],
   [
    "Filmati",
@@ -337,7 +337,7 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "Ridurre il costo di ombre e bagliori sulla Vita, poi scegliere il profilo grafico iniziale.",
+  "Con ombre e bagliori accesi insieme la GPU non regge i 60 fps; con le sole ombre resta qualche fotogramma perso.",
   "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
   "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
   "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
@@ -377,6 +377,10 @@
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-23",
+   "Ombre medie: da circa 880 a 610 disegni a fotogramma, a parità di immagine; le sezioni di mondo fuori dall'ombra non si ridisegnano più. Un livello parte e gira sulla Vita anche con i filmati installati."
+  ],
   [
    "2026-12-23",
    "Filmati: conversione in H.264 e lettore su SceAvPlayer, funzionanti sulla Vita."

@@ -341,6 +341,10 @@ protected:
 
 		bool m_bQueuedForRender;
 		bool m_bSectionBreak;
+#ifdef NOLF2SRC_VITA
+		// Vita: the box around its vertices, for DrawAggregateShader
+		LTVector m_vMin, m_vMax;
+#endif
 	};
 
 	typedef std::vector<CInternalSection> TSectionList;
@@ -662,6 +666,14 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::AddSection(const CRBSect
 	ASSERT(cSection.m_nVertexCount == cISection.m_nVertexCount);
 	TranslateVertices((SVertex*)m_aLockedVertices[cISection.m_nVBIndex] + cISection.m_nStartVertex, &aVertices[cSection.m_nStartVertex], cSection.m_nVertexCount);
 
+#ifdef NOLF2SRC_VITA
+	cISection.m_vMin = cISection.m_vMax = aVertices[cSection.m_nStartVertex].m_vPos;
+	for (uint32 nVert = 1; nVert < cSection.m_nVertexCount; ++nVert)
+	{
+		VEC_MIN(cISection.m_vMin, cISection.m_vMin, aVertices[cSection.m_nStartVertex + nVert].m_vPos);
+		VEC_MAX(cISection.m_vMax, cISection.m_vMax, aVertices[cSection.m_nStartVertex + nVert].m_vPos);
+	}
+#endif
 	// Fill the IB
 	ASSERT(cSection.m_nTriCount == cISection.m_nTriCount);
 	uint16 *pCurOut = m_pLockedIndices + cISection.m_nStartIndex;
@@ -765,6 +777,9 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 		return false;
 	}
 
+#ifdef NOLF2SRC_VITA
+	static Nolf2Gather cGather;
+#endif
 	// Clear the VB index
 	m_nCurVB = m_aVBs.size();
 
@@ -772,6 +787,20 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 	for (uint32 nFindSection = 0; nFindSection < cRenderBlock.m_aSections.size(); ++nFindSection)
 	{
 		CInternalSection *pSection = &m_aSections[cRenderBlock.m_aSections[nFindSection]];
+#ifdef NOLF2SRC_VITA
+		if (pShader->ChangesNothing(pSection->m_vMin, pSection->m_vMax))
+			continue;
+		if (pShader->CanGather())
+		{
+			if (m_nCurVB != pSection->m_nVBIndex)
+				cGather.Draw(PD3DDEVICE->GetDevice());
+			ChangeSection(*pSection);
+			cGather.Add(pSection->m_pOriginalIndices, pSection->m_nTriCount * 3, pSection->m_nOriginalVertexOffset,
+				pSection->m_nStartVertex, pSection->m_nVertexCount);
+			IncFrameStat(eFS_ModelShadowTriangles, pSection->m_nTriCount);
+			continue;
+		}
+#endif
 		ChangeSection(*pSection);
 
 		pShader->RenderSection(	D3DPT_TRIANGLELIST,
@@ -784,6 +813,9 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 								pSection->m_nStartIndex);
 	}
 
+#ifdef NOLF2SRC_VITA
+	cGather.Draw(PD3DDEVICE->GetDevice());
+#endif
 	// Don't leak the VB or IB
 	PD3DDEVICE->SetStreamSource(0, 0, 0);
 	PD3DDEVICE->SetIndices(0, 0);
@@ -1128,6 +1160,25 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawGlow(uint32 nRenderB
 	for (; iCurSection != cRB.m_aSections.end(); ++iCurSection)
 	{
 		CInternalSection &cSection = m_aSections[*iCurSection];
+#ifdef NOLF2SRC_VITA
+		// Vita: the black ones wait, to go down in one draw for each vertex
+		// buffer of the world (FlushBlack); before one that glows, which may
+		// lie in the same plane, those queued so far are drawn
+		if (!cSection.ShouldGlow() && cSection.m_pOriginalIndices)
+		{
+			CRenderShader_Glow::QueueBlack(m_aVBs[cSection.m_nVBIndex], sizeof(SVertex), nFVF, cSection.ShouldAlphaTest()).Add(
+				cSection.m_pOriginalIndices, cSection.m_nTriCount * 3, cSection.m_nOriginalVertexOffset,
+				cSection.m_nStartVertex, cSection.m_nVertexCount);
+			IncFrameStat(eFS_WorldTriangles, cSection.m_nTriCount);
+			continue;
+		}
+		if (CRenderShader_Glow::FlushBlack())
+		{
+			// (it leaves no stream and its own kind of vertex)
+			m_nCurVB = m_aVBs.size();
+			CRenderShader_Glow::BeginNewShader(nFVF, sizeof(SVertex), m_pIB, 0);
+		}
+#endif
 		ChangeSection(cSection);
 
 		// Set up the alpha test state

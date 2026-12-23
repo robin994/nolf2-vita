@@ -745,6 +745,15 @@ HRESULT IDirect3DDevice8::DrawIndexedPrimitive(D3DPRIMITIVETYPE Type, UINT nMin,
 	return D3D_OK;
 }
 
+HRESULT IDirect3DDevice8::DrawGathered(UINT nMin, UINT nVerts, CONST WORD* pIndices, UINT nPrims)
+{
+	if (!nPrims || !pIndices || !m_State.aStreams[0].p)
+		return D3DERR_INVALIDCALL;
+	Nolf2D3DDraw d = { D3DPT_TRIANGLELIST, nPrims, 0, nMin, nVerts, true, NULL, pIndices, m_State.aStreams[0].nStride };
+	nolf2_r_draw(this, d);
+	return D3D_OK;
+}
+
 // The UP calls leave stream 0 unset, and the indexed one the indices too
 HRESULT IDirect3DDevice8::DrawPrimitiveUP(D3DPRIMITIVETYPE Type, UINT nPrims, CONST void* pVerts, UINT nStride)
 {

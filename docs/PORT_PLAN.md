@@ -1066,6 +1066,23 @@ bersaglio a fotogramma), con ombre e gamma 1,5 (10 cambi); acqua in `c12s01` e
 `c15s01`. Con le impostazioni di partenza `ModelShadow_Proj_Enable` e
 `BumpMapPolyGrids` sono 0.
 
+**Ombre e bagliori più leggeri** (`vita/platform/d3d8/nolf2_gather.h`). Le ombre
+e il bagliore ridisegnano il mondo una sezione alla volta con gli stessi stati:
+ora gli indici delle sezioni si copiano in un solo disegno per vertex buffer (le
+ombre per blocco e shader, il nero del bagliore per tutto il mondo; una sezione
+che brilla fa prima disegnare il nero in attesa). Una sezione il cui riquadro sta
+tutto fuori dalla texture dell'ombra, o tutto a un'estremità della dissolvenza,
+verrebbe moltiplicata per uno e si salta (circa l'80%). Vale solo con
+`BackFaceCull 0`, come nel menu, per l'unione; lo scarto vale sempre.
+Sulla Vita, stessa inquadratura con e senza: pavimento, muri e auto identici al
+pixel. Scena iniziale di `c01s01`, 10 s: ombre medie da 880 a 607 disegni,
+mediana da 17,3 a 16,3 ms, fotogrammi oltre 17,5 ms da 184 su 483 a 50 su 558
+(quasi tutti attese della GPU). Ombre e bagliori insieme: da 1330 a 840 disegni,
+ma ancora 28 ms, perché il limite è la GPU (7 destinazioni a fotogramma, attesa
+in `present` di 13-14 ms). Il profilo di partenza resta quindi quello originale,
+con entrambi spenti. Il livello parte e gira anche con i filmati installati (la
+memoria contigua ceduta a SceAvPlayer).
+
 **Sulla Vita**, 2026-12-23. Forme di prova giuste (verso, facce nascoste,
 sfocatura, spostamento del bump); viste nel gioco l'ombra di un personaggio in
 `c01s01` (e la stessa inquadratura senza), il bagliore della cascata con gamma

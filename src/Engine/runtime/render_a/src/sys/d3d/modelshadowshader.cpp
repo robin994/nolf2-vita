@@ -80,6 +80,10 @@ bool CModelShadowShader::EndRendering()
 //data it is using
 bool CModelShadowShader::SetWorldTransform(const LTMatrix& mInvWorldTrans)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: a world model's own space from here on
+	m_bCanCull = false;
+#endif
 	//transform all of positions that we use for testing into the new world space
 	m_vTransBSphereCenter = mInvWorldTrans * m_vBSphereCenter;
 
@@ -356,6 +360,40 @@ bool CModelShadowShader::RenderSection(	D3DPRIMITIVETYPE nPrimType,		//primitive
 #endif
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: the shadow multiplies the screen by its texture plus the fade's. The
+// texture's border is white (RenderModelShadow and the blur leave a texel
+// around), and so are the fade's ends, before the model and past the
+// shadow's reach; both clamp. So a box wholly to one side of the texture, or
+// wholly in one end of the fade, is multiplied by one.
+bool CModelShadowShader::ChangesNothing(const LTVector& vMin, const LTVector& vMax) const
+{
+	if (!m_bCanCull)
+		return false;
+	const float cx = (vMin.x + vMax.x) * 0.5f, cy = (vMin.y + vMax.y) * 0.5f, cz = (vMin.z + vMax.z) * 0.5f;
+	// (a unit more, for rounding)
+	const float ex = (vMax.x - vMin.x) * 0.5f + 1.0f, ey = (vMax.y - vMin.y) * 0.5f + 1.0f, ez = (vMax.z - vMin.z) * 0.5f + 1.0f;
+	const float (&a)[4][4] = m_aCull;
+#define NOLF2_LOW(f0, f1, f2, f3)	((f0) * cx + (f1) * cy + (f2) * cz + (f3) - (fabsf(f0) * ex + fabsf(f1) * ey + fabsf(f2) * ez))
+#define NOLF2_HIGH(f0, f1, f2, f3)	((f0) * cx + (f1) * cy + (f2) * cz + (f3) + (fabsf(f0) * ex + fabsf(f1) * ey + fabsf(f2) * ez))
+	const float fHalfTexel = 0.5f / m_nFadeTextureX;
+	if (NOLF2_HIGH(a[3][0], a[3][1], a[3][2], a[3][3]) <= fHalfTexel
+		|| NOLF2_LOW(a[3][0], a[3][1], a[3][2], a[3][3]) >= 1.0f - fHalfTexel)
+		return true;
+	for (int n = 0; n < 2; ++n)
+		if (NOLF2_HIGH(a[n][0], a[n][1], a[n][2], a[n][3]) <= 0.0f
+			|| NOLF2_LOW(a[n][0] - a[2][0], a[n][1] - a[2][1], a[n][2] - a[2][2], a[n][3] - a[2][3]) >= 0.0f)
+			return true;
+#undef NOLF2_LOW
+#undef NOLF2_HIGH
+	return false;
+}
+
+bool CModelShadowShader::CanGather() const
+{
+	return !g_CV_ModelShadow_Proj_BackFaceCull.m_Val;
+}
+#endif
 //determines if this device supports perspective shadows
 bool CModelShadowShader::CanSupportPerspective()
 {
@@ -722,6 +760,39 @@ void CModelShadowShader::SetShadowInfo(	const ViewParams& Params,			//the view p
 					);
 
 	m_mFadeTex = mFade;
+#ifdef NOLF2SRC_VITA
+	// Vita: the two transforms take a point in camera space (a row vector);
+	// put the view before them. The fade's u goes last
+	const D3DXMATRIX* aFrom[4] = { &m_mWorldToProjector, &m_mWorldToProjector, &m_mWorldToProjector, &m_mFadeTex };
+	const int aColumn[4] = { 0, 1, 2, 0 };
+	for (int n = 0; n < 4; ++n)
+	{
+		const D3DXMATRIX& T = *aFrom[n];
+		for (int k = 0; k < 4; ++k)
+		{
+			m_aCull[n][k] = k == 3 ? T.m[3][aColumn[n]] : 0.0f;
+			for (int i = 0; i < 3; ++i)
+				m_aCull[n][k] += Params.m_mView.m[i][k] * T.m[i][aColumn[n]];
+		}
+	}
+	if (!m_bPerspective)	// two coordinates: nothing divides them
+	{
+		m_aCull[2][0] = m_aCull[2][1] = m_aCull[2][2] = 0.0f;
+		m_aCull[2][3] = 1.0f;
+	}
+	// The side of the light where the shadow falls has q above zero
+	const LTVector& c = pInfo->m_vProjectionCenter;
+	if (m_aCull[2][0] * c.x + m_aCull[2][1] * c.y + m_aCull[2][2] * c.z + m_aCull[2][3] < 0.0f)
+		for (int n = 0; n < 3; ++n)
+			for (int k = 0; k < 4; ++k)
+				m_aCull[n][k] = -m_aCull[n][k];
+	// Behind the light, where q turns over, only the fade makes it white: it
+	// must be at its white end already where the light is
+	const LTVector& l = pInfo->m_vLightOrigin;
+	const float fFadeAtLight = m_aCull[3][0] * l.x + m_aCull[3][1] * l.y + m_aCull[3][2] * l.z + m_aCull[3][3];
+	m_bCanCull = g_CV_ModelShadow_Proj_Fade.m_Val != 0 && !g_CV_ModelShadow_Proj_TintFill.m_Val
+		&& (!m_bPerspective || fFadeAtLight <= 0.5f / m_nFadeTextureX);
+#endif
 
 }
 

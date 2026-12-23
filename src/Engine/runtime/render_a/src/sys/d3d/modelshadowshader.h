@@ -86,6 +86,11 @@ public:
 										uint32 nStartIndex				//index into the index buffer to begin on
 					);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: see iaggregateshader.h
+	virtual bool	ChangesNothing(const LTVector& vMin, const LTVector& vMax) const;
+	virtual bool	CanGather() const;
+#endif
 	//called to set up the shadow information
 	void			SetShadowInfo(	const ViewParams& Params,			//the view params for rendering
 									IDirect3DBaseTexture8* pTexture,	//the texture for the shadow
@@ -126,6 +131,12 @@ private:
 	//the matrix that handles the texture transform for the fade texture
 	D3DXMATRIX				m_mFadeTex;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the shadow's texture coordinates u, v, q and the fade's as linear
+	// functions of a point of the main world, for ChangesNothing
+	float					m_aCull[4][4];
+	bool					m_bCanCull;
+#endif
 	//the position of the projector for culling
 	LTVector				m_vProjectorPos;
 
