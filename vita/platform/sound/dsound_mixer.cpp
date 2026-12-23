@@ -389,7 +389,7 @@ namespace
 		// Still being decoded: it waits for what this block may reach
 		if (m_nLate >= 0)
 		{
-			const DWORD nReady = nolf2_late_ready(m_nLate) / m_nAlign;
+			const DWORD nReady = nolf2_late_ready(m_nLate, this) / m_nAlign;
 			const DWORD nReach = (DWORD)(m_nPos >> 32) + BLOCK * 3 * (m_nRate / RATE + 1) + 1;	// 3: the most Doppler makes of it
 			if (nReady < m_nFrames && nReady < nReach)
 				return false;

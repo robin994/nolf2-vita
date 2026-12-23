@@ -31,6 +31,12 @@ char* nolf2_path(const char* path, char* out, size_t size);
 const char* nolf2_cwd(void);
 int nolf2_set_cwd(const char* path);
 
+/* Whether the directory of that file isn't there, so nor is the file. Asked of
+ * the card once for each directory (until one is made): the game looks for each
+ * line of speech and each .lip in the loose files' folders first, and each such
+ * miss takes the card up to ten milliseconds */
+bool nolf2_dir_missing(const char* file);
+
 #ifdef __cplusplus
 }
 #endif

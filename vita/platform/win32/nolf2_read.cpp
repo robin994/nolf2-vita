@@ -56,17 +56,7 @@ namespace
 
 		bool Read(const char* pFile, unsigned nPos, unsigned n, void* pDst)
 		{
-			const SceUID fd = Get(pFile);
-			for (unsigned nDone = 0; fd >= 0;)
-			{
-				if (nDone == n)
-					return true;
-				const int nGot = sceIoPread(fd, (char*)pDst + nDone, n - nDone, nPos + nDone);
-				if (nGot <= 0)
-					return false;
-				nDone += nGot;
-			}
-			return false;
+			return nolf2_read_from(Get(pFile), nPos, n, pDst);
 		}
 	};
 	Files g_GameFiles, g_ReaderFiles;
@@ -170,4 +160,42 @@ bool nolf2_read_end(int i, bool bCancel)
 	const bool b = r.nState == READ;
 	r.nState = FREE;
 	return b;
+}
+
+int nolf2_read_open(const char* pFile)
+{
+	char sPath[MAX_PATH];
+	return nolf2_path(pFile, sPath, sizeof(sPath)) ? sceIoOpen(sPath, SCE_O_RDONLY, 0) : -1;
+}
+
+bool nolf2_read_from(int fd, unsigned nPos, unsigned n, void* pDst)
+{
+	for (unsigned nDone = 0; fd >= 0;)
+	{
+		if (nDone == n)
+			return true;
+		const int nGot = sceIoPread(fd, (char*)pDst + nDone, n - nDone, nPos + nDone);
+		if (nGot <= 0)
+			return false;
+		nDone += nGot;
+	}
+	return false;
+}
+
+void nolf2_read_close(int fd)
+{
+	if (fd >= 0)
+		sceIoClose(fd);
+}
+
+bool nolf2_read_thread(void (*pfn)(void*), void* pArg)
+{
+	struct Start { void (*pfn)(void*); void* pArg; } s = { pfn, pArg };
+	const SceUID n = sceKernelCreateThread("nolf2_waves", [](SceSize, void* p) -> int
+	{
+		const Start s = *(const Start*)p;
+		s.pfn(s.pArg);
+		return sceKernelExitDeleteThread(0);
+	}, 0xBE, 64 * 1024, 0, nolf2_spare_core(), NULL);
+	return n >= 0 && sceKernelStartThread(n, sizeof(s), &s) >= 0;
 }

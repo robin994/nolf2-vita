@@ -2,6 +2,9 @@
 // Includes..
 // ------------------------------------------------------------------ //
 
+#ifdef NOLF2SRC_VITA
+#include "vita_path.h"
+#endif
 #include "bdefs.h"
 
 #ifndef __STRING_H__
@@ -414,6 +417,11 @@ bool df_GetFileInfo(HLTFileTree *hTree, const char *pName, LTFindInfo *pInfo) {
 	{
 		LTSNPrintF(fullName, sizeof(fullName), "%s\\%s", pTree->m_BaseName, pName);
 
+#ifdef NOLF2SRC_VITA
+		// Vita: no need to ask the card for a file in a folder that isn't there
+		if (nolf2_dir_missing(fullName))
+			return false;
+#endif
 		handle = _findfirst(fullName, &data);
 		curRet = handle;
 		while(curRet != -1)
@@ -524,6 +532,11 @@ ILTStream* df_Open(HLTFileTree *hTree, const char *pName, int openMode)
 		char fullName[500];
 		LTSNPrintF(fullName, sizeof(fullName), "%s\\%s", pTree->m_BaseName, pName);
 		
+#ifdef NOLF2SRC_VITA
+		// Vita: no need to ask the card for a file in a folder that isn't there
+		if (nolf2_dir_missing(fullName))
+			return LTNULL;
+#endif
 		FILE *fp;
 		{
 			CountAdder cntAdd(&g_PD_FOpen);
@@ -644,6 +657,12 @@ int df_FindNext(HLTFileTree *hTree, const char *pDirName, LTFindInfo *pInfo)
 		if(pInfo->m_pInternal == LTNULL)
 		{
 			// find the directory
+#ifdef NOLF2SRC_VITA
+			// Vita: "." is the archive's root (CWaveIndex), which has no name
+			if(!strcmp(pDirName, "."))
+				pRezDir = pTree->m_pRezMgr->GetRootDir();
+			else
+#endif
 			pRezDir = pTree->m_pRezMgr->GetDirFromPath(pDirName);
 			if(pRezDir == LTNULL)
 			{
@@ -868,6 +887,11 @@ int df_GetRawInfo(HLTFileTree *hTree, const char *pName, char* sFileName, unsign
 		// create the full name for the file
 		LTSNPrintF(fullName, sizeof(fullName), "%s\\%s", pTree->m_BaseName, pName);
 
+#ifdef NOLF2SRC_VITA
+		// Vita: no need to ask the card for a file in a folder that isn't there
+		if (nolf2_dir_missing(fullName))
+			return 0;
+#endif
 		// open the file to make sure it is ok
 		fp = fopen(fullName, "rb");
 		if(!fp)	return 0;

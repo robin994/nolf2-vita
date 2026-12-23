@@ -11,6 +11,10 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
+#include <map>
+#include <mutex>
+#include <string>
+
 extern "C" int __real_stat(const char*, struct stat*);
 
 static char g_cwd[512] = NOLF2_DATA_DIR;
@@ -145,6 +149,32 @@ int nolf2_set_cwd(const char* path)
 	return 0;
 }
 
+static std::mutex g_DirMutex;
+static std::map<std::string, bool> g_DirMissing;
+
+bool nolf2_dir_missing(const char* file)
+{
+	char t[1024];
+	if (!nolf2_path(file, t, sizeof(t)))
+		return false;
+	char* slash = strrchr(t, '/');
+	if (!slash || slash == t || slash[-1] == ':')
+		return false;
+	*slash = 0;
+	for (char* p = t; *p; ++p)
+		if (*p >= 'A' && *p <= 'Z')
+			*p += 'a' - 'A';
+	std::lock_guard<std::mutex> lock(g_DirMutex);
+	std::map<std::string, bool>::iterator it = g_DirMissing.find(t);
+	if (it == g_DirMissing.end())
+	{
+		struct stat st;
+		const bool missing = __real_stat(t, &st) != 0 && errno == ENOENT;
+		it = g_DirMissing.insert(std::make_pair(std::string(t), missing)).first;
+	}
+	return it->second;
+}
+
 // The C library's path functions, translating first (--wrap at the link)
 
 #define PATH(var, src)                              \
@@ -214,7 +244,10 @@ int __wrap_rename(const char* from, const char* to)
 int __wrap_mkdir(const char* path, mode_t mode)
 {
 	PATH(t, path);
-	return __real_mkdir(t, mode);
+	const int r = __real_mkdir(t, mode);
+	std::lock_guard<std::mutex> lock(g_DirMutex);
+	g_DirMissing.clear();
+	return r;
 }
 
 int __wrap_rmdir(const char* path)

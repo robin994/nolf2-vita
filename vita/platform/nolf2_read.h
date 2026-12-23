@@ -19,4 +19,11 @@ bool nolf2_read_end(int i, bool bCancel);
 /* Makes the thread, with the mixer's */
 void nolf2_read_init();
 
+/* For a thread of its own: a file opened for it, reads from it, its end; and
+ * the thread, on the core the game leaves free, below all the others there */
+int nolf2_read_open(const char* pFile);
+bool nolf2_read_from(int fd, unsigned nPos, unsigned n, void* pDst);
+void nolf2_read_close(int fd);
+bool nolf2_read_thread(void (*pfn)(void*), void* pArg);
+
 #endif /* NOLF2_READ_H */

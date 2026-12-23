@@ -22,8 +22,8 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
  * nolf2_late_end(pOwner); either may end first. Returns its number, or -1 if
  * it isn't being decoded (any more), or not that much, or is shared already */
 int nolf2_late_share(const void* pOwner, const void* pSrc, size_t nBytes, void* pDst);
-/* How many bytes are there */
-size_t nolf2_late_ready(int n);
+/* How many bytes that owner has */
+size_t nolf2_late_ready(int n, const void* pOwner);
 /* Returns once nBytes from p are there, if p is in a sound being decoded */
 void nolf2_late_need(const void* p, size_t nBytes);
 void nolf2_late_end(const void* pOwner);
