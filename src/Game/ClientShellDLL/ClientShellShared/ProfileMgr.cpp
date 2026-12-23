@@ -365,7 +365,13 @@ LTBOOL CUserProfile::Init(const std::string& profileName, LTBOOL bCreate)
 
 	Load( );
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the first builds saved the fastest preset, their default: a
+	// profile without this mark takes the present one, once
+	if (m_buteMgr.Exist("Settings") && m_buteMgr.GetInt("Settings","VitaDefaults",0) >= 1)
+#else
 	if (m_buteMgr.Exist("Settings"))
+#endif
 	{
 		LoadPerformance(false);//defer applying now, because ApplyPerformance() will do it below
 	}
@@ -806,6 +812,9 @@ void CUserProfile::SaveSound()
 void CUserProfile::SavePerformance()
 {
 	g_pPerformanceMgr->SavePerformanceOptions(m_buteMgr,&m_sPerformance);
+#ifdef NOLF2SRC_VITA
+	m_buteMgr.SetInt("Settings","VitaDefaults",1);
+#endif
 }
 
 void CUserProfile::Term()
@@ -1148,6 +1157,10 @@ void CUserProfile::ApplyPerformance(bool bForceDisplay)
 	SetDisplay();
 
 	g_pLTClient->CPrint("CUserProfile::ApplyPerformance(%d) : nOverall = %d",bForceDisplay,nOverall);
+#ifdef NOLF2SRC_VITA
+	// Vita: a preset does not change the resolution, always the screen's own
+	nOverall = 3;
+#endif
 	switch (nOverall)
 	{
 	case 0:

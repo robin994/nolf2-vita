@@ -569,7 +569,12 @@ void    CScreenPerformance::OnFocus(LTBOOL bFocus)
 
 
 		//no need to restart in these cases because the call to ApplyPerformance() will restart the renderer
+#ifdef NOLF2SRC_VITA
+		// Vita: no preset changes the resolution (CUserProfile::ApplyPerformance)
+		switch (-1)
+#else
 		switch (m_nOverall)
+#endif
 		{
 		case 0:
 			if (pProfile->m_nScreenWidth != 640)

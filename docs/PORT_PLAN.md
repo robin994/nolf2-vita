@@ -1086,6 +1086,24 @@ Mai eseguiti finora: una sezione di mondo che brilla (in `c01s01` e `c12s01` son
 tutte nere) e un'ombra ortografica. Da provare anche un livello avviato dopo aver
 visto i loghi nella stessa sessione.
 
+**Qualità massima in partenza.** `CPerformanceMgr::Init` sceglieva il preset 0,
+«alte prestazioni»: texture dimezzate o ridotte a un quarto, niente trilineare,
+ombre, luci dinamiche, neve, vegetazione. Tutte le misure di questo documento
+precedenti a questa nota sono a quel dettaglio. Ora si parte dal preset 2, il
+migliore dell'originale; un profilo salvato senza `VitaDefaults` lo prende una
+volta. I preset non cambiano più la risoluzione (il migliore avrebbe chiesto
+1024x768). Su Vita3K, 8 livelli: heap fino a 164 MB su 256, texture caricate fino
+a 28 MB, fino a 1629 disegni a fotogramma (`c08s01`). Tempi sulla Vita: da
+misurare. Il livello di ombre più alto del menu (3: texture da 512) non è nel
+preset e non è provato.
+
+Il bagliore (`ScreenGlowEnable`) nel gioco pubblicato non si accende mai: chi lo
+comandava, `BeginSpyVision`, è commentato dal 22/6/2002 e il menu non lo offre.
+
+Antialiasing: `AntiAliasFSOverSample` 2 o 4 (menu dello schermo) arriva a
+vitaGL, che lo prende solo all'avvio. Spento finché non è misurato. Anisotropico:
+non disponibile in vitaGL.
+
 **Ombre e bagliori prima dello schermo** (`d3d_PrepareTextures` in
 `drawobjects.cpp`). L'originale lascia la scena dello schermo a metà per ogni
 gruppo di ombre (una sola ombra sfumata per volta, con due texture) e poi per il

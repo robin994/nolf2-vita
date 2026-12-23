@@ -132,7 +132,12 @@ LTBOOL CPerformanceMgr::Init()
 
 	BuildConfigList();
 
+#ifdef NOLF2SRC_VITA
+	// Vita: a new player starts from the best quality, not from the fastest
+	SetPerformanceCfg(2);
+#else
 	SetPerformanceCfg(0);
+#endif
 
 	return LTTRUE;
 
@@ -254,6 +259,10 @@ LTBOOL	CPerformanceMgr::IsCurrentConfig(int nCfg,bool bIgnoreResolution)
 
 	sPerformCfg *pCfg = m_ConfigList[nCfg];
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the one screen there is goes with every preset
+	bIgnoreResolution = true;
+#endif
 	if (!bIgnoreResolution)
 	{
 		uint16 nScreenSize = (uint16)GetConsoleInt("screenwidth",640);

@@ -1257,8 +1257,11 @@ namespace
 		return bRan;
 	}
 
-	void StartGL(void*)
+	// pSamples: the screen's samples a pixel. vitaGL takes them once in a
+	// process: a change in the menu is seen at the next start
+	void StartGL(void* pSamples)
 	{
+		const UINT nSamples = *(const UINT*)pSamples;
 		LogMemory("before vitaGL");
 		vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
 		// The core with nothing else to do; without a fourth, the preparing thread's
@@ -1269,10 +1272,11 @@ namespace
 		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
 		// system's libraries; with movies, all the contiguous memory too, which
 		// the decoder needs (platform/video/bink_vita.cpp)
-		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, nolf2_movies_planned() ? INT_MAX : 0, 0, SCE_GXM_MULTISAMPLE_NONE);
+		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, nolf2_movies_planned() ? INT_MAX : 0, 0,
+			nSamples >= 4 ? SCE_GXM_MULTISAMPLE_4X : nSamples >= 2 ? SCE_GXM_MULTISAMPLE_2X : SCE_GXM_MULTISAMPLE_NONE);
 		LogMemory("after vitaGL");
 		// GL_TRUE means that it fell back to a smaller size
-		nolf2_log("d3d8: vitaGL started (%d), vendor %s", (int)bOK, (const char*)glGetString(GL_VENDOR));
+		nolf2_log("d3d8: vitaGL started (%d), %u samples a pixel, vendor %s", (int)bOK, nSamples, (const char*)glGetString(GL_VENDOR));
 		vglWaitVblankStart(GL_TRUE);
 		ForgetState();
 		glEnable(GL_SCISSOR_TEST);
@@ -1566,6 +1570,11 @@ namespace
 				if (c.aFx[i] * f >= 20)
 					fprintf(g_pLog, " %u: %.2f", i, c.aFx[i] * f / 1000);
 			fprintf(g_pLog, "\n");
+			if (g_nFrame % (5 * k_nReport) == 0)	// it walks the free blocks
+			{
+				const struct mallinfo mi = mallinfo();
+				fprintf(g_pLog, "%u heap: %u KB taken, %u in use\n", g_nFrame, (unsigned)mi.arena >> 10, (unsigned)mi.uordblks >> 10);
+			}
 			if (g_bCheckState)
 				fprintf(g_pLog, "%u state check: %u draws differ since the start\n", g_nFrame, c.nStateErrors);
 			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
@@ -1678,7 +1687,8 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	const int nMask = sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
 	nolf2_log("d3d8: the game on core 0, drawing on 1, preparing on 2 (0x%08x)", (unsigned)nMask);
 	Lock l;
-	Run(StartGL, NULL);
+	UINT nSamples = (UINT)pDevice->m_PP.MultiSampleType;
+	Run(StartGL, &nSamples);
 	g_bInit = true;
 	atexit(AtExit);
 	g_Stopped = sceKernelCreateSema("nolf2_stopped", 0, 0, 1, NULL);
