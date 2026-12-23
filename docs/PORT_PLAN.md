@@ -1342,7 +1342,7 @@ Restano: nel secondo peggiore la porta costa ancora circa 2,5 ms (server da 4,5
 a 7,0 ms), da scomporre; il backend tra 15,3 e 16,0 ms, vicino al limite; la
 parte dei raggi dentro il BSP (0,7 ms).
 
-**Porte, secondo passo: verificato su Vita3K, non ancora misurato sulla Vita.**
+**Porte, secondo passo** (misurato sulla Vita, vedi sotto)
 
 - Prima di muoversi la porta prova la nuova posizione e chiede chi tocca; il
   chiamante guarda solo i giocatori. Se nella sfera non ce n'è nessuno il
@@ -1354,3 +1354,21 @@ parte dei raggi dentro il BSP (0,7 ms).
   deve restare uguale.
 - Resta: quando un personaggio attraversa la porta, i confronti con i poligoni
   durante la rotazione (circa 0,5 ms a passo su Vita3K).
+
+Misurato sulla Vita, `c03s01`, giocatore fermo, fotogrammi oltre 17,5 ms (il
+secondo giro ha i contatori della porta accesi):
+
+| | primo passo | secondo passo |
+|---|---|---|
+| 52-61 s | 14% e 10% | 5% e 3% |
+| 61-70 s | 7% e 9% | 10% e 13% |
+
+Nel tratto finale il secondo passo non migliora nulla. I ritardi stanno al
+secondo 64-65, dove la porta incide poco e la somma del thread del gioco è al
+limite: server 4,6-5,2 ms, gioco 4,4-4,8, scena 5,8-6,0. Serve circa 1 ms in
+meno su tutto il thread, non un'altra correzione mirata.
+
+Costo della porta ora, per passo: circa 1 ms (6 trasformazioni da 0,1 ms più i
+contatti); da 1,3 a 1,8 ms quando un personaggio la attraversa, quasi tutto in
+confronti con i poligoni. Restano anche fotogrammi isolati lenti: 46-48 ms a
+circa 54 s (gioco 32 ms) e scena a 9-14 ms, cause non ancora cercate.
