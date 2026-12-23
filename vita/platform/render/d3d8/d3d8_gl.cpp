@@ -1150,8 +1150,7 @@ namespace
 			V p[3] = { { 0, 0, z, 1, 0xffff0000, 0, 0 }, { 60, 0, z, 1, 0xff00ff00, 0, 0 }, { 0, 40, z, 1, 0xff0000ff, 0, 0 } };
 			d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, p, sizeof(V));
 			V m[3] = { { 120, 60, z, 1, 0xff00ffff, 0, 0 }, { 120, 30, z, 1, 0xff00ffff, 0, 0 }, { 80, 60, z, 1, 0xff00ffff, 0, 0 } };
-			V n[3] = { m[0], m[2], m[1] };
-			d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, (m[1].y - m[0].y) * (m[2].x - m[0].x) < 0 ? m : n, sizeof(V));
+			d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, m, sizeof(V));
 			d->SetRenderTarget(pBack, pDepth);
 			d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
 			struct V4 { float x, y, z, w; float t[4][2]; };
@@ -1696,8 +1695,9 @@ template <class F> static void EachBit(const DWORD* p, UINT nBits, F f)
 	}
 }
 
-void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
+void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 {
+	Nolf2D3DDraw d = Draw;
 	Lock l;
 	const uint64_t nStart = Now(), nWaited = g_Game.nWait;
 	++g_Game.nDraws;
@@ -1723,6 +1723,14 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	for (UINT i = 0; bOK && i < nStages; ++i)
 		if (s.aTextures[i])
 			bOK = SendTexture(s.aTextures[i]);
+	// The shadows and the moving lights append a few indices to a large buffer
+	// before each draw: those the draw reads go with it, not all the buffer
+	if (d.bIndexed && !d.pIndices && s.pIndices && s.pIndices->m_pBits && (s.pIndices->m_Desc.Usage & D3DUSAGE_DYNAMIC)
+		&& (d.nStart + nolf2_prim_verts(d.Type, d.nPrims)) * 2 <= s.pIndices->m_Desc.Size)
+	{
+		d.pIndices = (const WORD*)s.pIndices->m_pBits + d.nStart;
+		d.nStart = 0;
+	}
 	GLObject *pVB = NULL, *pIB = NULL;
 	if (bOK && !d.pVerts)
 		bOK = (pVB = SendBuffer(s.aStreams[0].p, false)) != NULL;

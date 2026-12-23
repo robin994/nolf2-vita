@@ -37,8 +37,8 @@
   ],
   [
    "Ombre, bagliori, acqua increspata, gamma",
-   "parziale",
-   "Scritti e funzionanti su Vita3K senza errori: ombre sfumate, bagliori, acqua increspata, gamma. Da vedere sulla Vita: aspetto e costo per fotogramma. Il profilo grafico iniziale del gioco tiene spente ombre e increspature: si accendono dal menu."
+   "funziona, costo da ridurre",
+   "Visti sulla Vita: ombra a terra, bagliore, mare increspato, gamma. Nella scena iniziale di c01s01 la mediana è 12,3 ms con le impostazioni di partenza, 16,9 con le ombre medie, 28,8 con tutto acceso: oltre 16,7 non si tengono i 60 fps. Le impostazioni di partenza li tengono spenti."
   ],
   [
    "Filmati",
@@ -337,7 +337,7 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "Vedere sulla Vita ombre, bagliori, acqua e gamma, e misurarne il costo; poi scegliere il profilo grafico iniziale.",
+  "Ridurre il costo di ombre e bagliori sulla Vita, poi scegliere il profilo grafico iniziale.",
   "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
   "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
   "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
@@ -373,12 +373,15 @@
  ],
  "piano": [
   "Comandi, salvataggi, cambio di livello",
-  "Ombre, bagliori, acqua, gamma",
   "Filmati",
   "Partita completa e rifiniture",
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-23",
+   "Ombre, bagliori, mare e gamma visti e misurati sulla Vita; le ombre costavano circa 50 ms a fotogramma per indici rimandati per intero, ora molto meno."
+  ],
   [
    "2026-12-23",
    "Ombre, bagliori, acqua increspata e gamma disegnati su Vita3K; corretto il caricamento degli ambienti riflessi, che prima mancavano."

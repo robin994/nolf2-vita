@@ -1056,5 +1056,25 @@ bersaglio a fotogramma), con ombre e gamma 1,5 (10 cambi); acqua in `c12s01` e
 `c15s01`. Con le impostazioni di partenza `ModelShadow_Proj_Enable` e
 `BumpMapPolyGrids` sono 0.
 
-**Da fare:** guardare le immagini sulla Vita (quelle di Vita3K sono nere),
-misurare il costo, scegliere il profilo iniziale.
+**Sulla Vita**, 2026-12-23. Forme di prova giuste (verso, facce nascoste,
+sfocatura, spostamento del bump); viste nel gioco l'ombra di un personaggio in
+`c01s01` (e la stessa inquadratura senza), il bagliore della cascata con gamma
+1,5, il mare di `c15s01`. Il bump a pipeline fissa compare in `c01` (Vita3K):
+41 texture su 71 citano una mappa che nei dati di vendita non c'è, e il motore
+ripiega sul riflesso semplice.
+
+Tempo di lavoro per fotogramma, `c01s01`, scena introduttiva, ms:
+
+| Impostazioni | p50 | p95 |
+|---|---|---|
+| di partenza (tutto spento) | 12,3 | 13,6 |
+| ombre medie del menu (sfocate, 256, due) | 16,9 | 30,9 |
+| ombre, bagliore e gamma (con `BackFaceCull` 1) | 28,8 | 33,4 |
+
+**Corretto:** ombre e luci mobili aggiungono pochi indici a un buffer dinamico
+prima di ogni disegno, e il backend lo rimandava intero: 2,5 MB a fotogramma,
+circa 50 ms e la memoria principale di vitaGL quasi finita. Ora il disegno
+porta con sé solo gli indici che legge.
+
+**Da fare:** ridurre il costo (con le ombre i disegni raddoppiano), poi
+scegliere il profilo iniziale. Il confronto con la build PC non è stato fatto.

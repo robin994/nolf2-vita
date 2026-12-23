@@ -215,7 +215,7 @@ def save_log(v):
     return data
 
 
-def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False):
+def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False, script=None):
     print("kill:", v.command("kill " + TITLE_ID))
     time.sleep(2)
     install(v)
@@ -232,6 +232,10 @@ def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False):
         v.ftp.storbinary("STOR " + DATA + "/capture.txt", io.BytesIO(capture.replace(",", "\n").encode("ascii") + b"\n"))
     elif "capture.txt" in names:
         v.ftp.delete(DATA + "/capture.txt")
+    if script:
+        v.put(script, DATA + "/input.txt")
+    elif "input.txt" in names:
+        v.ftp.delete(DATA + "/input.txt")
     if check_state:
         v.ftp.storbinary("STOR " + DATA + "/checkstate.txt", io.BytesIO(b"1\n"))
     elif "checkstate.txt" in names:
@@ -283,6 +287,7 @@ def main():
     ap.add_argument("--check-state", action="store_true",
         help="run: compare the preparing thread's copy of the state at every draw (d3d8.log); not for timings")
     ap.add_argument("--capture", default="", help="run: frames to save as build/vita/capture_N.ppm, e.g. 0,60,300")
+    ap.add_argument("--input", help="run: a script of the controls (vita/platform/vita_padscript.h)")
     ap.add_argument("--wait", type=int, default=60, help="run: seconds to wait for a result")
     ap.add_argument("--args", default="", help="run: arguments added to the game's command line")
     args = ap.parse_args()
@@ -298,7 +303,7 @@ def main():
             # The screen is on only while a run needs it
             print("screen on:", v.command("screen on"))
             try:
-                run(v, args.watchdog, args.wait, args.args, args.clean, args.capture, args.check_state)
+                run(v, args.watchdog, args.wait, args.args, args.clean, args.capture, args.check_state, args.input)
             finally:
                 print("\nscreen off:", v.command("screen off"))
         elif args.action == "data":
