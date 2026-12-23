@@ -128,6 +128,16 @@ struct CNeonMatrix
 	}
 	float32x4_t Move(float32x4_t v) const	{ return vaddq_f32(Rotate(v), c3); }
 
+	// The same for four vectors, one coordinate of the result
+	static float32x4_t Row(const LTMatrix& t, uint32 n, float32x4_t x, float32x4_t y, float32x4_t z)
+	{
+		return vmlaq_n_f32(vmlaq_n_f32(vmulq_n_f32(x, t.m[n][0]), y, t.m[n][1]), z, t.m[n][2]);
+	}
+	static float32x4_t Row(const LTMatrix& t, uint32 n, float32x4_t x, float32x4_t y, float32x4_t z, float w)
+	{
+		return vaddq_f32(Row(t, n, x, y, z), vdupq_n_f32(w));
+	}
+
 	static float32x4_t Load(const LTVector& v)
 	{
 		return vcombine_f32(vld1_f32(&v.x), vld1_lane_f32(&v.z, vdup_n_f32(0.0f), 0));
@@ -174,10 +184,35 @@ void w_TransformWorldModel(WorldModelInstance *pInst, LTMatrix *pMat, bool bPart
 	pDest->m_mTransformedBy = *pMat;
 
 	const CNeonMatrix m(*pMat);
-	for (i=0; i < pDest->m_nPoints; i++)
+	for (i=0; i + 4 <= pDest->m_nPoints; i += 4)
+	{
+		__builtin_prefetch(&pSrc->m_Points[i + 16]);
+		__builtin_prefetch(&pDest->m_Points[i + 16]);
+		const float32x4x3_t v = vld3q_f32(&pSrc->m_Points[i].m_Vec.x);
+		float32x4x3_t vTo;
+		for (uint32 n=0; n < 3; n++)
+			vTo.val[n] = m.Row(*pMat, n, v.val[0], v.val[1], v.val[2], pMat->m[n][3]);
+		vst3q_f32(&pDest->m_Points[i].m_Vec.x, vTo);
+	}
+	for (; i < pDest->m_nPoints; i++)
 		m.Store(pDest->m_Points[i].m_Vec, m.Move(m.Load(pSrc->m_Points[i].m_Vec)));
 
-	for (i=0; i < pDest->m_nPlanes; i++)
+	for (i=0; i + 4 <= pDest->m_nPlanes; i += 4)
+	{
+		__builtin_prefetch(&pSrc->m_Planes[i + 12]);
+		__builtin_prefetch(&pDest->m_Planes[i + 12]);
+		const float32x4x4_t v = vld4q_f32(&pSrc->m_Planes[i].m_Normal.x);
+		const float32x4_t x = vmulq_f32(v.val[0], v.val[3]), y = vmulq_f32(v.val[1], v.val[3]), z = vmulq_f32(v.val[2], v.val[3]);
+		float32x4x4_t vTo;
+		for (uint32 n=0; n < 3; n++)
+		{
+			vTo.val[n] = m.Row(*pMat, n, v.val[0], v.val[1], v.val[2]);
+			const float32x4_t vPoint = m.Row(*pMat, n, x, y, z, pMat->m[n][3]);
+			vTo.val[3] = n ? vmlaq_f32(vTo.val[3], vTo.val[n], vPoint) : vmulq_f32(vTo.val[0], vPoint);
+		}
+		vst4q_f32(&pDest->m_Planes[i].m_Normal.x, vTo);
+	}
+	for (; i < pDest->m_nPlanes; i++)
 	{
 		const float32x4_t vNormal = m.Load(pSrc->m_Planes[i].m_Normal);
 		const float32x4_t vPoint = m.Move(vmulq_n_f32(vNormal, pSrc->m_Planes[i].m_Dist));

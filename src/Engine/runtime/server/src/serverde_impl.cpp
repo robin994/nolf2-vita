@@ -620,6 +620,13 @@ LTRESULT CLTServer::FindNamedObjects(const char *pName,
 	return LT_OK;
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: the only objects the caller of FindWorldModelObjectIntersections looks
+// at in its result, NULL for all (ActiveWorldModel.cpp; it is in win32_misc.cpp,
+// which every module reaches)
+extern "C" bool (*g_pfnNolf2WantedObject)(HOBJECT hObj);
+
+#endif
 LTRESULT CLTServer::FindWorldModelObjectIntersections(HOBJECT hObj,
 	const LTVector &vNewPos, const LTRotation &rNewRot, BaseObjArray<HOBJECT> &objArray)
 {
@@ -640,6 +647,25 @@ LTRESULT CLTServer::FindWorldModelObjectIntersections(HOBJECT hObj,
 	// position/rotation...
 
 	WorldModelInstance* pWorldModel = pObj->ToWorldModel();
+#ifdef NOLF2SRC_VITA
+
+	// Vita: with none of the wanted ones near, there is nothing to move it for
+	if (g_pfnNolf2WantedObject)
+	{
+		bool bWanted = false;
+		if (ObjectList* pNear = si_FindObjectsTouchingSphere(&vNewPos, pWorldModel->GetRadius()))
+		{
+			for (ObjectLink* p = pNear->m_pFirstLink; p && !bWanted; p = p->m_pNext)
+				bWanted = p->m_hObject && p->m_hObject != hObj && g_pfnNolf2WantedObject(p->m_hObject);
+			si_RelinquishList(pNear);
+		}
+		if (!bWanted)
+		{
+			RetransformWorldModel(pWorldModel);
+			return LT_OK;
+		}
+	}
+#endif
 
 	LTVector vOldPos = pWorldModel->GetPos();
 	LTRotation rOldRot = pWorldModel->m_Rotation;

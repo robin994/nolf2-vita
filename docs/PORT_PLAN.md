@@ -1341,3 +1341,16 @@ chiamate. Fotogrammi oltre 17,5 ms, due giri con la stessa build:
 Restano: nel secondo peggiore la porta costa ancora circa 2,5 ms (server da 4,5
 a 7,0 ms), da scomporre; il backend tra 15,3 e 16,0 ms, vicino al limite; la
 parte dei raggi dentro il BSP (0,7 ms).
+
+**Porte, secondo passo: verificato su Vita3K, non ancora misurato sulla Vita.**
+
+- Prima di muoversi la porta prova la nuova posizione e chiede chi tocca; il
+  chiamante guarda solo i giocatori. Se nella sfera non ce n'è nessuno il
+  risultato è già noto: niente prova. Da circa 25.000 a 500 µs ogni 40 passi.
+- Punti e piani trasformati quattro alla volta, uguali bit per bit.
+- Scartato: escludere gli oggetti fuori dal riquadro della porta. Un caso su 800
+  dava un risultato diverso: `WorldPolyIntersectsAABB` ha due spigoli con gli
+  indici scambiati e può dire "tocca" anche fuori. L'originale fa così e il port
+  deve restare uguale.
+- Resta: quando un personaggio attraversa la porta, i confronti con i poligoni
+  durante la rotazione (circa 0,5 ms a passo su Vita3K).

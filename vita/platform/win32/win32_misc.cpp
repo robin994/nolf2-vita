@@ -452,6 +452,8 @@ int _mbscmp(const unsigned char* a, const unsigned char* b)
 
 // The game thread's profile (nolf2_prof.h)
 extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT], g_aNolf2ProfFx[NOLF2_PROF_FXTYPES]; }
+// What the caller of FindWorldModelObjectIntersections looks at (serverde_impl.cpp)
+extern "C" { bool (*g_pfnNolf2WantedObject)(struct LTObject* hObject); }
 
 // A test's request for a picture (vita_padscript.h, d3d8_gl.cpp)
 extern "C" { int g_nNolf2Shot; unsigned char g_aNolf2Script[512]; float g_aNolf2Section[64]; int g_nNolf2Section; int g_nNolf2Trace; }

@@ -24,6 +24,9 @@
 	#include "ParsedMsg.h"
 	#include "KeyMgr.h"
 	#include "AIUtils.h"
+#ifdef NOLF2SRC_VITA
+extern "C" bool (*g_pfnNolf2WantedObject)( HOBJECT hObject );	// serverde_impl.cpp
+#endif
 
 	extern CAIStimulusMgr* g_pAIStimulusMgr;
 
@@ -1936,6 +1939,15 @@ LTBOOL ActiveWorldModel::TestObjectCollision( HOBJECT hTest, const LTVector &vTe
 	// bulletholes and model props attached to us so make the array some what large.
 
 	ObjArray<HOBJECT, 100> objArray;
+#ifdef NOLF2SRC_VITA
+	// Vita: only the players among them count, below
+	struct CWanted
+	{
+		CWanted()	{ g_pfnNolf2WantedObject = IsWanted; }
+		~CWanted()	{ g_pfnNolf2WantedObject = NULL; }
+		static bool IsWanted( HOBJECT hObject )	{ return !!IsPlayer( hObject ); }
+	} cWanted;
+#endif
 	if( g_pLTServer->FindWorldModelObjectIntersections( m_hObject, vTestPos, rTestRot, objArray ) != LT_OK )
 	{
 		return LTFALSE;
