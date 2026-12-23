@@ -1442,7 +1442,7 @@ di una lettura in corso (mai capitato) e l'ascolto. Sulla Vita le due voci di
 schermo (`screen:` in log.txt): il tempo del gioco non dice se un ritardo si
 vede.
 Prima misura sulla Vita, con contatori per ogni disegno che rallentano il
-disegno stesso (10,7 ms contro 8,0): non è una misura delle prestazioni.
+disegno stesso (i 10,7 ms letti lì e gli 8,0 di prima vengono da due cronometri diversi: non si confrontano): non è una misura delle prestazioni.
 
 - `c12s01`, primi secondi: 22-23 fotogrammi del gioco in ritardo su circa 300,
   ma sullo schermo solo 2 e 0 restano per due refresh. La coda assorbe gli
@@ -1453,3 +1453,24 @@ disegno stesso (10,7 ms contro 8,0): non è una misura delle prestazioni.
   su 489 contro 79 su 461, un giro ciascuno): non adottato.
 - Nel server di `c12s01` una `RotatingDoor` costa 2-3 ms per aggiornamento e
   un'animazione di `CAIHuman` ogni tanto 4,3 ms.
+
+### Meno lavoro per ogni disegno (2026-12-23)
+
+In `c03s01` il core 1 fa circa 12,5 ms su 16,7 (disegno 8,4, preparazione 4,2)
+e il backend lo aspetta. Tre tagli, l'immagine deve restare identica:
+
+- l'orologio non si legge più due volte a disegno, solo quando il thread
+  comincia e finisce il lavoro (`d3d8.log`: "draws" ora comprende anche clear
+  e cambi di destinazione, quindi non si confronta con i log precedenti);
+- gli attributi dei vertici si ridanno a vitaGL solo se cambiano buffer, passo o
+  formato: su 870 disegni di `c03s01` ne restano fuori circa 2 su 3;
+- un disegno identico al precedente, salvo gli indici, diventa un comando di 32
+  byte e una sola `sceGxmDraw`: 127 su 871 in `c03s01`, 121 su 758 in `c12s01`,
+  94 su 616 in `c01s01`.
+
+Vita3K, tre livelli con il controllo dello stato: 0 differenze, 2,8 milioni di
+attributi non ridati e nessuno sbagliato. **Sulla Vita non ancora misurato, e
+l'immagine non ancora confrontata** (Vita3K non la cattura).
+
+`HAVE_VERTEX_LAYOUT_CACHE` di vitaGL non serve: ha già una cache dei programmi
+dei vertici, e quella in più si svuota a ogni cambio di buffer.

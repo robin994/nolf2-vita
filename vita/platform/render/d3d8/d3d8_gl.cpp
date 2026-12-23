@@ -109,7 +109,7 @@ namespace
 	bool g_bInit, g_bDrop;	// g_bDrop: the target has no texture to draw to
 
 	// Means for the log: the game's side and the drawing thread's
-	struct GameCounts { UINT nDraws, nDropped, nSkipped, nTargets, nPS; uint64_t nRecord, nWait; } g_Game;
+	struct GameCounts { UINT nMore, nDraws, nDropped, nSkipped, nTargets, nPS; uint64_t nRecord, nWait; } g_Game;
 	struct Counts { UINT nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nUpload, nPresent, nCompile; } g_Sum;
 	const UINT k_nReport = 120;
 
@@ -121,7 +121,14 @@ namespace
 		D3DVIEWPORT8 Viewport;
 		RECT Scissor;
 		GLuint aTextures[NOLF2_D3D_STAGES], aSamplers[NOLF2_D3D_STAGES];
+		DWORD aSamplerKeys[NOLF2_D3D_STAGES];
+		// The attributes' pointers, into nVB; nPointers 0 is unknown
+		DWORD aPointers[16];	// AttrKey
+		UINT nPointers, nStride;
+		GLuint nVB;
 	} g_GL;
+
+	UINT g_nKept, g_nKeptWrong;	// CheckPointers
 
 	uint64_t Now() { return sceKernelGetProcessTimeWide(); }
 
@@ -132,18 +139,31 @@ namespace
 			fprintf(g_pLog, "%u GL error %x: %s\n", g_nFrame, (unsigned)n, pWhere);
 	}
 
+	DWORD AttrKey(const Nolf2Attr& a) { return a.nOffset << 8 | a.nSize << 1 | (a.bColor ? 1 : 0); }
+
+	bool HasPointers(const Nolf2Shader& S, GLuint nVB, UINT nStride)
+	{
+		if (g_GL.nPointers != S.nAttrs || g_GL.nVB != nVB || g_GL.nStride != nStride)
+			return false;
+		for (UINT i = 0; i < S.nAttrs; ++i)
+			if (g_GL.aPointers[i] != AttrKey(S.aAttrs[i]))
+				return false;
+		return true;
+	}
+
 	void ForgetState()
 	{
 		memset(&g_GL, 0xff, sizeof(g_GL));
 		g_GL.pProgram = NULL;
 		g_GL.nAttrs = 0;
+		g_GL.nPointers = 0;
 		for (GLuint i = 0; i < 16; ++i)
 			glDisableVertexAttribArray(i);
 	}
 
 	// --- The ring ----------------------------------------------------------
 
-	enum CmdType { CMD_SKIP, CMD_CALL, CMD_TEXTURE, CMD_BUFFER, CMD_DRAW, CMD_CLEAR, CMD_TARGET, CMD_PRESENT, CMD_FREE_TEXTURE, CMD_FREE_BUFFER };
+	enum CmdType { CMD_SKIP, CMD_CALL, CMD_TEXTURE, CMD_BUFFER, CMD_DRAW, CMD_MORE, CMD_CLEAR, CMD_TARGET, CMD_PRESENT, CMD_FREE_TEXTURE, CMD_FREE_BUFFER };
 	struct Cmd { DWORD nType, nSize; };
 	// Runs a function there
 	struct CmdCall : Cmd { void (*pfn)(void*); void* pArg; };
@@ -179,6 +199,8 @@ namespace
 		bool bIndexed, bVerts, bIndices;
 		BYTE* pHeap;	// the vertices and indices, if many
 	};
+	// The draw before it once more, with other indices of the same buffer
+	struct CmdMore : Cmd { UINT nStart, nCount; DWORD nCheck; };
 	struct CmdClear : Cmd { DWORD nRects, nFlags; D3DCOLOR Color; float fZ; DWORD nStencil; D3DVIEWPORT8 Viewport; UINT nTargetHeight; };
 	struct CmdPresent : Cmd { UINT nFrame; bool bCapture, bReport; UINT nPrograms; uint64_t nPrepare; GameCounts Game; UINT nStateErrors; UINT aProf[NOLF2_PROF_COUNT], aFx[NOLF2_PROF_FXTYPES], nStolen, nJobs; };
 	struct CmdFree : Cmd { GLObject* pObject; };
@@ -596,6 +618,9 @@ namespace
 
 	void UseSampler(UINT nStage, DWORD k)
 	{
+		if (g_GL.aSamplers[nStage] != ~0u && g_GL.aSamplerKeys[nStage] == k)
+			return;
+		g_GL.aSamplerKeys[nStage] = k;
 		GLuint& n = g_Samplers[k];
 		if (!n)
 		{
@@ -1021,6 +1046,12 @@ namespace
 				Cmd* c = (Cmd*)(g_pRing + (nRead & (k_nRing - 1)));
 				if (c->nType == CMD_DRAW)
 					Prepare(*(CmdDraw*)c, nRead);
+				else if (c->nType == CMD_MORE)
+				{
+					const DWORD nCheck = ((const CmdMore*)c)->nCheck;
+					if (nCheck && nCheck != StateCheck(g_pState))
+						++g_nStateErrors;
+				}
 				else if (c->nType == CMD_PRESENT)
 				{
 					CmdPresent* pPresent = (CmdPresent*)c;
@@ -1377,12 +1408,70 @@ namespace
 		ForgetState();
 		glEnable(GL_SCISSOR_TEST);
 		CheckError("start");
+		const uint64_t nClock = Now();
+		for (UINT i = 0; i < 1000; ++i)
+			Now();
+		nolf2_log("d3d8: reading the clock takes %u ns", (unsigned)(Now() - nClock));
+	}
+
+	// For NOLF2_D3D_CHECK_STATE: whether vitaGL has the pointers not set again
+	void CheckPointers(const Nolf2Shader& S, const CmdDraw& d)
+	{
+		++g_nKept;
+		for (UINT i = 0; i < S.nAttrs; ++i)
+		{
+			const Nolf2Attr& a = S.aAttrs[i];
+			GLint nVB = 0, nSize = 0, nStride = 0, nType = 0, bOn = 0;
+			void* pAt = NULL;
+			glGetVertexAttribiv(i, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING, &nVB);
+			glGetVertexAttribiv(i, GL_VERTEX_ATTRIB_ARRAY_SIZE, &nSize);
+			glGetVertexAttribiv(i, GL_VERTEX_ATTRIB_ARRAY_STRIDE, &nStride);
+			glGetVertexAttribiv(i, GL_VERTEX_ATTRIB_ARRAY_TYPE, &nType);
+			glGetVertexAttribiv(i, GL_VERTEX_ATTRIB_ARRAY_ENABLED, &bOn);
+			glGetVertexAttribPointerv(i, GL_VERTEX_ATTRIB_ARRAY_POINTER, &pAt);
+			if ((GLuint)nVB != d.pVB->nName || nSize != (GLint)a.nSize || nStride != (GLint)d.nStride || !bOn
+				|| nType != (a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT) || (UINT)(uintptr_t)pAt != a.nOffset)
+			{
+				if (!g_nKeptWrong++)
+					fprintf(g_pLog, "%u kept pointer %u wrong: buffer %x for %x, size %d for %u, stride %d for %u, type %x, on %d, at %x for %x\n", g_nFrame, i,
+						(unsigned)nVB, (unsigned)d.pVB->nName, nSize, a.nSize, nStride, d.nStride, (unsigned)nType, bOn, (unsigned)(uintptr_t)pAt, a.nOffset);
+				return;
+			}
+		}
+	}
+
+	// What a CMD_MORE needs of the draw before it
+	struct { bool bDrawn; const WORD* pIndices; UINT nBase; SceGxmPrimitiveType Type; short aRegion[4]; D3DVIEWPORT8 Viewport; } g_Last;
+
+	void SetRegion(const short* pRegion)
+	{
+		sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, pRegion[0], pRegion[1], pRegion[2], pRegion[3]);
+	}
+
+	void EndRegion(const D3DVIEWPORT8& v)
+	{
+		sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, v.X, v.Y, v.X + v.Width - 1, v.Y + v.Height - 1);
+	}
+
+	// Program, constants, textures and vertices are still the GPU context's:
+	// what vitaGL would do again is left out
+	void DoMore(const CmdMore& m)
+	{
+		if (!g_Last.bDrawn)
+		{
+			++g_Sum.nSkipped;
+			return;
+		}
+		if (g_Last.aRegion[2] >= 0)
+			SetRegion(g_Last.aRegion);
+		sceGxmDraw(gxm_context, g_Last.Type, (SceGxmIndexFormat)(SCE_GXM_INDEX_FORMAT_U16 + g_Last.nBase), g_Last.pIndices + m.nStart, m.nCount);
+		if (g_Last.aRegion[2] >= 0)
+			EndRegion(g_Last.Viewport);
 	}
 
 	void DoDraw(const CmdDraw& d)
 	{
-		const uint64_t nStart = Now();
-		const uint64_t nCompiled = g_Sum.nCompile;
+		g_Last.bDrawn = false;
 		Program* p = d.pProgram;
 		if (p && !p->bMade)
 			MakeProgram(p);
@@ -1413,7 +1502,6 @@ namespace
 					BindTexture(i, S.aStages[i].bCube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D, d.aStages[i].pObject->nName);
 					UseSampler(i, d.aStages[i].nSampler);
 				}
-			glBindBuffer(GL_ARRAY_BUFFER, d.bVerts ? 0 : d.pVB->nName);
 			const DWORD nAttrs = (1u << S.nAttrs) - 1;
 			for (UINT i = 0; i < 16; ++i)
 				if ((nAttrs ^ g_GL.nAttrs) >> i & 1)
@@ -1424,16 +1512,28 @@ namespace
 						glDisableVertexAttribArray(i);
 				}
 			g_GL.nAttrs = nAttrs;
-			const BYTE* pVerts = d.bVerts ? pData : NULL;
-			for (UINT i = 0; i < S.nAttrs; ++i)
+			// vitaGL finds the buffer's memory at the draw: a pointer into a buffer
+			// is good until the buffer, its stride or the attributes change
+			if (d.bVerts || !HasPointers(S, d.pVB->nName, d.nStride))
 			{
-				const Nolf2Attr& a = S.aAttrs[i];
-				glVertexAttribPointer(i, a.nSize, a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT, a.bColor ? GL_TRUE : GL_FALSE, d.nStride, pVerts + a.nOffset);
+				glBindBuffer(GL_ARRAY_BUFFER, d.bVerts ? 0 : d.pVB->nName);
+				const BYTE* pVerts = d.bVerts ? pData : NULL;
+				for (UINT i = 0; i < S.nAttrs; ++i)
+				{
+					const Nolf2Attr& a = S.aAttrs[i];
+					g_GL.aPointers[i] = AttrKey(a);
+					glVertexAttribPointer(i, a.nSize, a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT, a.bColor ? GL_TRUE : GL_FALSE, d.nStride, pVerts + a.nOffset);
+				}
+				g_GL.nPointers = d.bVerts ? 0 : S.nAttrs;
+				g_GL.nVB = d.bVerts ? 0 : d.pVB->nName;
+				g_GL.nStride = d.nStride;
 			}
+			else if (d.nCheck)
+				CheckPointers(S, d);
 			// The GPU leaves out the tiles outside the region. vitaGL's own
 			// region is the scissor's, so it is put back after the draw
 			if (d.aRegion[2] >= 0)
-				sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, d.aRegion[0], d.aRegion[1], d.aRegion[2], d.aRegion[3]);
+				SetRegion(d.aRegion);
 			if (!d.bIndexed)
 				glDrawArrays(d.Mode, d.nStart, d.nCount);
 			else
@@ -1445,14 +1545,21 @@ namespace
 				glDrawRangeElementsBaseVertex(d.Mode, d.nMin, d.nMin + d.nVerts - 1, d.nCount, GL_UNSIGNED_SHORT, (void*)pIndices, d.nBase);
 			}
 			if (d.aRegion[2] >= 0)
-				sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, d.Viewport.X, d.Viewport.Y,
-					d.Viewport.X + d.Viewport.Width - 1, d.Viewport.Y + d.Viewport.Height - 1);
+				EndRegion(d.Viewport);
 			CheckError("draw");
+			if (d.bIndexed && !d.bIndices && !d.bVerts)
+			{
+				g_Last.bDrawn = true;
+				g_Last.pIndices = *(const WORD* const*)(uintptr_t)d.pIB->nName;	// vitaGL's vbo starts with its memory
+				g_Last.nBase = d.nBase;
+				g_Last.Type = d.Mode == GL_TRIANGLES ? SCE_GXM_PRIMITIVE_TRIANGLES : d.Mode == GL_TRIANGLE_STRIP ? SCE_GXM_PRIMITIVE_TRIANGLE_STRIP : SCE_GXM_PRIMITIVE_TRIANGLE_FAN;
+				memcpy(g_Last.aRegion, d.aRegion, sizeof(g_Last.aRegion));
+				g_Last.Viewport = d.Viewport;
+			}
 		}
 		if (d.pHeap)
 			FreeHeap(d.pHeap, d.nVertBytes + (d.bIndices ? d.nCount * 2 : 0));
 		g_nConstRead.store(d.nConstantsEnd);
-		g_Sum.nDraw += Now() - nStart - (g_Sum.nCompile - nCompiled);
 	}
 
 	void DoClear(const CmdClear& c)
@@ -1697,6 +1804,7 @@ namespace
 			if (g_FreeBuffers[i]->nName)
 				glDeleteBuffers(1, &g_FreeBuffers[i]->nName);
 			delete g_FreeBuffers[i];
+			g_GL.nPointers = 0;	// a name may come back
 		}
 		g_FreeBuffers.clear();
 		DoBlocks();
@@ -1706,10 +1814,10 @@ namespace
 		{
 			const float f = 1.0f / k_nReport;
 			const GameCounts& g = c.Game;
-			fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f, pixel shaders %.1f), targets %.1f; game: recording %.2f ms, waiting %.2f ms;"
+			fprintf(g_pLog, "%u per frame: draws %.0f (repeated %.0f, dropped %.0f, skipped %.0f, pixel shaders %.1f), targets %.1f; game: recording %.2f ms, waiting %.2f ms;"
 				" preparing %.2f ms; thread: draws %.2f ms, uploads %.2f ms, compiling %.2f ms, present %.2f ms; KB: tex %.1f buffers %.1f |"
 				" programs %u, samplers %u, free KB: video %u, main %u, contiguous %u\n",
-				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nPS * f, g.nTargets * f, g.nRecord * f / 1000, g.nWait * f / 1000, c.nPrepare * f / 1000,
+				g_nFrame, g.nDraws * f, g.nMore * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nPS * f, g.nTargets * f, g.nRecord * f / 1000, g.nWait * f / 1000, c.nPrepare * f / 1000,
 				g_Sum.nDraw * f / 1000, g_Sum.nUpload * f / 1000, g_Sum.nCompile * f / 1000, g_Sum.nPresent * f / 1000,
 				g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, c.nPrograms, (unsigned)g_Samplers.size(),
 				(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
@@ -1733,7 +1841,7 @@ namespace
 				fprintf(g_pLog, "%u heap: %u KB taken, %u in use\n", g_nFrame, (unsigned)mi.arena >> 10, (unsigned)mi.uordblks >> 10);
 			}
 			if (g_bCheckState)
-				fprintf(g_pLog, "%u state check: %u draws differ since the start\n", g_nFrame, c.nStateErrors);
+				fprintf(g_pLog, "%u state check: %u draws differ since the start; pointers kept %u, wrong %u\n", g_nFrame, c.nStateErrors, g_nKept, g_nKeptWrong);
 			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
 		}
 		sceKernelSignalSema(g_Frames, 1);
@@ -1756,6 +1864,10 @@ namespace
 	int RenderThread(SceSize, void*)
 	{
 		UINT nRead = 0;
+		// The clock is a system call, as dear as some draws: read when the work
+		// starts and ends, not at each draw. What is not a draw is taken away
+		const auto Others = []() { return g_Sum.nUpload + g_Sum.nCompile + g_Sum.nPresent; };
+		uint64_t nStart = Now(), nOthers = 0;
 		for (;;)
 		{
 			if (g_bStop.load())
@@ -1766,7 +1878,10 @@ namespace
 			}
 			if (nRead == g_ToDraw.nTo.load())
 			{
+				g_Sum.nDraw += Now() - nStart - (Others() - nOthers);
 				g_ToDraw.Wait(nRead);
+				nStart = Now();
+				nOthers = Others();
 				continue;
 			}
 			const Cmd* c = (const Cmd*)(g_pRing + (nRead & (k_nRing - 1)));
@@ -1788,6 +1903,7 @@ namespace
 					FlushClears();
 				DoDraw(*(const CmdDraw*)c);
 				break;
+			case CMD_MORE: DoMore(*(const CmdMore*)c); break;
 			case CMD_CLEAR:
 				if (g_bOnScreen && !g_bScreenDrawn)
 					g_aClears.insert(g_aClears.end(), (const BYTE*)c, (const BYTE*)c + c->nSize);
@@ -1795,7 +1911,12 @@ namespace
 					DoClear(*(const CmdClear*)c);
 				break;
 			case CMD_TARGET: DoTarget(*(const CmdTarget*)c); break;
-			case CMD_PRESENT: DoPresent(*(const CmdPresent*)c); break;
+			case CMD_PRESENT:	// which starts the sums again
+				g_Sum.nDraw += Now() - nStart - (Others() - nOthers);
+				DoPresent(*(const CmdPresent*)c);
+				nStart = Now();
+				nOthers = Others();
+				break;
 			case CMD_FREE_TEXTURE: g_FreeTextures.push_back(((const CmdFree*)c)->pObject); break;
 			case CMD_FREE_BUFFER: g_FreeBuffers.push_back(((const CmdFree*)c)->pObject); break;
 			default: break;
@@ -1895,6 +2016,54 @@ template <class F> static void EachBit(const DWORD* p, UINT nBits, F f)
 	}
 }
 
+namespace
+{
+	// The state that has no mark of its having changed, as of the last draw
+	struct LastDraw
+	{
+		UINT nEnd;	// where the ring was after it
+		const IDirect3DDevice8* pDevice;
+		GLObject *pVB, *pIB;
+		D3DPRIMITIVETYPE Type;
+		UINT nStride, nBase;
+		DWORD nFVF;
+		D3DVIEWPORT8 Viewport;
+		IDirect3DBaseTexture8* aTextures[NOLF2_D3D_STAGES];
+		IDirect3DSurface8 *pTarget, *pDepth;
+		short aRegion[4];
+		bool aLightOn[NOLF2_D3D_LIGHTS];
+
+		void Set(const IDirect3DDevice8* p, const Nolf2D3DDraw& d, GLObject* pV, GLObject* pI)
+		{
+			const Nolf2D3DState& s = p->m_State;
+			nEnd = g_nWrite;
+			pDevice = p;
+			pVB = pV;
+			pIB = pI;
+			Type = d.Type;
+			nStride = d.nStride;
+			nBase = s.nBaseVertex;
+			nFVF = s.nVertexShader;
+			Viewport = s.Viewport;
+			memcpy(aTextures, s.aTextures, sizeof(aTextures));
+			pTarget = p->m_pTarget;
+			pDepth = p->m_pDepth;
+			memcpy(aRegion, g_aRegion, sizeof(aRegion));
+			if (s.aRS[D3DRS_LIGHTING])
+				memcpy(aLightOn, p->m_aLightOn, sizeof(aLightOn));
+		}
+		// The render states are known to be the same: so is D3DRS_LIGHTING
+		bool IsSame(const IDirect3DDevice8* p, const Nolf2D3DDraw& d, GLObject* pV, GLObject* pI) const
+		{
+			const Nolf2D3DState& s = p->m_State;
+			return pVB == pV && pIB == pI && pDevice == p && Type == d.Type && nStride == d.nStride && nBase == s.nBaseVertex && nFVF == s.nVertexShader
+				&& !memcmp(&Viewport, &s.Viewport, sizeof(Viewport)) && !memcmp(aTextures, s.aTextures, sizeof(aTextures))
+				&& pTarget == p->m_pTarget && pDepth == p->m_pDepth && !memcmp(aRegion, g_aRegion, sizeof(aRegion))
+				&& (!s.aRS[D3DRS_LIGHTING] || !memcmp(aLightOn, p->m_aLightOn, sizeof(aLightOn)));
+		}
+	};
+}
+
 void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 {
 	Nolf2D3DDraw d = Draw;
@@ -1991,6 +2160,25 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
 		nTSS += CountBits(&D.aTSS[i], NOLF2_D3D_TSS);
 	const bool bMaterial = (D.nOther & NOLF2_DIRTY_MATERIAL) != 0;
+
+	// Nothing recorded since the last draw and nothing changed but the indices
+	// it takes: a word about them does
+	const bool bPlain = pVB && pIB && !s.nPixelShader && (UINT)d.Type >= D3DPT_TRIANGLELIST && nCount >= 3;
+	static LastDraw s_Last;
+	if (bPlain && s_Last.nEnd == g_nWrite && !(nRS | nLights | nMatrices | nTSS | D.nOther) && s_Last.IsSame(pDevice, d, pVB, pIB))
+	{
+		CmdMore* c = Push<CmdMore>(CMD_MORE);
+		c->nStart = d.nStart;
+		c->nCount = nCount;
+		c->nCheck = g_bCheckState ? StateCheck(pDevice) : 0;
+		s_Last.nEnd = g_nWrite;
+		++g_Game.nMore;
+		if (++g_nUnpublished >= 32)
+			Publish();
+		if (bTime)
+			g_Game.nRecord += 8 * (Now() - nStart - (g_Game.nWait - nWaited));
+		return;
+	}
 	const UINT nState = pHeap ? 0 : (nGiven + 3) & ~3u;
 
 	static const GLenum k_aMode[7] = { GL_POINTS, GL_POINTS, GL_LINES, GL_LINE_STRIP, GL_TRIANGLES, GL_TRIANGLE_STRIP, GL_TRIANGLE_FAN };
@@ -2067,6 +2255,10 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 	else if (d.pIndices)
 		for (UINT i = 0; i < nCount; ++i)
 			((WORD*)(pTo + nVertBytes))[i] = (WORD)(((const WORD*)d.pIndices)[i] - nFirst);
+	if (bPlain)
+		s_Last.Set(pDevice, d, pVB, pIB);
+	else
+		s_Last.pVB = NULL;
 	if (++g_nUnpublished >= 32)
 		Publish();
 	if (bTime)
