@@ -798,6 +798,13 @@ void CD3D_Device::ListDeviceCaps()
 	g_pStruct->ConsolePrint("Max texture size: (%d x %d)",m_DeviceCaps.MaxTextureWidth, m_DeviceCaps.MaxTextureHeight);
 }
 
+#ifdef NOLF2SRC_VITA
+void CD3D_Device::BindWorld()
+{
+	if (m_pRenderWorld)
+		m_pRenderWorld->BindAll();
+}
+#endif
 bool CD3D_Device::LoadWorldData(ILTStream *pStream)
 {
 	if (m_pRenderWorld)

@@ -57,6 +57,10 @@ define_holder(ILTClient, ilt_client);
 
 //IClientShell game client shell object.
 #include "iclientshell.h"
+#ifdef NOLF2SRC_VITA
+// The renderer's; the null one has none
+void nolf2_level_ready() __attribute__((weak));
+#endif
 static IClientShell *i_client_shell;
 define_holder(IClientShell, i_client_shell);
 
@@ -1465,6 +1469,19 @@ static LTRESULT OnPreloadListPacket(CClientShell *pShell, CPacket_Read &cPacket)
             // Get rid of sounds we don't need.
             GetClientILTSoundMgrImpl()->RemoveAllUntaggedSoundBuffers();
 
+#ifdef NOLF2SRC_VITA
+			// Vita: all the level needs is here; its textures go to the GPU now
+			// (the loading screen draws from its own thread: stopped meanwhile, as
+			// while the world is loaded)
+			if (nolf2_level_ready)
+			{
+				if (i_client_shell != NULL)
+					i_client_shell->OnLockRenderer();
+				nolf2_level_ready();
+				if (i_client_shell != NULL)
+					i_client_shell->OnUnLockRenderer();
+			}
+#endif
        		// Tell the server we're ready.
 			CPacket_Write cResponse;
 			cResponse.Writeuint8(CMSG_CONNECTSTAGE);

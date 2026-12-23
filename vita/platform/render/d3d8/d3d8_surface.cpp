@@ -7,6 +7,7 @@
 #include "d3d8_backend.h"
 #include "d3dx8.h"
 
+#include <mutex>
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
@@ -199,6 +200,31 @@ namespace
 		Desc.Height = (h >> nLevel) ? (h >> nLevel) : 1;
 		return Desc;
 	}
+}
+
+static std::mutex g_ListMutex;
+static IDirect3DBaseTexture8 *g_pFirst, *g_pLast;
+
+IDirect3DBaseTexture8::IDirect3DBaseTexture8(D3DRESOURCETYPE t) : IDirect3DResource8(t), m_nLevels(0), m_nLOD(0), m_pNext(NULL)
+{
+	std::lock_guard<std::mutex> l(g_ListMutex);
+	m_pPrev = g_pLast;
+	(g_pLast ? g_pLast->m_pNext : g_pFirst) = this;
+	g_pLast = this;
+}
+
+IDirect3DBaseTexture8::~IDirect3DBaseTexture8()
+{
+	std::lock_guard<std::mutex> l(g_ListMutex);
+	(m_pPrev ? m_pPrev->m_pNext : g_pFirst) = m_pNext;
+	(m_pNext ? m_pNext->m_pPrev : g_pLast) = m_pPrev;
+}
+
+void nolf2_each_texture(bool (*pfn)(IDirect3DBaseTexture8*, void*), void* pArg)
+{
+	std::lock_guard<std::mutex> l(g_ListMutex);
+	for (IDirect3DBaseTexture8* p = g_pLast; p && pfn(p, pArg); p = p->m_pPrev)
+		;
 }
 
 IDirect3DTexture8::IDirect3DTexture8(UINT w, UINT h, UINT nLevels, DWORD Usage, D3DFORMAT Fmt, D3DPOOL Pool)

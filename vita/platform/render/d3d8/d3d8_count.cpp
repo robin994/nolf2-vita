@@ -95,6 +95,7 @@ void nolf2_r_set_target(IDirect3DDevice8*) { ++g_Sum.nTargets; }
 void nolf2_r_keep_depth(bool) {}
 void nolf2_r_warm_target(IDirect3DTexture8*) {}
 void nolf2_r_level(const char*) {}
+void nolf2_r_textures() {}
 void nolf2_r_region(const RECT*) {}
 BYTE* nolf2_r_verts(UINT) { return NULL; }
 void nolf2_r_verts_done(BYTE*) {}

@@ -41,6 +41,12 @@ void nolf2_r_keep_depth(bool bKeep);
 void nolf2_r_warm_target(IDirect3DTexture8* p);
 /* Between frames: the shaders that a level is known to ask for */
 void nolf2_r_level(const char* pName);
+/* Between frames, a level just loaded: sends the GPU the textures it hasn't
+ * got, or the first draw of each would, many together where the view changes */
+void nolf2_r_textures();
+/* Each texture there is, from the last made, until pfn says false. Nobody
+ * makes or frees one meanwhile */
+void nolf2_each_texture(bool (*pfn)(IDirect3DBaseTexture8*, void*), void* pArg);
 /* The next draws to the back buffer change nothing outside this rectangle of
  * its pixels, and need not reach there; NULL: no such rectangle */
 void nolf2_r_region(const RECT* pRect);

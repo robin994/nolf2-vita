@@ -20,6 +20,7 @@
 #include "../shadows/d3dshadowtexture.h"
 #ifdef NOLF2SRC_VITA
 #include "nolf2_front.h"
+#include "nolf2_frame.h"
 #endif
 
 
@@ -349,6 +350,17 @@ int d3d_Init(RenderStructInit *pInit)
 #ifdef NOLF2SRC_VITA
 void nolf2_r_level(const char* pName);
 extern "C" char g_aNolf2World[64];
+#endif
+#ifdef NOLF2SRC_VITA
+void nolf2_r_textures();
+// Vita: the level is loaded. The world makes its buffers and its lightmaps as
+// it is first drawn, in the game; they, and the textures, go to the GPU now
+void nolf2_level_ready()
+{
+	Nolf2FrameSync cSync("level ready");
+	g_Device.BindWorld();
+	nolf2_r_textures();
+}
 #endif
 bool d3d_LoadWorldData(ILTStream *pStream)
 {

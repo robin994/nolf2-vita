@@ -32,6 +32,22 @@
 #include "ScreenPostload.h"
 #include "timer.h"
 #include "WaveFn.h"
+#ifdef NOLF2SRC_VITA
+// Vita: the fades' surface, small and black, is made once. Making and deleting
+// one waits for the renderer, most of a frame, in the middle of the game
+static HSURFACE s_hNolf2Fade = LTNULL;
+static HSURFACE Nolf2FadeSurface()
+{
+	if (!s_hNolf2Fade && (s_hNolf2Fade = g_pLTClient->CreateSurface(2, 2)))
+	{
+		LTRect rcSrc;
+		rcSrc.Init(0, 0, 2, 2);
+		g_pLTClient->FillRect(s_hNolf2Fade, &rcSrc, kBlack);
+		g_pLTClient->OptimizeSurface(s_hNolf2Fade, g_pLTClient->SetupColor1(1.0f, 1.0f, 1.0f, LTTRUE));
+	}
+	return s_hNolf2Fade;
+}
+#endif
 
 CInterfaceMgr*  g_pInterfaceMgr = LTNULL;
 
@@ -430,10 +446,18 @@ CInterfaceMgr::~CInterfaceMgr()
         g_pLTClient->SoundMgr()->KillSound(m_hSound);
 	}
 
+#ifdef NOLF2SRC_VITA
+	if (s_hNolf2Fade)
+	{
+        g_pLTClient->DeleteSurface(s_hNolf2Fade);
+		s_hNolf2Fade = LTNULL;
+	}
+#else
 	if (m_hFadeSurface)
 	{
         g_pLTClient->DeleteSurface(m_hFadeSurface);
 	}
+#endif
 
 	if (m_hLetterBoxSurface)
 	{
@@ -598,6 +622,9 @@ LTBOOL CInterfaceMgr::Init()
 	g_pLTClient->SetSurfaceAlpha(m_hLetterBoxSurface, 0.0f);
     g_pLTClient->FillRect(m_hLetterBoxSurface, &rcSrc, kBlack);
     g_pLTClient->OptimizeSurface(m_hLetterBoxSurface, hTransColor);
+#ifdef NOLF2SRC_VITA
+	Nolf2FadeSurface();
+#endif
 
 	if (!m_InterfaceFXMgr.Init(g_pLTClient,LTFALSE)) 
 	{
@@ -4881,6 +4908,12 @@ void CInterfaceMgr::UpdateScreenFade(bool bUpdateAlpha /*=true*/)
 
 	if (!m_bFadeInitialized)
 	{
+#ifdef NOLF2SRC_VITA
+		m_hFadeSurface = Nolf2FadeSurface();
+		if (!m_hFadeSurface) return;
+
+        g_pLTClient->SetSurfaceAlpha(m_hFadeSurface, 1.0f);
+#else
 		if (m_hFadeSurface)
 		{
             g_pLTClient->DeleteSurface(m_hFadeSurface);
@@ -4892,6 +4925,7 @@ void CInterfaceMgr::UpdateScreenFade(bool bUpdateAlpha /*=true*/)
         g_pLTClient->SetSurfaceAlpha(m_hFadeSurface, 1.0f);
         g_pLTClient->FillRect(m_hFadeSurface, &rcSrc, kBlack);
         g_pLTClient->OptimizeSurface(m_hFadeSurface, hTransColor);
+#endif
 
 		m_fCurFadeTime = m_fTotalFadeTime;
         m_bFadeInitialized = LTTRUE;
@@ -4932,8 +4966,12 @@ void CInterfaceMgr::UpdateScreenFade(bool bUpdateAlpha /*=true*/)
 	{
 		if (m_hFadeSurface)
 		{
+#ifdef NOLF2SRC_VITA
+            m_hFadeSurface = LTNULL;	// kept
+#else
             g_pLTClient->DeleteSurface(m_hFadeSurface);
             m_hFadeSurface = LTNULL;
+#endif
 		}
 
 		// If we faded in we're done...
@@ -4967,8 +5005,12 @@ void CInterfaceMgr::AbortScreenFade()
 {
 	if (m_hFadeSurface)
 	{
+#ifdef NOLF2SRC_VITA
+        m_hFadeSurface = LTNULL;	// kept
+#else
         g_pLTClient->DeleteSurface(m_hFadeSurface);
         m_hFadeSurface = LTNULL;
+#endif
 	}
 
 	m_bFadeInitialized  = LTFALSE;

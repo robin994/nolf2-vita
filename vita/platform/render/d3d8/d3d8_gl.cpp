@@ -2539,6 +2539,57 @@ void nolf2_r_level(const char* pName)
 	MakeKnown();
 }
 
+void nolf2_r_textures()
+{
+	if (!g_bInit)
+		return;
+	Lock l;
+	const uint64_t nStart = Now();
+	// What the game may still ask for. The video memory alone isn't enough for
+	// some levels: vitaGL goes on in the others, there as at the first draw.
+	// The last made go first: the lightmaps, then the level's, then the menu's
+	static const UINT k_nLeave = 16 * 1024 * 1024, k_nStep = 2 * 1024 * 1024;
+	struct Sent
+	{
+		UINT nTextures, nBytes, nStep;
+		size_t nFree;
+		static void Free(void* p) { ((Sent*)p)->nFree = vglMemFree(VGL_MEM_VRAM) + vglMemFree(VGL_MEM_RAM) + vglMemFree(VGL_MEM_PHYCONT); }
+	} s = {};
+	Run(Sent::Free, &s);
+	nolf2_each_texture([](IDirect3DBaseTexture8* p, void* pArg)
+	{
+		Sent& s = *(Sent*)pArg;
+		if (!p->m_bNew)
+			return true;
+		const bool bCube = p->m_Type == D3DRTYPE_CUBETEXTURE;
+		UINT nBytes = 0;
+		bool bBits = false;
+		for (UINT i = 0; i < (bCube ? 6 : p->m_nLevels); ++i)
+		{
+			const IDirect3DSurface8* f = bCube ? ((IDirect3DCubeTexture8*)p)->m_aFaces[i][0] : ((IDirect3DTexture8*)p)->m_aLevels[i];
+			if (f->m_Desc.Pool == D3DPOOL_SYSTEMMEM || (f->m_Desc.Usage & D3DUSAGE_RENDERTARGET))
+				return true;
+			nBytes += f->m_Desc.Size;
+			bBits |= f->m_bDirty;
+		}
+		if (!bBits)
+			return true;
+		if (s.nFree < s.nStep + nBytes + k_nLeave || !SendTexture(p))
+			return false;
+		++s.nTextures;
+		s.nBytes += nBytes;
+		if ((s.nStep += nBytes) >= k_nStep)
+		{
+			Run(Sent::Free, &s);
+			s.nStep = 0;
+		}
+		return true;
+	}, &s);
+	Run(Sent::Free, &s);
+	nolf2_log("d3d8: %u textures of the level sent, %u KB in %.0f ms; %u KB of the GPU's memory left",
+		s.nTextures, s.nBytes >> 10, (Now() - nStart) / 1000.0f, (unsigned)(s.nFree >> 10));
+}
+
 // vitaGL makes the render target and the depth buffer as the first scene
 // begins, and a clear begins one
 void nolf2_r_warm_target(IDirect3DTexture8* p)

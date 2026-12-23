@@ -74,12 +74,14 @@ struct IDirect3DResource8 : Nolf2D3DObject {
 };
 
 struct IDirect3DBaseTexture8 : IDirect3DResource8 {
-	explicit IDirect3DBaseTexture8(D3DRESOURCETYPE t) : IDirect3DResource8(t), m_nLevels(0), m_nLOD(0) {}
+	explicit IDirect3DBaseTexture8(D3DRESOURCETYPE t);	/* on the list of them all */
+	~IDirect3DBaseTexture8();
 	DWORD SetLOD(DWORD n) { DWORD o = m_nLOD; m_nLOD = n; return o; }
 	DWORD GetLOD() { return m_nLOD; }
 	DWORD GetLevelCount() { return m_nLevels; }
 	DWORD m_nLevels, m_nLOD;
 	bool m_bNew = true;  /* a level may be newer than the GPU's copy: asked before each draw */
+	IDirect3DBaseTexture8 *m_pPrev, *m_pNext;
 };
 
 /* A surface: a texture level (m_pOwner, whose reference count it shares), a

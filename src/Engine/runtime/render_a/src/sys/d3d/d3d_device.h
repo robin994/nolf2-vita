@@ -102,6 +102,11 @@ public:
 
 	// Pointer to the active rendering world
 	CD3D_RenderWorld		*m_pRenderWorld;
+#ifdef NOLF2SRC_VITA
+public:
+	// Vita: what the first draw of the world would do
+	void BindWorld();
+#endif
 
 private:
 	D3DMULTISAMPLE_TYPE		GetDefaultMultiSampleType(uint32 Samples);
