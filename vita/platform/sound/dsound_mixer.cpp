@@ -20,6 +20,7 @@
 
 #include "nolf2_job.h"
 #include "nolf2_late.h"
+#include "nolf2_read.h"
 #include "nolf2_mixer.h"
 #include "vita_path.h"
 
@@ -682,6 +683,7 @@ bool nolf2_mixer_start(void)
 			return false;
 		s_bStarted = true;
 		nolf2_late_init();
+		nolf2_read_init();
 	}
 	return true;
 }

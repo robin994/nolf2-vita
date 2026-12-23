@@ -230,7 +230,12 @@ void CNodeController::UpdateLipFlapControl(NCSTRUCT *pNodeControl)
 			LTRESULT ltRes = g_pLTClient->GetSoundData(m_hSound, m_pSixteenBitBuffer,	
 				m_pEightBitBuffer, &m_dwSamplesPerSecond, NULL);
 		
+#ifdef NOLF2SRC_VITA
+			// Vita: LT_FINISHED, it is still being read
+			if( ltRes != LT_OK && ltRes != LT_FINISHED )
+#else
 			if( ltRes != LT_OK )
+#endif
 			{
 				g_pLTClient->CPrint("CNodeController::UpdateLipFlapControl:  Could not read sound data!  Is it streamed?");
 			}

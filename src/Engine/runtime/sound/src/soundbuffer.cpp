@@ -6,6 +6,9 @@
 #include "memorywatch.h"
 #include "sysstreamsim.h"
 #include "sysdebugging.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_read.h"
+#endif
 
 extern int32 g_nSoundDebugLevel;
 
@@ -46,6 +49,9 @@ define_holder(IClientFileMgr, client_file_mgr);
 
 CSoundBuffer::CSoundBuffer()
 {
+#ifdef NOLF2SRC_VITA
+    m_nRead = -1;
+#endif
     m_pFileIdent = LTNULL;
     m_pSoundData = LTNULL;
     m_pDecompressedSoundBuffer = LTNULL;
@@ -57,6 +63,27 @@ CSoundBuffer::CSoundBuffer()
     m_dwLoopPoints[0] = m_dwLoopPoints[1] = 0;
 }
 
+#ifdef NOLF2SRC_VITA
+bool CSoundBuffer::s_bLate = false;
+
+void CSoundBuffer::EndRead(bool bCancel)
+{
+    if (m_nRead < 0)
+        return;
+    const bool bRead = nolf2_read_end(m_nRead, bCancel);
+    m_nRead = -1;
+    if (!bRead && !bCancel)
+        memset(m_pFileData, 0, m_dwFileSize);	// as the stream does
+}
+
+bool CSoundBuffer::IsLate()
+{
+    if (m_nRead >= 0 && nolf2_read_done(m_nRead))
+        EndRead(false);
+    return m_nRead >= 0;
+}
+
+#endif
 CSoundBuffer::~CSoundBuffer()
 {
     Term();
@@ -158,6 +185,9 @@ void CSoundBuffer::Term()
 
     if (m_pFileData)
     {
+#ifdef NOLF2SRC_VITA
+        EndRead(true);
+#endif
         GetSoundSys()->MemFreeLock(m_pFileData);
 
         m_pFileData = LTNULL;
@@ -209,7 +239,13 @@ LTRESULT CSoundBuffer::LoadData()
     pFileStream->SeekTo(0);
 
     // Parse the header of the sound file
+#ifdef NOLF2SRC_VITA
+    CWavePlace cPlace;
+    const int nKnown = GetWaveInfo(m_pFileIdent->m_hFileTree, m_pFileIdent->m_Filename, m_WaveHeader, cPlace);
+    bRet = nKnown >= 0 ? nKnown : GetWaveInfo(*pFileStream, m_WaveHeader);
+#else
     bRet = GetWaveInfo(*pFileStream, m_WaveHeader);
+#endif
     
     // Catch a bad format that isn't caught by MSS.
     if (m_WaveHeader.m_WaveFormat.wFormatTag == WAVE_FORMAT_IMA_ADPCM && 
@@ -267,6 +303,13 @@ LTRESULT CSoundBuffer::LoadData()
         pFileStream->SeekTo(0);
         m_dwFileSize = pFileStream->GetLen();
         m_pFileData = (uint8*)GetSoundSys()->MemAllocLock(m_dwFileSize);
+#ifdef NOLF2SRC_VITA
+        // Vita: by the reader, unless what follows needs the samples; else in one read
+        if (nKnown >= 0 && s_bLate && !(GetSoundBufferFlags() & SOUNDBUFFERFLAG_DECOMPRESSONLOAD) &&
+            !GetClientILTSoundMgrImpl()->GetConvert16to8())
+            m_nRead = nolf2_read_start(cPlace.m_sFile, cPlace.m_nPos, m_dwFileSize, m_pFileData);
+        if (m_nRead < 0 && (nKnown < 0 || !nolf2_read(cPlace.m_sFile, cPlace.m_nPos, m_dwFileSize, m_pFileData)))
+#endif
         pFileStream->Read(m_pFileData, m_dwFileSize);
 
         // Close the file
@@ -424,6 +467,9 @@ LTRESULT CSoundBuffer::DecompressData()
 	{
 		RETURN_ERROR_PARAM(1, CSoundBuffer::DecompressData, LT_ERROR, "Cannot decompress streamed file.");
 	}
+#ifdef NOLF2SRC_VITA
+	EndRead(false);
+#endif
 
     // Create a new sound buffer
     m_pDecompressedSoundBuffer = GetClientILTSoundMgrImpl()->GetSoundBufferBank().Allocate();
@@ -469,6 +515,9 @@ LTRESULT CSoundBuffer::Unload()
 
     if (m_pFileData)
     {
+#ifdef NOLF2SRC_VITA
+        EndRead(true);
+#endif
 
         GetSoundSys()->MemFreeLock(m_pFileData);
 
@@ -511,7 +560,12 @@ LTRESULT CSoundBuffer::AddInstance(CSoundInstance &soundInstance)
         GetSoundBufferFlags() & SOUNDBUFFERFLAG_DECOMPRESSATSTART)
     {
         // If the buffer is compressed and it doesn't have a decompressed buffer, decompress now.
+#ifdef NOLF2SRC_VITA
+        // Vita: when it is there (CanPlay)
+        if (!m_pDecompressedSoundBuffer && !IsLate())
+#else
         if (!m_pDecompressedSoundBuffer)
+#endif
         {
             if (DecompressData() != LT_OK)
                 return LT_ERROR;
@@ -551,6 +605,15 @@ LTBOOL CSoundBuffer::CanPlay(CSoundInstance &soundInstance)
     {
         return LTFALSE;
     }
+#ifdef NOLF2SRC_VITA
+    // Vita: check if it is still being read; then what AddInstance left
+    if (IsLate())
+        return LTFALSE;
+    if (IsCompressed() && !(GetSoundBufferFlags() & SOUNDBUFFERFLAG_STREAM) &&
+        GetSoundBufferFlags() & SOUNDBUFFERFLAG_DECOMPRESSATSTART &&
+        !m_pDecompressedSoundBuffer && DecompressData() != LT_OK)
+        return LTFALSE;
+#endif
 
     if (GetInstanceList()->m_nElements > 1)
     {

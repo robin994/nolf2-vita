@@ -208,6 +208,14 @@ struct CWaveHeader
 
 
 LTBOOL GetWaveInfo( ILTStream &inStream, CWaveHeader &waveHeader );
+#ifdef NOLF2SRC_VITA
+// Vita: the same of a file, with reads only as large as the header needs and
+// remembered, and where the file is on the card (nolf2_read.h). It returns -1
+// if that isn't known: the stream has to be used then
+#include "de_file.h"
+struct CWavePlace { char m_sFile[_MAX_PATH]; uint32 m_nPos, m_nSize; };
+int GetWaveInfo( HLTFileTree *hTree, const char *pName, CWaveHeader &waveHeader, CWavePlace &place );
+#endif
 LTBOOL WriteWave( SSBufStream &inStream, ILTStream &outStream, CWaveHeader &waveHeader );
 
 

@@ -349,6 +349,14 @@ LTBOOL CSoundInstance::UpdateTimer( uint32 dwFrameTime )
 		return LTTRUE;
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: nor while its file is being read
+	if( m_pSoundBuffer && m_pSoundBuffer->IsLate( ))
+	{
+		return LTTRUE;
+	}
+
+#endif
 	// The first update doesn't update the timer because the full frametime wasn't 
 	// spent playing the sound
 	if( m_dwSoundInstanceFlags & SOUNDINSTANCEFLAG_FIRSTUPDATE )

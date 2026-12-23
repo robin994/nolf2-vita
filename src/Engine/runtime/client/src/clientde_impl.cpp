@@ -1968,6 +1968,12 @@ static LTRESULT GetSoundStructures( HLTSOUND hSound, CSoundInstance*& pSoundInst
 	if ( !pSoundBuffer )
 		RETURN_ERROR(1, GetSoundStructures, LT_ERROR);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: still being read, it isn't playing yet
+	if (pSoundBuffer->IsLate())
+		return LT_FINISHED;
+
+#endif
 	// Decompress data.
 	if (pSoundBuffer->IsCompressed() && !pSoundBuffer->GetDecompressedSoundBuffer())
 	{

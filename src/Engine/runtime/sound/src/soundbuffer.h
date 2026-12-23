@@ -96,6 +96,15 @@ public:
 	LTRESULT		DecompressData( )
 	;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: a sound started by the game is read while the game goes on
+	// (nolf2_read.h). Until it is there its instances wait, as those without
+	// a channel do, and their time doesn't run
+	static bool		s_bLate;
+	bool			IsLate( );
+	void			EndRead( bool bCancel );
+
+#endif
 	const FileIdentifier *GetFileIdent( ) const
 	{ return m_pFileIdent; }
 
@@ -156,6 +165,9 @@ protected:
 
 	LTBOOL	m_bTouched;
 
+#ifdef NOLF2SRC_VITA
+	int		m_nRead;	// the read going on, or -1
+#endif
 	uint8 *	m_pFileData;
 	uint32	m_dwFileSize;
 	uint8 *	m_pSoundData;

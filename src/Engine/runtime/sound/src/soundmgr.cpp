@@ -1749,6 +1749,10 @@ LTRESULT CSoundMgr::PlaySound(PlaySoundInfo &playSoundInfo, FileIdentifier &file
     }
 
     // Get the sound buffer for this file
+#ifdef NOLF2SRC_VITA
+    // Vita: the game doesn't wait for the file
+    struct CLate { CLate() { CSoundBuffer::s_bLate = true; } ~CLate() { CSoundBuffer::s_bLate = false; } } cLate;
+#endif
     pSoundBuffer = CreateBuffer(fileIdent);
     if (!pSoundBuffer)
     {

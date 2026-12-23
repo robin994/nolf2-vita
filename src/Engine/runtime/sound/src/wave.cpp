@@ -5,6 +5,12 @@
 #include "bdefs.h"
 #include "wave.h"
 #include "sysstreamsim.h"
+#ifdef NOLF2SRC_VITA
+#include <map>
+#include <string>
+#include "genltstream.h"
+#include "nolf2_read.h"
+#endif
 
 static const uint32 s_tagRIFF = mmioFOURCC('R', 'I', 'F', 'F');
 static const uint32 s_tagFMT  = mmioFOURCC('f', 'm', 't', ' ');
@@ -209,6 +215,108 @@ LTBOOL GetWaveInfo( ILTStream &inStream, CWaveHeader &waveHeader )
 }
 
  
+#ifdef NOLF2SRC_VITA
+// Vita: the archive's window reads 64 KB for the chunk headers at the start of
+// a file and 64 KB more for those after its samples, which most of the game's
+// MP3s have. This stream reads a few KB at both ends, and answers as
+// RezFileStream does.
+namespace
+{
+	class CWaveEnds : public CGenLTStream
+	{
+	public:
+		CWaveEnds( const CWavePlace &place ) : m_Place( place ), m_nAt( 0 ) { m_aEnd[0].n = m_aEnd[1].n = 0; }
+
+		void Release() {}
+		LTRESULT ErrorStatus() { return LT_OK; }
+		LTRESULT SeekTo( uint32 offset ) { m_nAt = offset; return LT_OK; }
+		LTRESULT GetPos( uint32 *pos ) { *pos = m_nAt; return LT_OK; }
+		LTRESULT GetLen( uint32 *len ) { *len = m_Place.m_nSize; return LT_OK; }
+		LTRESULT Write( const void*, uint32 ) { return LT_ERROR; }
+
+		LTRESULT Read( void *pData, uint32 size )
+		{
+			if( !size )
+				return LT_OK;
+			const uint32 nLeft = m_nAt < m_Place.m_nSize ? m_Place.m_nSize - m_nAt : 0, n = size < nLeft ? size : nLeft;
+			const uint32 nAt = m_nAt;
+			m_nAt += n;
+			if( n == size && n <= END && Get( nAt, n, (uint8*)pData ))
+				return LT_OK;
+			if( n == size && n > END && nolf2_read( m_Place.m_sFile, m_Place.m_nPos + nAt, n, pData ))
+				return LT_OK;
+			memset( pData, 0, size );
+			return LT_ERROR;
+		}
+
+	private:
+		enum { END = 2048 };
+		struct End { uint32 nPos, n; uint8 a[END * 2]; };
+
+		// The start stays, the other end moves
+		bool Get( uint32 nAt, uint32 n, uint8 *p )
+		{
+			for( int i = 0; i < 2; ++i )
+			{
+				End &e = m_aEnd[i];
+				if( !e.n )
+				{
+					e.nPos = i ? nAt : 0;
+					if( i && m_Place.m_nSize - nAt < END )
+						e.nPos = m_Place.m_nSize > END ? m_Place.m_nSize - END : 0;
+					e.n = m_Place.m_nSize - e.nPos < sizeof( e.a ) ? m_Place.m_nSize - e.nPos : sizeof( e.a );
+					if( !nolf2_read( m_Place.m_sFile, m_Place.m_nPos + e.nPos, e.n, e.a ))
+					{
+						e.n = 0;
+						return false;
+					}
+				}
+				if( nAt >= e.nPos && nAt + n <= e.nPos + e.n )
+				{
+					memcpy( p, e.a + ( nAt - e.nPos ), n );
+					return true;
+				}
+				if( i )
+				{
+					e.n = 0;
+					--i;	// once more from where it is asked
+					if( nAt + n > m_Place.m_nSize )
+						return false;
+				}
+			}
+			return false;
+		}
+
+		const CWavePlace &m_Place;
+		uint32 m_nAt;
+		End m_aEnd[2];
+	};
+
+	struct CKnownWave { CWaveHeader header; LTBOOL bGood; };
+}
+
+int GetWaveInfo( HLTFileTree *hTree, const char *pName, CWaveHeader &waveHeader, CWavePlace &place )
+{
+	if( !hTree || !df_GetRawInfo( hTree, pName, place.m_sFile, sizeof( place.m_sFile ), &place.m_nPos, &place.m_nSize ))
+		return -1;
+
+	// The server asks it to know how long a sound lasts, then the client to
+	// play it, and again after it was thrown away
+	static std::map< std::pair< uint32, std::string >, CKnownWave > s_Known;
+	const std::pair< uint32, std::string > key( place.m_nPos, place.m_sFile );
+	std::map< std::pair< uint32, std::string >, CKnownWave >::iterator it = s_Known.find( key );
+	if( it == s_Known.end( ))
+	{
+		CKnownWave known;
+		CWaveEnds stream( place );
+		known.bGood = GetWaveInfo( stream, known.header );
+		it = s_Known.insert( std::make_pair( key, known )).first;
+	}
+	waveHeader = it->second.header;
+	return it->second.bGood;
+}
+
+#endif
 inline void CopyChunk( SSBufStream &inStream, ILTStream &outStream, uint32 dwType, uint32 dwLength )
 {
 	outStream.Write( &dwType, sizeof( uint32 ));

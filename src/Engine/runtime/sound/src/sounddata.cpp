@@ -16,6 +16,11 @@
 #include "sounddata.h"
 #include "iltstream.h"
 #include "wave.h"
+#ifdef NOLF2SRC_VITA
+#include "server_filemgr.h"
+static IServerFileMgr *server_filemgr;
+define_holder(IServerFileMgr, server_filemgr);
+#endif
 
 //------------------------------------------------------------------
 //
@@ -36,7 +41,14 @@ LTBOOL CSoundData::Init( UsedFile *pFile, ILTStream *pStream, uint32 dwFileSize 
 
 	m_pFile = pFile;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: with small reads, which the client then needn't do again
+	CWavePlace place;
+	const int nKnown = GetWaveInfo( pFile->m_hFileTree, server_filemgr->GetUsedFilename( pFile ), waveHeader, place );
+	if( nKnown >= 0 ? !nKnown : !GetWaveInfo( *pStream, waveHeader ))
+#else
 	if( !GetWaveInfo( *pStream, waveHeader ))
+#endif
 	{
 		return LTFALSE;
 	}
