@@ -4,6 +4,9 @@
 #ifndef __D3D_RENDERBLOCK_H__
 #	include "d3d_renderblock.h"
 #endif
+#ifdef NOLF2SRC_VITA
+#include "nolf2_gather.h"
+#endif
 
 //Interface for all shaders that want to perform custom rendering on existing shader
 //blocks. The class must be derived from this, and then the world will find all appropriate
@@ -58,6 +61,12 @@ public:
 	// down in one draw (nolf2_gather.h)
 	virtual bool	ChangesNothing(const LTVector& vMin, const LTVector& vMax) const { return false; }
 	virtual bool	CanGather() const { return false; }
+	// Vita: gathers only the triangles of a section that may change a pixel
+	// (pBoxes: centre and half size of the box around each 16 triangles);
+	// false: it cannot tell. Then DrawShown draws what it gathered
+	virtual bool	GatherShown(const uint16* pIndices, const SRBVertex* pVertices, const LTVector* pBoxes, uint32 nIndices, int32 nOffset,
+								uint32 nStartVert, uint32 nVerts, Nolf2Gather& Gather) { return false; }
+	virtual void	DrawShown(Nolf2Gather& Gather) {}
 #endif
 	//called to render a shader block. It takes in all data needed to render the underlying
 	//geometry as well as the ID of the shader type so that it can perform custom rendering

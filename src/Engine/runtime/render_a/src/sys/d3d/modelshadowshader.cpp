@@ -10,6 +10,10 @@
 #include "d3d_texture.h"
 #include "rendererframestats.h"
 #include "../shadows/d3dshadowtexture.h"			//for the optional ALPHAREF_SHADOWS compile define
+#ifdef NOLF2SRC_VITA
+// The port's backend (vita/platform/render/d3d8/d3d8_backend.h)
+void nolf2_r_region(const RECT* pRect);
+#endif
 
 //----------------------------------------------------------
 // Singleton implementation
@@ -387,6 +391,255 @@ bool CModelShadowShader::ChangesNothing(const LTVector& vMin, const LTVector& vM
 #undef NOLF2_LOW
 #undef NOLF2_HIGH
 	return false;
+}
+
+// Vita: what ChangesNothing tells of a box, for the screen: the shadow shows
+// only between the four sides of its texture and the two ends of its fade.
+// The six planes' eight corners, cut at the near plane, are projected with the
+// transforms that the world is drawn with.
+bool CModelShadowShader::ScreenArea(RECT& Area) const
+{
+	D3DVIEWPORT8 View;
+	PD3DDEVICE->GetViewport(&View);
+	Area.left	= View.X;
+	Area.top	= View.Y;
+	Area.right	= View.X + View.Width;
+	Area.bottom	= View.Y + View.Height;
+	if (!m_bCanCull)
+		return true;
+
+	D3DXMATRIX mView, mProj;
+	PD3DDEVICE->GetTransform(D3DTS_VIEW, &mView);
+	PD3DDEVICE->GetTransform(D3DTS_PROJECTION, &mProj);
+	const D3DXMATRIX mClip = mView * mProj;
+
+	const float (&a)[4][4] = m_aCull;
+	const float fHalfTexel = 0.5f / m_nFadeTextureX;
+	float aCorner[8][4];	// in clip space; bits 0, 1, 2: which side of u, v, the fade
+	for (int n = 0; n < 8; ++n)
+	{
+		float p[3][4];
+		for (int k = 0; k < 4; ++k)
+		{
+			p[0][k] = a[0][k] - ((n & 1) ? a[2][k] : 0.0f);
+			p[1][k] = a[1][k] - ((n & 2) ? a[2][k] : 0.0f);
+			p[2][k] = a[3][k];
+		}
+		p[2][3] -= (n & 4) ? 1.0f - fHalfTexel : fHalfTexel;
+		const LTVector v0(p[0][0], p[0][1], p[0][2]), v1(p[1][0], p[1][1], p[1][2]), v2(p[2][0], p[2][1], p[2][2]);
+		const LTVector c12 = v1.Cross(v2), c20 = v2.Cross(v0), c01 = v0.Cross(v1);
+		const float fDet = v0.Dot(c12);
+		if (fabsf(fDet) <= 1e-6f * v0.Mag() * v1.Mag() * v2.Mag())
+			return true;
+		const LTVector vAt = (c12 * p[0][3] + c20 * p[1][3] + c01 * p[2][3]) * (-1.0f / fDet);
+		// Past the light the sides cross over: no box
+		if (a[2][0] * vAt.x + a[2][1] * vAt.y + a[2][2] * vAt.z + a[2][3] <= 0.0f)
+			return true;
+		for (int k = 0; k < 4; ++k)
+			aCorner[n][k] = vAt.x * mClip.m[0][k] + vAt.y * mClip.m[1][k] + vAt.z * mClip.m[2][k] + mClip.m[3][k];
+	}
+
+	float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+	bool bAny = false;
+	const auto Point = [&](const float* p, const float* q, float t)
+	{
+		const float w = p[3] + (q[3] - p[3]) * t;
+		if (w <= 0.0f)
+			return;
+		const float x = (p[0] + (q[0] - p[0]) * t) / w, y = (p[1] + (q[1] - p[1]) * t) / w;
+		x0 = LTMIN(x0, x); x1 = LTMAX(x1, x);
+		y0 = LTMIN(y0, y); y1 = LTMAX(y1, y);
+		bAny = true;
+	};
+	for (int n = 0; n < 8; ++n)
+	{
+		const float* p = aCorner[n];
+		if (p[2] >= 0.0f)
+			Point(p, p, 0.0f);
+		for (int b = 1; b < 8; b <<= 1)
+			if (!(n & b))
+			{
+				const float* q = aCorner[n | b];
+				if ((p[2] < 0.0f) != (q[2] < 0.0f))
+					Point(p, q, p[2] / (p[2] - q[2]));
+			}
+	}
+	if (!bAny)
+		return false;
+
+	// Two pixels more on each side, for rounding
+	const float w = View.Width * 0.5f, h = View.Height * 0.5f;
+	const float fLeft = LTMAX((x0 + 1.0f) * w - 2.0f, 0.0f), fRight = LTMIN((x1 + 1.0f) * w + 3.0f, 2.0f * w);
+	const float fTop = LTMAX((1.0f - y1) * h - 2.0f, 0.0f), fBottom = LTMIN((1.0f - y0) * h + 3.0f, 2.0f * h);
+	if (fLeft >= fRight || fTop >= fBottom)
+		return false;
+	Area.right	= View.X + (LONG)fRight;
+	Area.bottom	= View.Y + (LONG)fBottom;
+	Area.left	= View.X + (LONG)fLeft;
+	Area.top	= View.Y + (LONG)fTop;
+	return Area.left < Area.right && Area.top < Area.bottom;
+}
+
+void CModelShadowShader::SetScreenArea(const RECT& Area)
+{
+	m_Area = Area;
+	nolf2_r_region(&m_Area);
+	m_fX0 = m_fY0 = 1e9f;
+	m_fX1 = m_fY1 = -1e9f;
+
+	D3DXMATRIX mView, mProj;
+	PD3DDEVICE->GetTransform(D3DTS_VIEW, &mView);
+	PD3DDEVICE->GetTransform(D3DTS_PROJECTION, &mProj);
+	const D3DXMATRIX mClip = mView * mProj;
+	const float (&a)[4][4] = m_aCull;
+	const float fHalfTexel = 0.5f / m_nFadeTextureX;
+	for (int k = 0; k < 4; ++k)
+	{
+		for (int n = 0; n < 4; ++n)
+			m_aClip[n][k] = mClip.m[k][n];
+		m_aSides[0][k] = a[0][k];
+		m_aSides[1][k] = a[2][k] - a[0][k];
+		m_aSides[2][k] = a[1][k];
+		m_aSides[3][k] = a[2][k] - a[1][k];
+		m_aSides[4][k] = a[3][k] - (k == 3 ? fHalfTexel : 0.0f);
+		m_aSides[5][k] = (k == 3 ? 1.0f - fHalfTexel : 0.0f) - a[3][k];
+		m_aSides[6][k] = m_aClip[2][k];
+		m_aSides[7][k] = m_aClip[3][k] + m_aClip[0][k];
+		m_aSides[8][k] = m_aClip[3][k] - m_aClip[0][k];
+		m_aSides[9][k] = m_aClip[3][k] + m_aClip[1][k];
+		m_aSides[10][k] = m_aClip[3][k] - m_aClip[1][k];
+	}
+	// (a unit more around the shadow, as in ChangesNothing)
+	for (int n = 0; n < 6; ++n)
+		m_aSides[n][3] += LTVector(m_aSides[n][0], m_aSides[n][1], m_aSides[n][2]).Mag();
+}
+
+bool CModelShadowShader::GatherShown(const uint16* pIndices, const SRBVertex* pVertices, const LTVector* pBoxes, uint32 nIndices, int32 nOffset,
+									 uint32 nStartVert, uint32 nVerts, Nolf2Gather& Gather)
+{
+	if (!m_bCanCull)
+		return false;
+	const bool bBackFaces = !g_CV_ModelShadow_Proj_BackFaceCull.m_Val;
+	uint32 nKept = 0;
+	// By boxes of 16 triangles: most lie past one of the sides
+	for (const uint16* pAll = pIndices + nIndices; pIndices < pAll; pBoxes += 2)
+	{
+		const uint16* pEnd = LTMIN(pIndices + 16 * 3, pAll);
+		const LTVector &vAt = pBoxes[0], &vHalf = pBoxes[1];
+		uint32 nCross = 0;	// the sides that the box is not wholly inside of
+		bool bNone = false;
+		for (int n = 0; n < 11 && !bNone; ++n)
+		{
+			const float* s = m_aSides[n];
+			const float fAt = s[0] * vAt.x + s[1] * vAt.y + s[2] * vAt.z + s[3];
+			const float fReach = fabsf(s[0]) * vHalf.x + fabsf(s[1]) * vHalf.y + fabsf(s[2]) * vHalf.z;
+			bNone = fAt + fReach < 0.0f;
+			if (fAt - fReach <= 1e-3f * fReach)
+				nCross |= 1 << n;
+		}
+		if (bNone)
+		{
+			pIndices = pEnd;
+			continue;
+		}
+		for (; pIndices < pEnd; pIndices += 3)
+		{
+			const LTVector* v[3] = { &pVertices[pIndices[0]].m_vPos, &pVertices[pIndices[1]].m_vPos, &pVertices[pIndices[2]].m_vPos };
+			// Wholly past one of the sides: most are
+			uint32 nCut = 0;
+			bool bOut = false;
+			for (int n = 0; n < 11 && !bOut; ++n)
+			{
+				if (!(nCross >> n & 1))
+					continue;
+				const float* s = m_aSides[n];
+				const bool b0 = s[0] * v[0]->x + s[1] * v[0]->y + s[2] * v[0]->z + s[3] < 0.0f;
+				const bool b1 = s[0] * v[1]->x + s[1] * v[1]->y + s[2] * v[1]->z + s[3] < 0.0f;
+				const bool b2 = s[0] * v[2]->x + s[1] * v[2]->y + s[2] * v[2]->z + s[3] < 0.0f;
+				bOut = b0 && b1 && b2;
+				if (b0 || b1 || b2)
+					nCut |= 1 << n;
+			}
+			if (bOut)
+				continue;
+			if (!bBackFaces)
+			{
+				// What RenderSection leaves out
+				const LTVector vNormal = (*v[2] - *v[0]).Cross(*v[1] - *v[0]);
+				if (fabsf(vNormal.Dot(m_vTransBSphereCenter - *v[0])) > m_fBSphereRad * vNormal.Mag() || m_ProjectorPlane.Normal().Dot(vNormal) > 0.01f)
+					continue;
+			}
+			// The part inside
+			LTVector aPoly[2][16];
+			int nPoints = 3, nAt = 0;
+			for (int k = 0; k < 3; ++k)
+				aPoly[0][k] = *v[k];
+			for (int n = 0; n < 11 && nPoints; ++n)
+			{
+				if (!(nCut >> n & 1))
+					continue;
+				const float* s = m_aSides[n];
+				const LTVector* p = aPoly[nAt];
+				LTVector* q = aPoly[nAt ^= 1];
+				int nOut = 0;
+				float fLast = s[0] * p[nPoints - 1].x + s[1] * p[nPoints - 1].y + s[2] * p[nPoints - 1].z + s[3];
+				for (int k = 0; k < nPoints; ++k)
+				{
+					const float f = s[0] * p[k].x + s[1] * p[k].y + s[2] * p[k].z + s[3];
+					const LTVector& vLast = p[k ? k - 1 : nPoints - 1];
+					if ((f < 0.0f) != (fLast < 0.0f))
+						q[nOut++] = vLast + (p[k] - vLast) * (fLast / (fLast - f));
+					if (f >= 0.0f)
+						q[nOut++] = p[k];
+					fLast = f;
+				}
+				nPoints = nOut;
+			}
+			if (!nPoints)
+				continue;
+			for (int k = 0; k < nPoints; ++k)
+			{
+				const LTVector& p = aPoly[nAt][k];
+				float c[4];
+				for (int n = 0; n < 4; ++n)
+					c[n] = m_aClip[n][0] * p.x + m_aClip[n][1] * p.y + m_aClip[n][2] * p.z + m_aClip[n][3];
+				const float w = LTMAX(c[3], 1e-4f);
+				m_fX0 = LTMIN(m_fX0, c[0] / w);
+				m_fX1 = LTMAX(m_fX1, c[0] / w);
+				m_fY0 = LTMIN(m_fY0, c[1] / w);
+				m_fY1 = LTMAX(m_fY1, c[1] / w);
+			}
+			Gather.Add(pIndices, 3, nOffset, nStartVert, nVerts);
+			++nKept;
+		}
+	}
+	IncFrameStat(eFS_ModelShadowTriangles, nKept);
+	return true;
+}
+
+void CModelShadowShader::DrawShown(Nolf2Gather& Gather)
+{
+	if (Gather.Empty())
+		return;
+	// Two pixels more on each side, for rounding
+	D3DVIEWPORT8 View;
+	PD3DDEVICE->GetViewport(&View);
+	const float w = View.Width * 0.5f, h = View.Height * 0.5f;
+	RECT r;
+	r.left		= LTMAX(m_Area.left, (LONG)View.X + (LONG)LTMAX((m_fX0 + 1.0f) * w - 2.0f, 0.0f));
+	r.top		= LTMAX(m_Area.top, (LONG)View.Y + (LONG)LTMAX((1.0f - m_fY1) * h - 2.0f, 0.0f));
+	r.right		= LTMIN(m_Area.right, (LONG)View.X + (LONG)LTMIN((m_fX1 + 1.0f) * w + 3.0f, 2.0f * w));
+	r.bottom	= LTMIN(m_Area.bottom, (LONG)View.Y + (LONG)LTMIN((1.0f - m_fY0) * h + 3.0f, 2.0f * h));
+	m_fX0 = m_fY0 = 1e9f;
+	m_fX1 = m_fY1 = -1e9f;
+	if (r.left < r.right && r.top < r.bottom)
+	{
+		nolf2_r_region(&r);
+		Gather.Draw(PD3DDEVICE->GetDevice());
+		nolf2_r_region(&m_Area);
+	}
+	else
+		Gather.Clear();
 }
 
 bool CModelShadowShader::CanGather() const

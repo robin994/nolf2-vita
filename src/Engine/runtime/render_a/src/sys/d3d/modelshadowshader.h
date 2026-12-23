@@ -90,6 +90,14 @@ public:
 	// Vita: see iaggregateshader.h
 	virtual bool	ChangesNothing(const LTVector& vMin, const LTVector& vMax) const;
 	virtual bool	CanGather() const;
+	// The rectangle of the screen where this shadow may show; false: nowhere
+	bool			ScreenArea(RECT& Area) const;
+	// The world's draws from here on keep to it; and to less, where the
+	// triangles are looked at one by one
+	void			SetScreenArea(const RECT& Area);
+	virtual bool	GatherShown(const uint16* pIndices, const SRBVertex* pVertices, const LTVector* pBoxes, uint32 nIndices, int32 nOffset,
+								uint32 nStartVert, uint32 nVerts, Nolf2Gather& Gather);
+	virtual void	DrawShown(Nolf2Gather& Gather);
 #endif
 	//called to set up the shadow information
 	void			SetShadowInfo(	const ViewParams& Params,			//the view params for rendering
@@ -136,6 +144,14 @@ private:
 	// functions of a point of the main world, for ChangesNothing
 	float					m_aCull[4][4];
 	bool					m_bCanCull;
+	// For GatherShown: the shadow's six sides, the near plane and the four
+	// sides of the screen, zero or more inside; the transform to clip space;
+	// the shadow's area, and what the triangles gathered reach on the screen
+	// (from -1 to 1)
+	float					m_aSides[11][4];
+	float					m_aClip[4][4];
+	RECT					m_Area;
+	float					m_fX0, m_fY0, m_fX1, m_fY1;
 #endif
 	//the position of the projector for culling
 	LTVector				m_vProjectorPos;

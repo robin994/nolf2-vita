@@ -37,6 +37,9 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice);
 /* Whether the back buffer's depth must outlive drawing to a texture midway
  * through a frame; asked before the frame's first draw */
 void nolf2_r_keep_depth(bool bKeep);
+/* The next draws to the back buffer change nothing outside this rectangle of
+ * its pixels, and need not reach there; NULL: no such rectangle */
+void nolf2_r_region(const RECT* pRect);
 void nolf2_r_gamma(const D3DGAMMARAMP* pRamp);
 void nolf2_r_present(IDirect3DDevice8* pDevice);
 /* Called by Unlock with the bytes written, and by an object's destructor */

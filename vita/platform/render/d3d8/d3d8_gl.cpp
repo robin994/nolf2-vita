@@ -43,6 +43,7 @@
 #include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/threadmgr.h>
 #include <vitaGL.h>
+extern "C" SceGxmContext* gxm_context;	// vitaGL's
 
 #include <atomic>
 #include <malloc.h>
@@ -167,6 +168,7 @@ namespace
 		DWORD nBlend, nDepth, nBias, nStencil, nStencilMask, nCull;
 		D3DVIEWPORT8 Viewport;
 		UINT nTargetHeight;
+		short aRegion[4];	// nolf2_r_region: first and last pixels; aRegion[2] < 0: none
 		struct { GLObject* pObject; DWORD nSampler; } aStages[NOLF2_D3D_STAGES];
 		GLObject *pVB, *pIB;
 		GLenum Mode;
@@ -974,6 +976,7 @@ namespace
 		}
 	}
 
+	short g_aRegion[4] = { 0, 0, -1, -1 };	// nolf2_r_region
 	GLuint g_nScreen;	// the framebuffer that stands for the back buffer
 	bool g_bKeepDepth, g_bKept;	// nolf2_r_keep_depth; and as last set
 
@@ -1334,6 +1337,10 @@ namespace
 				const Nolf2Attr& a = S.aAttrs[i];
 				glVertexAttribPointer(i, a.nSize, a.bColor ? GL_UNSIGNED_BYTE : GL_FLOAT, a.bColor ? GL_TRUE : GL_FALSE, d.nStride, pVerts + a.nOffset);
 			}
+			// The GPU leaves out the tiles outside the region. vitaGL's own
+			// region is the scissor's, so it is put back after the draw
+			if (d.aRegion[2] >= 0)
+				sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, d.aRegion[0], d.aRegion[1], d.aRegion[2], d.aRegion[3]);
 			if (!d.bIndexed)
 				glDrawArrays(d.Mode, d.nStart, d.nCount);
 			else
@@ -1344,6 +1351,9 @@ namespace
 				const BYTE* pIndices = d.bIndices ? pData + d.nVertBytes : (const BYTE*)(uintptr_t)(d.nStart * 2);
 				glDrawRangeElementsBaseVertex(d.Mode, d.nMin, d.nMin + d.nVerts - 1, d.nCount, GL_UNSIGNED_SHORT, (void*)pIndices, d.nBase);
 			}
+			if (d.aRegion[2] >= 0)
+				sceGxmSetRegionClip(gxm_context, SCE_GXM_REGION_CLIP_OUTSIDE, d.Viewport.X, d.Viewport.Y,
+					d.Viewport.X + d.Viewport.Width - 1, d.Viewport.Y + d.Viewport.Height - 1);
 			CheckError("draw");
 		}
 		if (d.pHeap)
@@ -1842,6 +1852,9 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 	memset(&D, 0, sizeof(D));
 	c->Viewport = s.Viewport;
 	c->nTargetHeight = pDevice->m_pTarget->m_Desc.Height;
+	memcpy(c->aRegion, g_aRegion, sizeof(c->aRegion));
+	if (pDevice->m_pTarget != pDevice->m_pBack)
+		c->aRegion[2] = -1;
 	for (UINT i = 0; i < nStages; ++i)
 		if (IDirect3DBaseTexture8* t = s.aTextures[i])
 		{
@@ -1925,6 +1938,19 @@ void nolf2_r_keep_depth(bool bKeep)
 	CmdCall* c = Push<CmdCall>(CMD_CALL);
 	c->pArg = (void*)(uintptr_t)bKeep;
 	c->pfn = [](void* p) { g_bKeepDepth = p != NULL; };	// from the next frame
+}
+
+void nolf2_r_region(const RECT* p)
+{
+	if (p)
+	{
+		g_aRegion[0] = (short)p->left;
+		g_aRegion[1] = (short)p->top;
+		g_aRegion[2] = (short)(p->right - 1);
+		g_aRegion[3] = (short)(p->bottom - 1);
+	}
+	else
+		g_aRegion[2] = -1;
 }
 
 void nolf2_r_gamma(const D3DGAMMARAMP* p)

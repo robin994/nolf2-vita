@@ -14,6 +14,10 @@
 #include "../shadows/d3dshadowtexture.h"
 #include "pixelshadermgr.h"
 #include <algorithm>
+#ifdef NOLF2SRC_VITA
+// The port's backend (vita/platform/render/d3d8/d3d8_backend.h)
+void nolf2_r_region(const RECT* pRect);
+#endif
 
 //------------------------------------------------------------------
 // Constants and defines
@@ -1217,7 +1221,18 @@ void CRenderShadowList::RenderTexturesOnWorld(const ViewParams& Params, uint32 n
 															g_CV_ModelShadow_Proj_MaxProjDist.m_Val,
 															fFadeOffset);
 
+#ifdef NOLF2SRC_VITA
+		// Vita: the GPU need not go over the rest of what the shadow falls on
+		RECT Area;
+		const bool bShows = CModelShadowShader::GetSingleton()->ScreenArea(Area);
+		if(!bShows)
+			continue;
+		CModelShadowShader::GetSingleton()->SetScreenArea(Area);
+#endif
 		d3d_RenderWorldWithAggregate(NUM_CLIPPLANES, info.m_FrustumPlanes, g_ViewParams, CModelShadowShader::GetSingleton());
+#ifdef NOLF2SRC_VITA
+		nolf2_r_region(NULL);
+#endif
 	}
 }
 

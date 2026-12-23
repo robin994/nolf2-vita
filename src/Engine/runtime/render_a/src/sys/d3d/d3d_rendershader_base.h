@@ -344,6 +344,8 @@ protected:
 #ifdef NOLF2SRC_VITA
 		// Vita: the box around its vertices, for DrawAggregateShader
 		LTVector m_vMin, m_vMax;
+		// ... and the centre and half size of the box around each 16 triangles
+		std::vector<LTVector> m_aBoxes;
 #endif
 	};
 
@@ -674,6 +676,21 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::AddSection(const CRBSect
 		VEC_MAX(cISection.m_vMax, cISection.m_vMax, aVertices[cSection.m_nStartVertex + nVert].m_vPos);
 	}
 #endif
+#ifdef NOLF2SRC_VITA
+	cISection.m_aBoxes.clear();
+	cISection.m_aBoxes.reserve((cSection.m_nTriCount + 15) / 16 * 2);
+	for (uint32 nFirst = 0; nFirst < cSection.m_nTriCount * 3; nFirst += 16 * 3)
+	{
+		LTVector vMin = aSrcVertices[cISection.m_pOriginalIndices[nFirst]].m_vPos, vMax = vMin;
+		for (uint32 nIndex = nFirst; nIndex < cSection.m_nTriCount * 3 && nIndex < nFirst + 16 * 3; ++nIndex)
+		{
+			VEC_MIN(vMin, vMin, aSrcVertices[cISection.m_pOriginalIndices[nIndex]].m_vPos);
+			VEC_MAX(vMax, vMax, aSrcVertices[cISection.m_pOriginalIndices[nIndex]].m_vPos);
+		}
+		cISection.m_aBoxes.push_back((vMin + vMax) * 0.5f);
+		cISection.m_aBoxes.push_back((vMax - vMin) * 0.5f);
+	}
+#endif
 	// Fill the IB
 	ASSERT(cSection.m_nTriCount == cISection.m_nTriCount);
 	uint16 *pCurOut = m_pLockedIndices + cISection.m_nStartIndex;
@@ -778,7 +795,7 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 	}
 
 #ifdef NOLF2SRC_VITA
-	static Nolf2Gather cGather;
+	static Nolf2Gather cGather, cShown;
 #endif
 	// Clear the VB index
 	m_nCurVB = m_aVBs.size();
@@ -790,6 +807,14 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 #ifdef NOLF2SRC_VITA
 		if (pShader->ChangesNothing(pSection->m_vMin, pSection->m_vMax))
 			continue;
+		if (m_nCurVB != pSection->m_nVBIndex)
+			pShader->DrawShown(cShown);
+		if (pShader->GatherShown(pSection->m_pOriginalIndices, pSection->m_pOriginalVertices, &pSection->m_aBoxes[0], pSection->m_nTriCount * 3,
+				pSection->m_nOriginalVertexOffset, pSection->m_nStartVertex, pSection->m_nVertexCount, cShown))
+		{
+			ChangeSection(*pSection);
+			continue;
+		}
 		if (pShader->CanGather())
 		{
 			if (m_nCurVB != pSection->m_nVBIndex)
@@ -815,6 +840,7 @@ bool CRenderShader_Base<SVertex, CShaderSection, nFVF>::DrawAggregateShader(IAgg
 
 #ifdef NOLF2SRC_VITA
 	cGather.Draw(PD3DDEVICE->GetDevice());
+	pShader->DrawShown(cShown);
 #endif
 	// Don't leak the VB or IB
 	PD3DDEVICE->SetStreamSource(0, 0, 0);

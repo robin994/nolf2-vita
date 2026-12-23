@@ -10,6 +10,9 @@
 //   space. Every unskinned shader transforms the position with that one
 //   matrix, so passes drawn over each other get the same depth.
 // - A colour is clamped to 0..1 after the lights and after each stage.
+// - The fragment shader has colours in half floats, which hold every value of
+//   a texture's or the screen's 8 bits; coordinates and what comes from them
+//   stay whole floats. The GPU does four halves where it does two floats.
 //
 // - The game's three pixel shaders (all of them ps.1.x) are written here by
 //   hand, known by the checksum of their tokens.
@@ -79,7 +82,7 @@ namespace
 		case D3DTA_DIFFUSE: return "d0";
 		case D3DTA_CURRENT: return nStage ? "cur" : "d0";
 		case D3DTA_TEXTURE: snprintf(t, sizeof(t), "t%u", nStage); return t;
-		case D3DTA_TFACTOR: return "fc[0]";
+		case D3DTA_TFACTOR: return "k0";
 		case D3DTA_SPECULAR: return "d1";
 		default: return "tmp";
 		}
@@ -177,10 +180,10 @@ namespace
 		{
 			for (UINT i = 0; i < NOLF2_PS_STAGES; ++i)
 				if (S.aStages[i].bSampled)
-					Add(sBody, "\tfloat4 t%u = @%u;\n", i, i);
+					Add(sBody, "\thalf4 t%u = @%u;\n", i, i);
 				else
-					Add(sBody, "\tfloat4 t%u = float4(0.0, 0.0, 0.0, 1.0);\n", i);
-			sBody += n == PS_SCREENGLOW ? "\tcur = saturate(fc[3] * t0 + fc[4] * t1 + fc[5] * t2 + fc[6] * t3);\n"
+					Add(sBody, "\thalf4 t%u = half4(0.0, 0.0, 0.0, 1.0);\n", i);
+			sBody += n == PS_SCREENGLOW ? "\tcur = saturate(half4(fc[3]) * t0 + half4(fc[4]) * t1 + half4(fc[5]) * t2 + half4(fc[6]) * t3);\n"
 				: "\tcur = (t0 + t1 + t2 + t3) * 0.25;\n";
 			return true;
 		}
@@ -196,8 +199,8 @@ namespace
 			sBody += "\tfloat3 n = @0.xyz * 2.0 - 1.0;\n"
 				"\tfloat3 nn = float3(dot(iT1.xyz, n), dot(iT2.xyz, n), dot(iT3.xyz, n));\n"
 				"\tfloat3 e = float3(iT1.w, iT2.w, iT3.w);\n"
-				"\tcur.rgb = saturate(d0.rgb * texCUBE(s3, nn * (2.0 * dot(nn, e)) - e * dot(nn, nn)).rgb * 2.0);\n"
-				"\tcur.a = saturate(fc[3].a * d0.a);\n";
+				"\tcur.rgb = saturate(d0.rgb * half3(texCUBE(s3, nn * (2.0 * dot(nn, e)) - e * dot(nn, nn)).rgb) * 2.0);\n"
+				"\tcur.a = saturate(half(fc[3].a) * d0.a);\n";
 			return true;
 		}
 		return false;
@@ -296,21 +299,21 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 			}
 			else
 				// No texture: opaque black, as the hardware of the time reads
-				Add(sBody, "\tfloat4 t%u = float4(0.0, 0.0, 0.0, 1.0);\n", i);
+				Add(sBody, "\thalf4 t%u = half4(0.0, 0.0, 0.0, 1.0);\n", i);
 		}
 		const std::string sColor = bBump ? std::string(i ? "cur.rgb" : "d0.rgb") : Op(S, c, t, i, false);
 		const std::string sAlpha = a == D3DTOP_DISABLE ? (i ? "cur.a" : "d0.a")
 			: c == D3DTOP_DOTPRODUCT3 ? "cur.r" : Op(S, a, t, i, true);
 		// The sample goes before the stage's own lines
 		if (S.aStages[i].bSampled)
-			Add(sBody, "\tfloat4 t%u = @%u;\n", i, i);
+			Add(sBody, "\thalf4 t%u = @%u;\n", i, i);
 		// A bump map's texel is u, v and luminance in blue, green and red, the
 		// first two signed with 128 added
 		if (const UINT nBump = S.aStages[i].nBump)
 			Add(sBody, "\tfloat2 e%u = (t%u.bg * 255.0 - 128.0) / 127.0;\n\tfloat2 b%u = float2(dot(e%u, fc[%u].xz), dot(e%u, fc[%u].yw));\n",
 				i, i, i, i, nBump, i, nBump);
 		if (i && S.aStages[i].bSampled && S.aStages[i - 1].nBump && s.aTSS[i - 1][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAPLUMINANCE)
-			Add(sBody, "\tt%u.rgb *= saturate(t%u.r * fc[%u].x + fc[%u].y);\n", i, i - 1, S.aStages[i - 1].nBump + 1, S.aStages[i - 1].nBump + 1);
+			Add(sBody, "\tt%u.rgb *= half(saturate(t%u.r * fc[%u].x + fc[%u].y));\n", i, i - 1, S.aStages[i - 1].nBump + 1, S.aStages[i - 1].nBump + 1);
 		Add(sBody, "\tr.rgb = saturate(%s);\n\tr.a = saturate(%s);\n", sColor.c_str(), sAlpha.c_str());
 		if (t[D3DTSS_RESULTARG] == D3DTA_TEMP)
 		{
@@ -626,7 +629,9 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	if (!sFog.empty()) sVar += "\tfloat @F : TEXCOORD7,\n";
 	std::string sVOut, sFIn;
 	for (size_t i = 0; i < sVar.size(); ++i)
-		if (sVar[i] == '@') { sVOut += 'o'; sFIn += 'i'; }
+		// The colours, in the fragment shader's 16 bits
+		if (!sVar.compare(i, 9, "float4 @D")) { sVOut += "float4 "; sFIn += "half4 "; i += 6; }
+		else if (sVar[i] == '@') { sVOut += 'o'; sFIn += 'i'; }
 		else if (sVar[i] == '\t') { sVOut += "\tout "; sFIn += '\t'; }
 		else { sVOut += sVar[i]; sFIn += sVar[i]; }
 
@@ -645,10 +650,11 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		S.sFragment += "\treturn float4(1.0, 0.0, 1.0, 1.0);\n}\n";
 		return;
 	}
-	if (bDiffuse) S.sFragment += "\tfloat4 d0 = iD0;\n";
-	if (bSpecular) S.sFragment += "\tfloat4 d1 = iD1;\n";
-	if (bTemp) S.sFragment += "\tfloat4 tmp = float4(0.0, 0.0, 0.0, 0.0);\n";
-	S.sFragment += nStages ? "\tfloat4 r, cur;\n" : "\tfloat4 cur = d0;\n";
+	if (bDiffuse) S.sFragment += "\thalf4 d0 = iD0;\n";
+	if (bSpecular) S.sFragment += "\thalf4 d1 = iD1;\n";
+	if (bTemp) S.sFragment += "\thalf4 tmp = half4(0.0, 0.0, 0.0, 0.0);\n";
+	if (sBody.find("k0") != std::string::npos) S.sFragment += "\thalf4 k0 = half4(fc[0]);\n";
+	S.sFragment += nStages ? "\thalf4 r, cur;\n" : "\thalf4 cur = d0;\n";
 	for (size_t i = 0; i < sBody.size(); ++i)
 		if (sBody[i] == '@')
 			S.sFragment += sSample[sBody[++i] - '0'];
@@ -662,12 +668,12 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		static const char* k_aFail[9] = { "", "", ">=", "!=", ">", "<=", "==", "<", "" };
 		const DWORD f = rs[D3DRS_ALPHAFUNC];
 		if (f >= D3DCMP_LESS && f <= D3DCMP_GREATEREQUAL)
-			Add(S.sFragment, "\tif (cur.a %s fc[1].a) discard;\n", k_aFail[f]);
+			Add(S.sFragment, "\tif (cur.a %s half(fc[1].a)) discard;\n", k_aFail[f]);
 		else
 			S.sFragment += "\tdiscard;\n";
 	}
 	if (!sFog.empty())
-		S.sFragment += "\tcur.rgb = lerp(fc[1].rgb, cur.rgb, " + sFog + ");\n";
+		S.sFragment += "\tcur.rgb = lerp(half3(fc[1].rgb), cur.rgb, half(" + sFog + "));\n";
 	S.sFragment += "\treturn cur;\n}\n";
 }
 
