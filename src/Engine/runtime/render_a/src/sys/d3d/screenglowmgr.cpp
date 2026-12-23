@@ -173,6 +173,9 @@ CScreenGlowMgr::CScreenGlowMgr() :
 	m_nFilterSize(0),
 	m_bFailedLoadingShader(false)
 {
+#ifdef NOLF2SRC_VITA
+	m_nPrepared = 0;
+#endif
 }
 
 //singleton access
@@ -189,9 +192,24 @@ bool CScreenGlowMgr::SupportsGlowShader()
 	return UpdateShader();
 }
 
+#ifdef NOLF2SRC_VITA
+void CScreenGlowMgr::PrepareGlow(uint32 nGlowTexWidth, uint32 nGlowTexHeight, const SceneDesc& Scene)
+{
+	UpdateShader();
+	m_nPrepared = UpdateGlowTexture(nGlowTexWidth, nGlowTexHeight) && RenderSceneToTexture(Scene) ? 1 : 2;
+}
+#endif
 //renders a screen glow over the screen with the specified texture dimensions
 bool CScreenGlowMgr::RenderScreenGlow(uint32 nGlowTexWidth, uint32 nGlowTexHeight, const SceneDesc& Scene)
 {
+#ifdef NOLF2SRC_VITA
+	const int nPrepared = m_nPrepared;
+	m_nPrepared = 0;
+	if(nPrepared == 2)
+		return false;
+	if(!nPrepared)
+	{
+#endif
 	//handle the shader. If the device can't run it, the blur falls back to the two texture
 	//approach (see RenderSceneToTexture), so this doesn't fail the glow
 	UpdateShader();
@@ -204,6 +222,9 @@ bool CScreenGlowMgr::RenderScreenGlow(uint32 nGlowTexWidth, uint32 nGlowTexHeigh
 	if(!RenderSceneToTexture(Scene))
 		return false;
 
+#ifdef NOLF2SRC_VITA
+	}
+#endif
 	//and finally apply the texture
 	if(!DisplayBlendedTexture())
 		return false;

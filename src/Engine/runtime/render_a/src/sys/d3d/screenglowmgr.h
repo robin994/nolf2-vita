@@ -29,6 +29,11 @@ public:
 	//renders a screen glow over the screen with the specified texture dimensions
 	bool	RenderScreenGlow(uint32 nGlowTexWidth, uint32 nGlowTexHeight, const SceneDesc& Scene);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: draws and blurs the glow's texture ahead of the frame;
+	// RenderScreenGlow then only puts it on the screen
+	void	PrepareGlow(uint32 nGlowTexWidth, uint32 nGlowTexHeight, const SceneDesc& Scene);
+#endif
 	//called when the device goes away to free device objects
 	void	FreeDeviceObjects();
 
@@ -106,6 +111,10 @@ private:
 
 	//determines if we already tried to acquire our pixel shader and failed
 	bool				m_bFailedLoadingShader;
+#ifdef NOLF2SRC_VITA
+	// Vita: 0 not made ahead, 1 made, 2 tried and failed
+	int					m_nPrepared;
+#endif
 
 	//the mapping for the render styles
 	CRenderStyleMap		m_RSMap;

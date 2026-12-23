@@ -405,6 +405,9 @@ void d3d_FullDrawScene(const ViewParams& Params, SceneDesc *pDesc)
 	{
 		d3d_GetVisibleSet()->ClearSet();
 		d3d_ProcessObjectList(pDesc->m_pObjectList, pDesc->m_ObjectListSize); 
+#ifdef NOLF2SRC_VITA
+		d3d_PrepareTextures(Params);
+#endif
 	}
 	else 
 	{

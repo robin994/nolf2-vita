@@ -9,6 +9,9 @@
 #include "setupmodel.h"
 #include "rendershadowlist.h"
 #ifdef NOLF2SRC_VITA
+#include "screenglowmgr.h"
+#endif
+#ifdef NOLF2SRC_VITA
 #include "nolf2_prof.h"
 #endif
 
@@ -181,6 +184,34 @@ static void d3d_CheckForDuplicateObjects(VisibleSet* pSet)
 }
 
 
+#ifdef NOLF2SRC_VITA
+// Vita: what is drawn to textures, before the screen. Halfway through the
+// frame, as on the PC, each leaves the screen's scene and comes back to it:
+// the GPU stores and loads the whole picture, and its depth, every time.
+// What they draw depends on the frame's objects only, not on the screen.
+static bool s_bModelInfoQueued;
+
+void d3d_PrepareTextures(const ViewParams& Params)
+{
+	s_bModelInfoQueued = false;
+	const bool bShadows = g_CV_ModelShadow_Proj_Enable.m_Val != 0, bGlow = g_CV_ScreenGlowEnable.m_Val != 0;
+	if (!bShadows && !bGlow)
+		return;
+	{
+		Nolf2Prof cProf(NOLF2_PROF_MODELINFO);
+		g_ModelDraw.QueueAllModelInfo();
+	}
+	s_bModelInfoQueued = true;
+	// The glow empties the list of shadows: not before it has been used
+	if (CRenderShadowList::GetSingleton().PrepareShadows(Params) && bGlow)
+	{
+		const uint32 nSize = g_CV_ScreenGlowTextureSize.m_Val;
+		CScreenGlowMgr::GetSingleton().PrepareGlow(nSize, nSize, *g_pSceneDesc);
+	}
+	g_Device.SetDefaultRenderStates();
+	d3d_SetD3DTransformStates(Params);
+}
+#endif
 void d3d_FlushObjectQueues(const ViewParams& Params)
 {
 	//this is static to prevent having to do allocations per frame
@@ -191,6 +222,7 @@ void d3d_FlushObjectQueues(const ViewParams& Params)
 
 	//make sure that the models are all setup
 #ifdef NOLF2SRC_VITA
+	if (!s_bModelInfoQueued)
 	{ Nolf2Prof cProf(NOLF2_PROF_MODELINFO);
 #endif
 	g_ModelDraw.QueueAllModelInfo();

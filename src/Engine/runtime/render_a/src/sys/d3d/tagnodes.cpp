@@ -409,6 +409,10 @@ void d3d_TagVisibleLeaves(const ViewParams& Params)
 		d3d_QueueObjectsInFrustum(Params);
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: shadows and glow draw to textures now, before the screen
+	d3d_PrepareTextures(Params);
+#endif
 	// Handle the new rendering path.
 	if (g_Device.m_pRenderWorld)
 	{

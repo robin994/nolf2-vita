@@ -1086,6 +1086,23 @@ Mai eseguiti finora: una sezione di mondo che brilla (in `c01s01` e `c12s01` son
 tutte nere) e un'ombra ortografica. Da provare anche un livello avviato dopo aver
 visto i loghi nella stessa sessione.
 
+**Ombre e bagliori prima dello schermo** (`d3d_PrepareTextures` in
+`drawobjects.cpp`). L'originale lascia la scena dello schermo a metà per ogni
+gruppo di ombre (una sola ombra sfumata per volta, con due texture) e poi per il
+bagliore: ogni volta la GPU salva e ricarica l'immagine, e con le ombre anche la
+profondità. Ora, messi in coda gli oggetti e prima di disegnare il mondo, si
+fanno tutte le texture; lo schermo è una scena sola. Venti posti per le texture
+delle ombre, creati al primo uso (un filmato di gioco chiede fino a 10 ombre);
+oltre quelli, o senza limite di ombre, si torna al vecchio ordine. La
+cancellazione dello schermo aspetta il suo primo disegno (`FlushClears`).
+Nella stessa inquadratura, con e senza: ciò che è fermo è identico al pixel.
+
+Sulla Vita, 10 s, ombre medie: `c01s01` filmato iniziale mediana 15,1 ms, 95%
+entro 16,2, 16 fotogrammi su 585 oltre 17,5 ms (prima 50 su 558); `c12s01`
+mediana 14,2, 95% entro 17,4, 27 su 581. Ombre e bagliori insieme: 21,0 ms nel
+filmato di `c01s01` (prima 28), circa 19 in `c12s01`; giocando, nella prima
+inquadratura di `c01s01`, 60 fps con circa 4 ms di margine.
+
 **Sulla Vita**, 2026-12-23. Forme di prova giuste (verso, facce nascoste,
 sfocatura, spostamento del bump); viste nel gioco l'ombra di un personaggio in
 `c01s01` (e la stessa inquadratura senza), il bagliore della cascata con gamma

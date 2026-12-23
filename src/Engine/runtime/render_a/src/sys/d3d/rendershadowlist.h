@@ -20,6 +20,14 @@ public:
 	//this will render all shadows in the queue to the world and flush it
 	void	RenderQueuedShadows(const ViewParams& Params);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: draws the queued shadows' textures ahead of the frame, so that
+	// RenderQueuedShadows need not leave the screen for them; false if they
+	// don't all fit, and it will do as it always did
+	bool	PrepareShadows(const ViewParams& Params);
+	// Whether they may not fit
+	static bool	MayNotFit();
+#endif
 	//this will empty all shadows out of the list
 	void	FlushShadows();
 
@@ -87,6 +95,12 @@ private:
 	//the size of the textures in our list
 	uint32								m_nTextureRes;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: while PrepareShadows runs; the shadows it made, and if blurred
+	bool								m_bPreparing;
+	uint32								m_nPrepared;
+	bool								m_bPreparedBlur;
+#endif
 	//flag indicating if we failed to load this pixel shader prior
 	static bool							s_bFailedPSHandle;
 

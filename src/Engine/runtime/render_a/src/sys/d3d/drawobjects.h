@@ -37,6 +37,10 @@ void d3d_TermObjectModules();
 
 void d3d_InitObjectQueues();
 void d3d_FlushObjectQueues(const ViewParams& Params);
+#ifdef NOLF2SRC_VITA
+// Vita: once all is queued and before anything is drawn
+void d3d_PrepareTextures(const ViewParams& Params);
+#endif
 
 // Object rendering wrapper for sorting
 class ObjectDrawer

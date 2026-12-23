@@ -1392,8 +1392,22 @@ namespace
 		CheckError("clear");
 	}
 
+	// The screen's clears wait for its first draw: the frame's textures are
+	// drawn in between, and clearing at once would make a scene of its own
+	bool g_bOnScreen = true, g_bScreenDrawn;
+	std::vector<BYTE> g_aClears;
+
+	void FlushClears()
+	{
+		g_bScreenDrawn = true;
+		for (size_t i = 0; i < g_aClears.size(); i += ((const Cmd*)&g_aClears[i])->nSize)
+			DoClear(*(const CmdClear*)&g_aClears[i]);
+		g_aClears.clear();
+	}
+
 	void DoTarget(const CmdTarget& c)
 	{
+		g_bOnScreen = !c.pObject;
 		glBindFramebuffer(GL_FRAMEBUFFER, c.pObject ? c.pObject->nFramebuffer : g_nScreen);
 		memset(&g_GL.Viewport, 0xff, sizeof(g_GL.Viewport));
 		memset(&g_GL.Scissor, 0xff, sizeof(g_GL.Scissor));
@@ -1497,6 +1511,9 @@ namespace
 	void DoPresent(const CmdPresent& c)
 	{
 		g_nFrame = c.nFrame;
+		if (!g_bScreenDrawn)
+			FlushClears();
+		g_bScreenDrawn = false;
 		if (g_nScreen)
 			ApplyGamma();
 		if (c.bCapture)
@@ -1600,8 +1617,17 @@ namespace
 				g_Sum.nUpload += Now() - nStart;
 				break;
 			}
-			case CMD_DRAW: DoDraw(*(const CmdDraw*)c); break;
-			case CMD_CLEAR: DoClear(*(const CmdClear*)c); break;
+			case CMD_DRAW:
+				if (g_bOnScreen && !g_bScreenDrawn)
+					FlushClears();
+				DoDraw(*(const CmdDraw*)c);
+				break;
+			case CMD_CLEAR:
+				if (g_bOnScreen && !g_bScreenDrawn)
+					g_aClears.insert(g_aClears.end(), (const BYTE*)c, (const BYTE*)c + c->nSize);
+				else
+					DoClear(*(const CmdClear*)c);
+				break;
 			case CMD_TARGET: DoTarget(*(const CmdTarget*)c); break;
 			case CMD_PRESENT: DoPresent(*(const CmdPresent*)c); break;
 			case CMD_FREE_TEXTURE: g_FreeTextures.push_back(((const CmdFree*)c)->pObject); break;

@@ -636,6 +636,11 @@ static CPixelShaderHandle s_hBlurPS;
 
 CRenderShadowList::CRenderShadowList()
 {
+#ifdef NOLF2SRC_VITA
+	m_bPreparing = false;
+	m_nPrepared = 0;
+	m_bPreparedBlur = false;
+#endif
 }
 
 CRenderShadowList::CRenderShadowList(const CRenderShadowList&)
@@ -813,6 +818,18 @@ void CRenderShadowList::RenderQueuedShadows(const ViewParams& Params)
 	CModernFrameSection cModernFrameSection(MFL_SHADOWS);
 #endif
 
+#ifdef NOLF2SRC_VITA
+	// Vita: their textures are ready
+	if(m_nPrepared && !m_bPreparing)
+	{
+		g_Device.SetDefaultRenderStates();
+		RenderTexturesOnWorld(Params, 0, m_nPrepared, m_bPreparedBlur);
+		m_nPrepared = 0;
+		m_cShadowList.clear();
+		g_Device.SetDefaultRenderStates();
+		return;
+	}
+#endif
 	//see if we need to sort our textures so that we only draw the N most prominant ones
 	uint32 nShadowsToRender;
 
@@ -871,6 +888,11 @@ void CRenderShadowList::RenderQueuedShadows(const ViewParams& Params)
 		}
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Vita: all at once, or not ahead
+	if(m_bPreparing && (nShadowsToRender * (bBlurShadows ? 2 : 1) > m_cTextureList.size()))
+		return;
+#endif
 	//we need to make sure and save our render targets
 	LPDIRECT3DSURFACE8 pDepthStencilBuffer	= NULL;
 	LPDIRECT3DSURFACE8 pPrevRenderTarget	= NULL;
@@ -948,6 +970,18 @@ void CRenderShadowList::RenderQueuedShadows(const ViewParams& Params)
 	g_RenderStateMgr.SetTransform(D3DTS_PROJECTION,&PrevProjMatrix);
 	g_RenderStateMgr.SetTransform(D3DTS_WORLDMATRIX(0),&mIdentity);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the world comes after
+	if(m_bPreparing)
+	{
+		m_nPrepared		= nShadowsToRender;
+		m_bPreparedBlur	= bBlurShadows;
+		pPrevRenderTarget->Release();
+		pDepthStencilBuffer->Release();
+		g_Device.SetDefaultRenderStates();
+		return;
+	}
+#endif
 	//see if we have any leftover
 	if(nStartShadow < nShadowsToRender)
 	{
@@ -965,6 +999,30 @@ void CRenderShadowList::RenderQueuedShadows(const ViewParams& Params)
 	g_Device.SetDefaultRenderStates();
 }
 
+#ifdef NOLF2SRC_VITA
+bool CRenderShadowList::PrepareShadows(const ViewParams& Params)
+{
+	m_nPrepared = 0;
+	if(m_cShadowList.empty())
+		return true;
+	m_bPreparing = true;
+	RenderQueuedShadows(Params);
+	m_bPreparing = false;
+	return m_nPrepared || m_cShadowList.empty();
+}
+
+// Vita: places for the ten shadows of a cutscene, the most the game asks for,
+// blurred (two each). A texture is made when its place is first used
+static const uint32 k_nPlaces = 20;
+
+static uint32 GetNumShadowTextures() { return k_nPlaces; }
+
+bool CRenderShadowList::MayNotFit()
+{
+	const int nShadows = g_CV_ModelShadow_Proj_MaxShadowsPerFrame.m_Val;
+	return nShadows < 0 || nShadows * (g_CV_ModelShadow_Proj_BlurShadows.m_Val ? 2u : 1u) > k_nPlaces;
+}
+#endif
 //call this to free all memory associated with the shadow list. This will require it to grow
 //again, but is a good chance to clean up after some level that used a lot of models
 //and caused it to grow too large
@@ -1001,11 +1059,19 @@ void CRenderShadowList::FreeShadowTextures()
 void CRenderShadowList::UpdateTextureList()
 {
 	//see if we need to resize our list
+#ifdef NOLF2SRC_VITA
+	if( (GetNumShadowTextures() != m_cTextureList.size()) ||
+#else
 	if( ((uint32)g_CV_ModelShadow_Proj_NumTextures.m_Val != m_cTextureList.size()) ||
+#endif
 		((uint32)g_CV_ModelShadow_Proj_TextureRes.m_Val != m_nTextureRes))
 	{
 		//determine how many we should actually create
+#ifdef NOLF2SRC_VITA
+		uint32 nNumTextures = GetNumShadowTextures();
+#else
 		uint32 nNumTextures = LTMIN(MAX_SHADOW_TEXTURES, (uint32)g_CV_ModelShadow_Proj_NumTextures.m_Val);
+#endif
 		uint32 nDesiredTextureRes = LTCLAMP(g_CV_ModelShadow_Proj_TextureRes.m_Val, MIN_SHADOW_TEXTURE_SIZE, MAX_SHADOW_TEXTURE_SIZE);
 
 		//round it down to the nearest power of 2
@@ -1400,5 +1466,10 @@ void CRenderShadowList::QueueShadow(ModelInstance* pInstance, const LTVector& vM
 //this will empty all shadows out of the list
 void CRenderShadowList::FlushShadows()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the glow, drawn ahead too, empties the list: not of these
+	if(m_nPrepared)
+		return;
+#endif
 	m_cShadowList.clear();
 }
