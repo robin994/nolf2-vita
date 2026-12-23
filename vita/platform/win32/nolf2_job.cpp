@@ -2,10 +2,13 @@
 
 #include "nolf2_job.h"
 #include "nolf2_prof.h"
+#include "nolf2_shown.h"
 
 #include <psp2/kernel/threadmgr.h>
 
 #include <atomic>
+
+extern "C" { const float (*g_pNolf2Sides)[4]; void (*g_pfnNolf2SnowWait)(); }
 
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 

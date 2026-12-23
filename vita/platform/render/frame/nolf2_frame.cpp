@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <vector>
 
+extern "C" { SceUID g_nNolf2BackendThread = -1; }	// for the sampler
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 const void* g_pNolf2Backend = NULL;
@@ -167,7 +168,7 @@ bool nolf2_frame_init()
 		return true;
 	g_Work = sceKernelCreateSema("nolf2 frame work", 0, 0, 2, NULL);
 	g_Free = sceKernelCreateSema("nolf2 frame free", 0, 0, 2, NULL);
-	const SceUID n = sceKernelCreateThread("nolf2_scene", Backend, 0x10000100, 1024 * 1024, 0, SCE_KERNEL_CPU_MASK_USER_2, NULL);
+	const SceUID n = g_nNolf2BackendThread = sceKernelCreateThread("nolf2_scene", Backend, 0x10000100, 1024 * 1024, 0, SCE_KERNEL_CPU_MASK_USER_2, NULL);
 	if (g_Work < 0 || g_Free < 0 || n < 0 || sceKernelStartThread(n, 0, NULL) < 0)
 	{
 		nolf2_log("frame: no backend (0x%08x), the game thread draws", (unsigned)n);

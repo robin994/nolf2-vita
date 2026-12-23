@@ -36,6 +36,8 @@ extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1,
 extern ModelDraw g_ModelDraw;
 int d3d_RenderScene(SceneDesc* pDesc);
 void d3d_CaptureVolumeEffect(LTVolumeEffect* pClone);
+uint32 d3d_StartSnow();
+void d3d_SetSnow(uint32 nScene, bool bWait);
 
 bool g_bNolf2Capturing;
 
@@ -68,6 +70,7 @@ namespace
 		CRenderModelInfoList::TModelInfoList aModels;
 		CRenderShadowList::TShadowList aShadows;
 		CD3D_RenderWorld::SFrameOccluders Occluders;
+		uint32 nSnow;
 	};
 	// One a packet, and one being filled
 	Scene g_aScenes[3];
@@ -115,9 +118,12 @@ namespace
 		CRenderModelInfoList::GetSingleton().Swap(p->aModels);
 		CRenderShadowList::GetSingleton().SwapShadows(p->aShadows);
 		g_Device.m_pRenderWorld->GetFrameOccludersOfSide().Swap(p->Occluders);
+		const uint32 nSnow = p->nSnow;
 		p->bBusy.store(false);
 
+		d3d_SetSnow(nSnow, false);
 		d3d_RenderScene(&g_BackendDesc);
+		d3d_SetSnow(nSnow, true);
 	}
 
 	// --- Copies ------------------------------------------------------------
@@ -466,6 +472,7 @@ namespace
 		}
 
 		g_Device.m_pRenderWorld->GetFrameOccludersOfSide().Swap(pOut->Occluders);
+		pOut->nSnow = d3d_StartSnow();
 	}
 }
 

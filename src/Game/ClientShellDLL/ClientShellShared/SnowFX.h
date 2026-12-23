@@ -77,6 +77,13 @@ public:
 
 	// fill in a vertex buffer with procedurally generated particles
 	bool FillVertexBuffer( void* pVertexBufferData, void* pLightingData, uint32 nVBNumVerts, uint32 nPrevFilledVerts, uint32& nNumFilledVerts );
+#ifdef NOLF2SRC_VITA
+	// Vita: the same, without the particles that change no pixel
+	bool FillShown( const float (*pSides)[4], void* pVertexBufferData, void* pLightingData, uint32 nVBNumVerts, uint32 nPrevFilledVerts, uint32& nNumFilledVerts );
+	uint32 m_NextParticle;					// where its next round starts
+	uint32 m_ShownTime;						// the parent's clock and the level of detail of the scene
+	float m_ShownLOD;						// being filled, while the game goes on
+#endif
 
 private:
 	bool m_Active;							// true if this airspace is currently active (visible and containing particles)

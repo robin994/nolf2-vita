@@ -1224,3 +1224,53 @@ quindi 14,3 ms. Quel tratto è da capire.
 
 `nolf2_prepare` sul core 3 non conviene: 136 fotogrammi oltre su 654, contro 84
 su 639, perché toglie tempo ai lavori del gioco.
+
+### Verso i 60 fps fissi alla qualità massima (2026-12-23)
+
+Misure sulla Vita. `NOLF2_GPU_PROF=ON` (`vita/platform/gpu_prof.c`) dà il tempo
+della GPU scena per scena.
+
+**GPU.** `c01s01`, stessa vista, giocatore fermo: da 18,3 ms a 14,0-14,6.
+
+- Colori degli shader in `half4`, coordinate in `float`: 16,7 ms.
+- Ombre disegnate solo dove possono scurire: triangoli filtrati e rettangolo di
+  ritaglio esatto. Su Vita3K circa 7,9 milioni di punti controllati, nessuno
+  perso.
+
+**Log.** `log.txt` veniva scritto sulla scheda riga per riga dal thread del
+gioco. Ora va in memoria e lo scrive `nolf2_log` ogni 100 ms. In `c01s01` i
+fotogrammi oltre 17,5 ms passano da 96 su 1610 a 30 su 1856 (altra prova, stesso
+livello: 18 su 1770).
+
+**Particelle.** Una draw che usa pochi vertici di un buffer dinamico spediva
+tutto il buffer: in `c12s01` 2-3 MB a fotogramma, ora 0-4 KB.
+
+**Neve.** In `c03s01` sono circa 19000 triangoli a fotogramma, copiati quattro
+volte. Ora (`SnowFX.cpp`, `drawvolumeeffects.cpp`):
+
+- si saltano quelli fuori dall'inquadratura e quelli con alpha 0, che l'alpha
+  test scarta: ne resta circa il 44%. Confronto con la lista completa su Vita3K:
+  21 milioni di triangoli con il primo filtro e 13,5 con la versione NEON,
+  nessuno perso, gli altri identici byte per byte;
+- li genera il core 3, a zone, mentre il gioco prosegue; chi ne ha bisogno (il
+  renderer per disegnarli, il gioco per liberarli) finisce le zone rimaste;
+- vanno direttamente nella memoria della GPU (`nolf2_r_verts`, blocchi che
+  cambiano proprietario), scritti una volta sola. Senza un blocco libero si usa
+  il pacchetto.
+
+| `c03s01`, mediane di 4 s | prima | dopo |
+|---|---|---|
+| fotogramma | 27,7-30,5 ms | 15,0-17,9 ms |
+| copia della scena | 10,9 ms | 1,2-1,3 ms |
+| caricamenti | 7,4-7,5 ms | 0 |
+| backend | 28,0-28,7 ms | 16,7 ms |
+
+Nel giro "dopo" le scene d'ombra erano 2 invece di 4. A parità di ombre (2),
+l'ultimo passo da solo porta il backend da 18,4 a 16,7 ms.
+
+**Restano sopra 16,7 ms:** `c03s01` in parte (71 fotogrammi su 147 in una
+finestra) e i tratti con circa 860 draw di `c12s01` (18-19 ms). Lì il limite è
+il backend insieme al thread del gioco, non la GPU (10-13 ms).
+
+Due ipotesi scartate dalle misure, non inserite: i modelli ad animazione di
+vertici e le luci che lampeggiano non c'entravano con i caricamenti.

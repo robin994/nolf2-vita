@@ -94,6 +94,8 @@ void nolf2_r_clear(IDirect3DDevice8*, DWORD, const D3DRECT*, DWORD, D3DCOLOR, fl
 void nolf2_r_set_target(IDirect3DDevice8*) { ++g_Sum.nTargets; }
 void nolf2_r_keep_depth(bool) {}
 void nolf2_r_region(const RECT*) {}
+BYTE* nolf2_r_verts(UINT) { return NULL; }
+void nolf2_r_verts_done(BYTE*) {}
 void nolf2_r_gamma(const D3DGAMMARAMP*) {}
 
 void nolf2_r_present(IDirect3DDevice8*)

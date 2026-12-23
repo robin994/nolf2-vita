@@ -14,6 +14,10 @@
 #include "SnowFX.h"
 #include "iltclient.h"
 #include "GameClientShell.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_shown.h"
+#include <arm_neon.h>
+#endif
 
 
 //#define SNOWFX_PROFILE_ACTIVATION			// if defined, airspace activation times will be displayed in the console
@@ -87,6 +91,9 @@ CSnowFX::CSnowFX() : CSpecialFX()
 
 CSnowFX::~CSnowFX()
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_snow_wait();	// Vita: the last scene's particles may still be filled
+#endif
 	if( m_hstrTextureName && m_pClientDE )
 	{
 		m_pClientDE->FreeString( m_hstrTextureName );
@@ -518,6 +525,9 @@ void CSnowFXAirspace::Init( CSnowFX* parent, const LTVector& pos, const LTVector
 
 bool CSnowFXAirspace::UpdateDensity( void )
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_snow_wait();	// Vita: the last scene's particles may still be filled
+#endif
 	float relVolume = (m_Dims.x / 256.0f) * (m_Dims.y / 256.0f) * (m_Dims.z / 256.0f);
 	m_NumParticles = (uint32)(m_Parent->m_fDensity * m_Parent->m_fDensityScale * relVolume);
 
@@ -597,6 +607,10 @@ static inline bool TestParticleBlocker( const LTVector& pos, uint32 numEdges, co
 
 bool CSnowFXAirspace::Activate( float detail )
 {
+#ifdef NOLF2SRC_VITA
+	if( !m_Active )
+		nolf2_snow_wait();	// Vita: the last scene's particles may still be filled
+#endif
 	// update the LOD
 	ASSERT( detail > 0.0f && detail <= 1.0f );
 	m_LOD = detail;
@@ -718,6 +732,9 @@ bool CSnowFXAirspace::Deactivate( void )
 	if( !m_Active )
 		return true;
 
+#ifdef NOLF2SRC_VITA
+	nolf2_snow_wait();	// Vita: the last scene's particles may still be filled
+#endif
 	g_pCommonLT->SetObjectFlags( m_Effect, OFT_Flags, 0, FLAG_VISIBLE );
 	m_Parent->freeEffects.push_front( m_Effect );
 	m_Effect = NULL;
@@ -736,8 +753,154 @@ bool CSnowFXAirspace::Deactivate( void )
 }
 
 
+#ifdef NOLF2SRC_VITA
+// Vita: FillVertexBuffer without the particles out of the view and those with
+// no alpha, which the alpha test drops: a snowfall is 20000 triangles, and few
+// of them are on the screen. The others are the same, in the same order. It
+// fills nothing only when there are no more
+bool CSnowFXAirspace::FillShown( const float (*pSides)[4], void* pVertexBufferData, void* pLightingData, uint32 nVBNumVerts, uint32 nPrevFilledVerts, uint32& nNumFilledVerts )
+{
+	DynamicParticleVertex* curVert = (DynamicParticleVertex*)pVertexBufferData;
+	DynamicParticleVertex* const endVert = curVert + nVBNumVerts / 3 * 3;
+	const bool lit = m_Parent->m_bUseLighting;
+	DynamicParticleLightingData* curLight = (DynamicParticleLightingData*)pLightingData;
+	const LTVector ambient = m_Parent->m_vAmbientColor;
+
+	const double seconds = m_ShownTime / 10000.0;
+	const double fallRate = (m_Parent->m_fFallRate * seconds / m_Dims.y);
+	const uint32 tumbleOffset = (uint32)(m_Parent->m_fTumbleRate * seconds * SNOWFX_TABLESIZE) % SNOWFX_TABLESIZE;
+
+	const float particleSize = m_Parent->m_fParticleRadius * m_Parent->m_fParticleSizeScale;
+	const float tumbleRadius = m_Parent->m_fTumbleRadius;
+	const float yOffset = (float)fmod( fallRate, 2.0 );
+	const uint32 initialColor = m_Parent->m_nAmbientColor;
+	const uint8 baseAlpha = (uint8)(m_ShownLOD * 0xff);
+	const uint32 baseAlphaShifted = baseAlpha << 24;
+	// how far its corners are from where it is before it tumbles
+	const float radius = (float)fabs( tumbleRadius ) + (float)fabs( particleSize ) * 1.4143f + 0.1f;
+
+	const CSnowFXParticle* const particles = m_Particles;
+	const float* const minY = m_MinY;
+	const uint32 numParticles = m_NumParticles;
+	const LTVector center = m_Pos, dims = m_Dims;
+	LTVector pos;
+
+	// four at a time, with some room to spare, those the loop below would skip
+	static_assert( sizeof( CSnowFXParticle ) == 16, "x, y, z and id" );
+	const float32x4_t dimX = vdupq_n_f32( dims.x ), dimY = vdupq_n_f32( dims.y ), dimZ = vdupq_n_f32( dims.z );
+	const float32x4_t centerX = vdupq_n_f32( center.x ), centerY = vdupq_n_f32( center.y ), centerZ = vdupq_n_f32( center.z );
+	const float32x4_t offsetY = vdupq_n_f32( yOffset ), bottom = vdupq_n_f32( -1.0f ), two = vdupq_n_f32( 2.0f );
+	const float32x4_t slack = vdupq_n_f32( 1.0f );
+	float32x4_t sideX[4], sideY[4], sideZ[4], sideD[4];
+	for( int side = 0; side < 4; ++side )
+	{
+		sideX[side] = vdupq_n_f32( pSides[side][0] );
+		sideY[side] = vdupq_n_f32( pSides[side][1] );
+		sideZ[side] = vdupq_n_f32( pSides[side][2] );
+		sideD[side] = vdupq_n_f32( pSides[side][3] - radius - 1.0f );
+	}
+	uint32 wanted = 0, wantedEnd = 0;		// a bit for each particle up to wantedEnd
+
+	uint32 i = nPrevFilledVerts ? m_NextParticle : 0;
+	for( ; i < numParticles && curVert != endVert; ++i )
+	{
+		if( i >= wantedEnd && i + 4 <= numParticles )
+		{
+			__builtin_prefetch( &particles[i + 16] );
+			const float32x4x4_t four = vld4q_f32( (const float*)&particles[i] );
+			float32x4_t y = vsubq_f32( four.val[1], offsetY );
+			y = vbslq_f32( vcltq_f32( y, bottom ), vaddq_f32( y, two ), y );
+			y = vmlaq_f32( centerY, y, dimY );
+			const float32x4_t x = vmlaq_f32( centerX, four.val[0], dimX );
+			const float32x4_t z = vmlaq_f32( centerZ, four.val[2], dimZ );
+			uint32x4_t in = vcgeq_f32( vaddq_f32( y, slack ), vld1q_f32( &minY[i] ) );
+			for( int side = 0; side < 4; ++side )
+				in = vandq_u32( in, vcgeq_f32( vmlaq_f32( vmlaq_f32( vmulq_f32( x, sideX[side] ), y, sideY[side] ), z, sideZ[side] ), sideD[side] ) );
+			const uint32 bytes = vget_lane_u32( vreinterpret_u32_u8( vmovn_u16( vcombine_u16( vmovn_u32( in ), vdup_n_u16( 0 ) ) ) ), 0 );
+			if( !bytes )
+			{
+				i += 3;
+				continue;
+			}
+			wanted = (bytes & 1) | ((bytes >> 7) & 2) | ((bytes >> 14) & 4) | ((bytes >> 21) & 8);
+			wantedEnd = i + 4;
+		}
+		if( i < wantedEnd && !(wanted & (1 << (3 - (wantedEnd - 1 - i)))) )
+			continue;
+		float curY = particles[i].pos.y - yOffset;
+		if( curY  < -1.0f )
+			curY += 2.0f;
+		pos.y = center.y + curY * dims.y;
+
+		const float alpha = (1.0f - curY) * 2.5f;
+		uint32 color;
+		if( alpha < 1.0f )
+			color = initialColor | ((uint32)(alpha*baseAlpha)<<24);
+		else
+			color = initialColor | baseAlphaShifted;
+		if( pos.y < minY[i] )
+			color = initialColor;
+		if( !(color & 0xff000000) )
+			continue;
+
+		pos.x = center.x + particles[i].pos.x * dims.x;
+		pos.z = center.z + particles[i].pos.z * dims.z;
+		if( !nolf2_shown( pSides, pos.x, pos.y, pos.z, radius ) )
+			continue;
+
+		uint32 tmpInt = particles[i].id;
+		const float zRotOffset = particleSize * sinTable[tmpInt];
+		const float xRotOffset = particleSize * sinTable[tmpInt + SNOWFX_COSOFFSET];
+		tmpInt = (rndTable[tmpInt] + tumbleOffset) % SNOWFX_TABLESIZE;
+		pos.x += tumbleRadius * sinTable[tmpInt + SNOWFX_COSOFFSET];
+		pos.z += tumbleRadius * sinTable[tmpInt];
+
+		curVert[0].x = pos.x - xRotOffset;
+		curVert[0].y = pos.y + particleSize;
+		curVert[0].z = pos.z - zRotOffset;
+		curVert[0].color = color;
+		curVert[0].u = 0.0f;
+		curVert[0].v = -1.0f;
+		curVert[1].x = pos.x - xRotOffset;
+		curVert[1].y = pos.y - particleSize;
+		curVert[1].z = pos.z - zRotOffset;
+		curVert[1].color = color;
+		curVert[1].u = 0.0f;
+		curVert[1].v = 1.0f;
+		curVert[2].x = pos.x + xRotOffset;
+		curVert[2].y = pos.y - particleSize;
+		curVert[2].z = pos.z + zRotOffset;
+		curVert[2].color = color;
+		curVert[2].u = 2.0f;
+		curVert[2].v = 1.0f;
+		curVert += 3;
+		if( lit )
+		{
+			curLight->pos = pos;
+			curLight->alpha = color;
+			curLight->acc = ambient;
+			++curLight;
+		}
+	}
+	m_NextParticle = i;
+	nNumFilledVerts = curVert - (DynamicParticleVertex*)pVertexBufferData;
+	return i >= numParticles;
+}
+#endif
 bool CSnowFXAirspace::FillVertexBuffer( void* pVertexBufferData, void* pLightingData, uint32 nVBNumVerts, uint32 nPrevFilledVerts, uint32& nNumFilledVerts )
 {
+#ifdef NOLF2SRC_VITA
+	if( g_pNolf2Sides && !pVertexBufferData )
+	{
+		// how many there may be; as they are now
+		m_ShownTime = m_Parent->m_nInternalTime;
+		m_ShownLOD = m_LOD;
+		nNumFilledVerts = m_NumParticles * 3;
+		return true;
+	}
+	if( g_pNolf2Sides )
+		return FillShown( g_pNolf2Sides, pVertexBufferData, pLightingData, nVBNumVerts, nPrevFilledVerts, nNumFilledVerts );
+#endif
 	DynamicParticleVertex* curVert = (DynamicParticleVertex*)pVertexBufferData;
 
 	uint32 numTris = nVBNumVerts / 3;

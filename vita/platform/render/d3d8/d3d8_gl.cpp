@@ -1406,6 +1406,59 @@ namespace
 		CheckError("clear");
 	}
 
+	// nolf2_r_verts. The drawing thread makes the blocks, all it is asked for at
+	// once, and frees them when nobody has asked for long; a block changes
+	// hands by its state
+	struct Block
+	{
+		enum { NONE, MAKING, FREE, TAKEN, DRAWN };
+		std::atomic<int> nState;
+		GLObject Object;
+		BYTE* pBits;
+		UINT nBytes, nFrame;	// nFrame: DRAWN: the last that reads it
+	};
+	enum { k_nBlocks = 7 };	// recorded, in the backend, drawn, and the GPU's
+	Block g_aBlocks[k_nBlocks];
+	std::atomic<UINT> g_nWantBytes(0), g_nWantAge(0);
+
+	void DoBlocks()
+	{
+		const UINT nWant = ++g_nWantAge > 600 ? 0 : g_nWantBytes.load();
+		if (!nWant)
+			g_nWantBytes.store(0);
+		bool bMade = false;	// one a frame
+		for (Block& b : g_aBlocks)
+		{
+			int n = b.nState.load();
+			if (n == Block::DRAWN && g_nFrame - b.nFrame >= 4)
+				b.nState.store(n = Block::FREE);
+			if (n == Block::FREE && (!nWant || b.nBytes < nWant) && b.nState.compare_exchange_strong(n, Block::MAKING))
+			{
+				glDeleteBuffers(1, &b.Object.nName);
+				b.Object.nName = 0;
+				b.pBits = NULL;
+				b.nState.store(n = Block::NONE);
+			}
+			if (n != Block::NONE || !nWant || bMade)
+				continue;
+			bMade = true;
+			glGenBuffers(1, &b.Object.nName);
+			glBindBuffer(GL_ARRAY_BUFFER, b.Object.nName);
+			glBufferData(GL_ARRAY_BUFFER, nWant, NULL, GL_STATIC_DRAW);
+			b.pBits = (BYTE*)glMapBuffer(GL_ARRAY_BUFFER, GL_WRITE_ONLY);
+			glUnmapBuffer(GL_ARRAY_BUFFER);
+			if (glGetError() != GL_NO_ERROR || !b.pBits)
+			{
+				glDeleteBuffers(1, &b.Object.nName);
+				b.Object.nName = 0;
+				g_nWantBytes.store(0);
+				continue;
+			}
+			b.nBytes = nWant;
+			b.nState.store(Block::FREE);
+		}
+	}
+
 	// The screen's clears wait for its first draw: the frame's textures are
 	// drawn in between, and clearing at once would make a scene of its own
 	bool g_bOnScreen = true, g_bScreenDrawn;
@@ -1553,6 +1606,7 @@ namespace
 			delete g_FreeBuffers[i];
 		}
 		g_FreeBuffers.clear();
+		DoBlocks();
 		CheckError("present");
 		g_Sum.nPresent += Now() - nStart;
 		if (c.bReport)
@@ -1811,7 +1865,16 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 		}
 	}
 	GLObject *pVB = NULL, *pIB = NULL;
-	if (bOK && !d.pVerts)
+	if (d.pVerts && !d.bIndexed)
+		for (Block& b : g_aBlocks)
+			if (b.nState.load() == Block::TAKEN && (const BYTE*)d.pVerts >= b.pBits && (const BYTE*)d.pVerts < b.pBits + b.nBytes)
+			{
+				d.nStart += ((const BYTE*)d.pVerts - b.pBits) / d.nStride;
+				d.pVerts = NULL;
+				pVB = &b.Object;
+				break;
+			}
+	if (bOK && !d.pVerts && !pVB)
 		bOK = (pVB = SendBuffer(s.aStreams[0].p, false)) != NULL;
 	if (bOK && d.bIndexed && !d.pIndices)
 		bOK = (pIB = SendBuffer(s.pIndices, true)) != NULL;
@@ -1967,6 +2030,41 @@ void nolf2_r_keep_depth(bool bKeep)
 	CmdCall* c = Push<CmdCall>(CMD_CALL);
 	c->pArg = (void*)(uintptr_t)bKeep;
 	c->pfn = [](void* p) { g_bKeepDepth = p != NULL; };	// from the next frame
+}
+
+BYTE* nolf2_r_verts(UINT nBytes)
+{
+	const UINT nWant = (nBytes + nBytes / 4 + 0x3ffff) & ~0x3ffff;
+	if (g_nWantBytes.load() < nBytes)
+		g_nWantBytes.store(nWant);
+	g_nWantAge.store(0);
+	for (Block& b : g_aBlocks)
+	{
+		int n = Block::FREE;
+		if (!b.nState.compare_exchange_strong(n, Block::TAKEN))
+			continue;
+		if (b.nBytes >= nBytes)
+			return b.pBits;
+		b.nState.store(Block::FREE);
+	}
+	return NULL;
+}
+
+void nolf2_r_verts_done(BYTE* pBlock)
+{
+	for (Block& b : g_aBlocks)
+		if (b.nState.load() == Block::TAKEN && b.pBits == pBlock)
+		{
+			Lock l;
+			CmdCall* c = Push<CmdCall>(CMD_CALL);
+			c->pArg = &b;
+			c->pfn = [](void* p)
+			{
+				((Block*)p)->nFrame = g_nFrame + 1;	// g_nFrame: the last presented
+				((Block*)p)->nState.store(Block::DRAWN);
+			};
+			return;
+		}
 }
 
 void nolf2_r_region(const RECT* p)

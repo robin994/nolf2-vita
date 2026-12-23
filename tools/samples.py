@@ -19,7 +19,7 @@ def main():
     t = []
     for l in subprocess.run([NM, "-nC", sys.argv[2]], capture_output=True, text=True, check=True).stdout.splitlines():
         p = l.split(" ", 2)
-        if len(p) == 3 and p[1] in "tTwW" and not p[2].startswith("$"):
+        if len(p) == 3 and p[0] and p[1] in "tTwW" and not p[2].startswith("$"):
             t.append((int(p[0], 16) & ~1, p[2]))
     move = (v[0] & ~1) - next(a for a, n in t if n.startswith("nolf2_start_sampler("))
     at = [a for a, _ in t]

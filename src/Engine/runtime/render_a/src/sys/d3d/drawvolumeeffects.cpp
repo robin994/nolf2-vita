@@ -15,6 +15,10 @@
 #include "rendererconsolevars.h"
 #ifdef NOLF2SRC_VITA
 #include "nolf2_frame.h"
+#include "nolf2_shown.h"
+#include "nolf2_job.h"
+#include <atomic>
+#include <psp2/kernel/threadmgr.h>
 #include <vector>
 #endif
 
@@ -100,6 +104,9 @@ static uint32 g_nDynamicParticlesDrawn = 0;
 //------------------------------
 
 // draw dynamic particles effect
+#ifdef NOLF2SRC_VITA
+static bool DrawCapturedTris(LTVolumeEffect* pEffect);
+#endif
 static void DrawDynamicParticles(const ViewParams& Params, LTVolumeEffect* pEffect )
 {
 	bool lighting = (pEffect->m_DPLighting != VolumeEffectInfo::kNone );
@@ -193,6 +200,10 @@ static void DrawDynamicParticles(const ViewParams& Params, LTVolumeEffect* pEffe
 	if( lighting )
 		CreateLightList( pEffect, lightList );
 
+#ifdef NOLF2SRC_VITA
+	if (DrawCapturedTris(pEffect))
+		return;
+#endif
 	// keep filling the vertex buffer until this there are no more verts in this effect
 	while( !done )
 	{
@@ -554,6 +565,142 @@ static bool CapturedUpdate(void* pUser, void* pVB, void*, uint32 nVBNumVerts, ui
 	return nPrevFilledVerts + nNumFilledVerts >= pVerts->m_nVerts;
 }
 
+// The snowfalls of a scene are filled after it is copied, straight into the
+// packet, while the game goes on: by the fourth core, and by who needs them
+// (the backend to draw them, the game to free them) and does not find them
+// done. One scene at a time
+struct SSnowfall
+{
+	SCapturedVerts			m_cVerts;	// first: the effect's m_DPUserData
+	VolumeEffectDPUpdateFn	m_pfnFill;
+	void*					m_pUser;
+	uint32					m_nMax;
+};
+
+struct SSnow
+{
+	enum { k_nMax = 256 };
+	SSnowfall*				m_aFalls[k_nMax];
+	uint32					m_nCaptured;			// the scene being copied's
+	float					m_aSides[4][4];
+	std::atomic<uint32>		m_nNext;	// how many << 16 | the next to fill: read as one
+	std::atomic<uint32>		m_nLeft;
+	std::atomic<uint32>		m_nStarted, m_nDone;	// scenes
+};
+static SSnow g_cSnow;
+static uint32 g_nBackendSnow;	// the scene being drawn's
+static BYTE* g_apSnowBlocks[8];	// by scene: the GPU's memory it is in, or NULL
+BYTE* nolf2_r_verts(UINT nBytes);
+void nolf2_r_verts_done(BYTE* pBlock);
+
+static void GetSides(float (*pSides)[4])
+{
+	static const int k_aSides[4] = { CPLANE_LEFT_INDEX, CPLANE_RIGHT_INDEX, CPLANE_TOP_INDEX, CPLANE_BOTTOM_INDEX };
+	for (int nSide = 0; nSide < 4; ++nSide)
+	{
+		const LTPlane& cPlane = g_ViewParams.m_ClipPlanes[k_aSides[nSide]];
+		pSides[nSide][0] = cPlane.m_Normal.x;
+		pSides[nSide][1] = cPlane.m_Normal.y;
+		pSides[nSide][2] = cPlane.m_Normal.z;
+		pSides[nSide][3] = cPlane.m_Dist;
+	}
+}
+
+static void FillSnow()
+{
+	for (;;)
+	{
+		const uint32 nNow = g_cSnow.m_nNext.load();
+		if ((nNow & 0xffff) >= nNow >> 16)
+			return;
+		const uint32 nNext = g_cSnow.m_nNext.fetch_add(1), n = nNext & 0xffff;
+		if (n >= nNext >> 16)
+			return;
+		SSnowfall* p = g_cSnow.m_aFalls[n];
+		p->m_pfnFill(p->m_pUser, p->m_cVerts.m_pVerts, NULL, p->m_nMax, 0, p->m_cVerts.m_nVerts);
+		if (g_cSnow.m_nLeft.fetch_sub(1) == 1)
+		{
+			g_pNolf2Sides = NULL;
+			g_cSnow.m_nDone.store(g_cSnow.m_nStarted.load());
+		}
+	}
+}
+
+static void WaitForSnow(uint32 nScene)
+{
+	if ((int32)(g_cSnow.m_nDone.load() - nScene) >= 0)
+		return;
+	FillSnow();
+	while ((int32)(g_cSnow.m_nDone.load() - nScene) < 0)
+		sceKernelDelayThread(20);
+}
+
+static void WaitForLastSnow() { WaitForSnow(g_cSnow.m_nStarted.load()); }
+
+// After the last effect of a scene is captured: which one it is
+uint32 d3d_StartSnow()
+{
+	const uint32 nFalls = g_cSnow.m_nCaptured;
+	g_cSnow.m_nCaptured = 0;
+	if (!nFalls)
+		return g_cSnow.m_nStarted.load();
+	const uint32 nScene = g_cSnow.m_nStarted.load() + 1;
+	uint32 nBytes = 0;
+	for (uint32 i = 0; i < nFalls; ++i)
+		nBytes += g_cSnow.m_aFalls[i]->m_nMax * DPVertSize;
+	BYTE* pBlock = nolf2_r_verts(nBytes);
+	g_apSnowBlocks[nScene & 7] = pBlock;
+	for (uint32 i = 0; i < nFalls; ++i)
+	{
+		const uint32 nSize = g_cSnow.m_aFalls[i]->m_nMax * DPVertSize;
+		g_cSnow.m_aFalls[i]->m_cVerts.m_pVerts = (DynamicParticleVertex*)(pBlock ? pBlock : nolf2_frame_alloc(nSize));
+		if (pBlock)
+			pBlock += nSize;
+	}
+	g_pNolf2Sides = g_cSnow.m_aSides;
+	g_cSnow.m_nLeft.store(nFalls);
+	g_cSnow.m_nStarted.store(nScene);
+	g_cSnow.m_nNext.store(nFalls << 16);
+	Nolf2JobStart([] { FillSnow(); });
+	return nScene;
+}
+
+// The backend, before it draws a scene and after (true): the packet's memory
+// is not free while its snow is filled
+void d3d_SetSnow(uint32 nScene, bool bWait)
+{
+	g_nBackendSnow = nScene;
+	if (!bWait)
+		return;
+	WaitForSnow(nScene);
+	if (BYTE* pBlock = g_apSnowBlocks[nScene & 7])
+	{
+		g_apSnowBlocks[nScene & 7] = NULL;
+		nolf2_r_verts_done(pBlock);
+	}
+}
+
+static bool DrawCapturedTris(LTVolumeEffect* pEffect)
+{
+	if (pEffect->m_DPUpdateFn != CapturedUpdate || pEffect->m_DPPrimitive != VolumeEffectInfo::kTrilist)
+		return false;
+	WaitForSnow(g_nBackendSnow);
+	const SCapturedVerts* pVerts = (const SCapturedVerts*)pEffect->m_DPUserData;
+	if (!pVerts->m_nVerts)
+		return true;
+	PD3DDEVICE->SetVertexShader(DYNAMICPARTICLE_FVF);
+	if (!pEffect->m_DPTexture || !d3d_SetTexture(pEffect->m_DPTexture, 0, eFS_VolumeEffectTexMemory))
+		d3d_DisableTexture(0);
+	for (uint32 nAt = 0; nAt < pVerts->m_nVerts; nAt += DYNAMICPARTICLE_VBSIZE)
+	{
+		const uint32 nTris = LTMIN(pVerts->m_nVerts - nAt, DYNAMICPARTICLE_VBSIZE) / 3;
+		PD3DDEVICE->DrawPrimitiveUP(D3DPT_TRIANGLELIST, nTris, pVerts->m_pVerts + nAt, DPVertSize);
+		IncFrameStat(eFS_VolumeEffectTriangles, nTris);
+	}
+	d3d_DisableTexture(0);
+	return true;
+}
+
 void d3d_CaptureVolumeEffect(LTVolumeEffect* pEffect)
 {
 	if (pEffect->m_EffectType != VolumeEffectInfo::kDynamicParticles || !pEffect->m_DPUpdateFn)
@@ -561,11 +708,44 @@ void d3d_CaptureVolumeEffect(LTVolumeEffect* pEffect)
 	static std::vector<DynamicParticleVertex> s_aVerts;
 	const bool bQuads = pEffect->m_DPPrimitive == VolumeEffectInfo::kQuadlist;
 	const bool bLighting = pEffect->m_DPLighting != VolumeEffectInfo::kNone;
+	// Triangles are the snow's alone. With lights, they are found here
+	if (!bQuads && !bLighting)
+	{
+		if (!g_cSnow.m_nCaptured)
+		{
+			g_pfnNolf2SnowWait = WaitForLastSnow;
+			WaitForLastSnow();
+			GetSides(g_cSnow.m_aSides);
+		}
+		SSnowfall* p = (SSnowfall*)nolf2_frame_alloc(sizeof(SSnowfall));
+		p->m_pfnFill = pEffect->m_DPUpdateFn;
+		p->m_pUser = pEffect->m_DPUserData;
+		p->m_cVerts.m_nVerts = 0;
+		p->m_nMax = 0;
+		g_pNolf2Sides = g_cSnow.m_aSides;
+		p->m_pfnFill(p->m_pUser, NULL, NULL, 0, 0, p->m_nMax);
+		p->m_cVerts.m_pVerts = NULL;
+		if (p->m_nMax && g_cSnow.m_nCaptured < SSnow::k_nMax)
+			g_cSnow.m_aFalls[g_cSnow.m_nCaptured++] = p;	// d3d_StartSnow says where
+		else if (p->m_nMax)
+		{
+			p->m_cVerts.m_pVerts = (DynamicParticleVertex*)nolf2_frame_alloc(p->m_nMax * DPVertSize);
+			p->m_pfnFill(p->m_pUser, p->m_cVerts.m_pVerts, NULL, p->m_nMax, 0, p->m_cVerts.m_nVerts);
+		}
+		g_pNolf2Sides = NULL;
+		pEffect->m_DPUpdateFn = CapturedUpdate;
+		pEffect->m_DPUserData = p;
+		return;
+	}
 	if (bLighting && !g_pDynamicParticleLighting)
 		g_pDynamicParticleLighting = new DynamicParticleLightingData[DYNAMICPARTICLE_VBSIZE / 3];
 	CRelevantLightList cLightList;
 	if (bLighting)
 		CreateLightList(pEffect, cLightList);
+	float aSides[4][4];
+	WaitForLastSnow();	// g_pNolf2Sides is one
+	GetSides(aSides);
+	g_pNolf2Sides = aSides;
 	uint32 nTotal = 0;
 	for (bool bDone = false; !bDone; )
 	{
@@ -580,6 +760,7 @@ void d3d_CaptureVolumeEffect(LTVolumeEffect* pEffect)
 			break;
 		nTotal += nFilled;
 	}
+	g_pNolf2Sides = NULL;
 	SCapturedVerts* pVerts = (SCapturedVerts*)nolf2_frame_alloc(sizeof(SCapturedVerts));
 	pVerts->m_nVerts = nTotal;
 	pVerts->m_pVerts = nTotal ? Nolf2FrameCopy(&s_aVerts[0], nTotal) : NULL;

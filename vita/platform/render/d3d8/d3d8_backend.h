@@ -40,6 +40,12 @@ void nolf2_r_keep_depth(bool bKeep);
 /* The next draws to the back buffer change nothing outside this rectangle of
  * its pixels, and need not reach there; NULL: no such rectangle */
 void nolf2_r_region(const RECT* pRect);
+/* A block of the GPU's memory for many vertices, written once and in order (it
+ * is slow to read), then drawn with DrawPrimitiveUP; NULL: none free, or not
+ * this large yet. From nolf2_r_verts_done, after the last draw that reads it,
+ * it is the GPU's until it has drawn them. Any thread; one at a time each */
+BYTE* nolf2_r_verts(UINT nBytes);
+void nolf2_r_verts_done(BYTE* pBlock);
 void nolf2_r_gamma(const D3DGAMMARAMP* pRamp);
 void nolf2_r_present(IDirect3DDevice8* pDevice);
 /* Called by Unlock with the bytes written, and by an object's destructor */

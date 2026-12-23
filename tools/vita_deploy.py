@@ -251,7 +251,7 @@ def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False, sc
     elif "checkstate.txt" in names:
         v.ftp.delete(DATA + "/checkstate.txt")
     for old in names:
-        if old in ("log.txt", "frametime.log", "d3d8.log", "samples.bin") or CAPTURE.fullmatch(old):
+        if old in ("log.txt", "frametime.log", "d3d8.log", "samples.bin", "samples_scene.bin") or CAPTURE.fullmatch(old):
             v.ftp.delete(DATA + "/" + old)
     before = dumps(v)
     print("launch:", v.command("launch " + TITLE_ID))
@@ -277,7 +277,7 @@ def run(v, watchdog, wait, extra, clean=False, capture="", check_state=False, sc
         print("saved", out)
     names = v.names(DATA) or set()
     for name in sorted(names):
-        if name in ("frametime.log", "d3d8.log", "samples.bin") or CAPTURE.fullmatch(name):
+        if name in ("frametime.log", "d3d8.log", "samples.bin", "samples_scene.bin") or CAPTURE.fullmatch(name):
             out = os.path.join(ROOT, "build", "vita", name)
             with open(out, "wb") as f:
                 f.write(v.get(DATA + "/" + name))
