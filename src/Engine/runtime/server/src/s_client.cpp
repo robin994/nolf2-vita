@@ -920,6 +920,14 @@ void sm_AddObjectChangeInfo(UpdateInfo *pInfo, LTObject *pObject, ObjInfo *pObjI
 
 	AddObjectIdToSentList(g_pCurSentList, pObject->m_ObjectID);
 
+#ifdef NOLF2SRC_VITA
+	// Vita: nothing changed, as for nearly every object: no packet to set up
+	if (!pObjInfo->m_ChangeFlags)
+	{
+		pObjInfo->m_ChangeFlags = CF_SENTINFO;
+		return;
+	}
+#endif
 	// Setup the packet with update info.
 	CPacket_Write cSubPacket;
 	if( FillPacketFromInfo(pInfo->m_pClient, pObject, pObjInfo, cSubPacket))
@@ -1161,6 +1169,26 @@ struct CGuaranteedObjTrack
 };
 typedef std::priority_queue<CGuaranteedObjTrack> TGuaranteedObjQueue;
 
+#ifdef NOLF2SRC_VITA
+// Vita: walking the server's objects is mostly waiting for memory. They are
+// walked once for the local client, which notes those with unguaranteed data
+// for SendAllObjectsUnguaranteed; where each was in the last walk says what
+// to fetch ahead (the address only: it may be gone).
+static std::vector<LTObject*> s_aUnguaranteed;
+static const void* s_apLastWalk[4096];
+
+static inline void FetchAhead(uint32& nObject, const LTObject* pObject)
+{
+	const uint32 k_nAhead = 6, k_nSize = 4096;
+	const char* p = (const char*)s_apLastWalk[(nObject + k_nAhead) & (k_nSize - 1)];
+	__builtin_prefetch(p);
+	__builtin_prefetch(p + 32);
+	__builtin_prefetch(p + 64);
+	__builtin_prefetch(p + 96);
+	s_apLastWalk[nObject++ & (k_nSize - 1)] = pObject;
+}
+
+#endif
 void SendAllObjectsGuaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo) 
 {
 	//determine if we are dealing with a local client. 
@@ -1174,12 +1202,21 @@ void SendAllObjectsGuaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 	{
 		//we have a local client, so we can bypass queueing up, sorting, bandwidth checking
 		//and other tasks and just send all objects
+#ifdef NOLF2SRC_VITA
+		uint32 nWalked = 0;
+		s_aUnguaranteed.clear();
+#endif
 		for (i=0; i < NUM_OBJECTTYPES; i++)
 		{
 			pListHead = &pObjectMgr->m_ObjectLists[i].m_Head;
 			for (pCur=pListHead->m_pNext; pCur != pListHead; pCur=pCur->m_pNext)
 			{
 				pObject = (LTObject*)pCur->m_pData;
+#ifdef NOLF2SRC_VITA
+				FetchAhead(nWalked, pObject);
+				if (pObject->sd->m_NetFlags & (NETFLAG_POSUNGUARANTEED|NETFLAG_ROTUNGUARANTEED|NETFLAG_ANIMUNGUARANTEED))
+					s_aUnguaranteed.push_back(pObject);
+#endif
 
 				// Gotta check here too for objects not in the BSP.
 				if (!ShouldSendToClient(pInfo->m_pClient, pObject)) 
@@ -1315,6 +1352,13 @@ void SendAllObjectsUnguaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 	{
 		//we are on a local client, we don't need to do queuing, weighting, or anything, everything
 		//can just be sent down
+#ifdef NOLF2SRC_VITA
+		for (uint32 i = 0; i < s_aUnguaranteed.size(); ++i)
+		{
+			WriteUnguaranteedDataWithAttachments(s_aUnguaranteed[i], pInfo->m_cUnguaranteed, k_nUnguaranteedMask);
+			UpdateSendTimeWithAttachments(s_aUnguaranteed[i], pInfo, k_nUnguaranteedMask);
+		}
+#else
 		for (uint32 i = 0; i < NUM_OBJECTTYPES; i++)
 		{
 			LTLink *pListHead = &pObjectMgr->m_ObjectLists[i].m_Head;
@@ -1332,6 +1376,7 @@ void SendAllObjectsUnguaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 				UpdateSendTimeWithAttachments(pObject, pInfo, k_nUnguaranteedMask);				
 			}
 		}
+#endif
 	}
 	else
 	{

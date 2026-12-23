@@ -28,6 +28,9 @@
 #include <vector>
 #include <deque>
 #include <stack>
+#ifdef NOLF2SRC_VITA
+#include <arm_neon.h>
+#endif
 
 CD3D_RenderWorld::CD3D_RenderWorld() :
 	m_pRenderBlocks(0),
@@ -356,6 +359,65 @@ void CD3D_RenderWorld::GetFrameOccluders(const ViewParams& Params)
 	}
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: most boxes touch no occluder, or are well inside one. The eight
+// corners on the screen say so without their outline: what is outside an edge
+// with all of them, or inside every edge, its outline is too. The margin is
+// past the splits' epsilon (0.1), so the answer is the full test's.
+enum EBoxOcclusion { eBox_Visible, eBox_Occluded, eBox_Unknown };
+static EBoxOcclusion QuickOcclusion(const ViewParams& Params, const LTVector& vMin, const LTVector& vMax, const TOccluderList& aOccluders, bool bInFrustum)
+{
+	const float k_fMargin = 0.2f;
+	const float (*m)[4] = Params.m_FullTransform.m;
+	const float32x4_t x = { vMin.x, vMax.x, vMin.x, vMax.x }, y = { vMin.y, vMin.y, vMax.y, vMax.y };
+	float32x4_t aRows[3];
+	for (uint32 i = 0; i < 3; ++i)
+	{
+		const float* r = m[i == 2 ? 3 : i];
+		aRows[i] = vmlaq_n_f32(vmlaq_n_f32(vdupq_n_f32(r[3]), x, r[0]), y, r[1]);
+	}
+	float32x4_t aX[2], aY[2];
+	for (uint32 i = 0; i < 2; ++i)
+	{
+		const float z = i ? vMax.z : vMin.z;
+		const float32x4_t w = vmlaq_n_f32(aRows[2], vdupq_n_f32(z), m[3][2]);
+		const float32x2_t vLow = vpmin_f32(vget_low_f32(w), vget_high_f32(w));
+		if (!(vget_lane_f32(vpmin_f32(vLow, vLow), 0) > 0.01f))
+			return eBox_Unknown;
+		float32x4_t vInv = vrecpeq_f32(w);
+		vInv = vmulq_f32(vInv, vrecpsq_f32(w, vInv));
+		vInv = vmulq_f32(vInv, vrecpsq_f32(w, vInv));
+		aX[i] = vmulq_f32(vmlaq_n_f32(aRows[0], vdupq_n_f32(z), m[0][2]), vInv);
+		aY[i] = vmulq_f32(vmlaq_n_f32(aRows[1], vdupq_n_f32(z), m[1][2]), vInv);
+	}
+
+	bool bTouched = false;
+	for (TOccluderList::const_iterator i = aOccluders.begin(); i != aOccluders.end(); ++i)
+	{
+		if (!GetAABBPlaneSideBack(i->m_ePolyPlaneCorner, i->m_cPolyPlane, vMin, vMax))
+			continue;
+		bool bOutside = false, bInside = true;
+		for (COccluder::TPlaneList::const_iterator p = i->m_aEdgePlanes.begin(); p != i->m_aEdgePlanes.end() && !bOutside; ++p)
+		{
+			const float32x4_t d = vdupq_n_f32(-p->m_Dist);
+			const float32x4_t d0 = vmlaq_n_f32(vmlaq_n_f32(d, aX[0], p->m_Normal.x), aY[0], p->m_Normal.y);
+			const float32x4_t d1 = vmlaq_n_f32(vmlaq_n_f32(d, aX[1], p->m_Normal.x), aY[1], p->m_Normal.y);
+			const float32x4_t vLow = vminq_f32(d0, d1), vHigh = vmaxq_f32(d0, d1);
+			const float32x2_t vL = vpmin_f32(vget_low_f32(vLow), vget_high_f32(vLow)), vH = vpmax_f32(vget_low_f32(vHigh), vget_high_f32(vHigh));
+			const float32x2_t v = vpmin_f32(vL, vL), h = vpmax_f32(vH, vH);
+			bOutside = vget_lane_f32(v, 0) > k_fMargin;
+			bInside = bInside && vget_lane_f32(h, 0) < -k_fMargin;
+		}
+		if (bOutside)
+			continue;
+		if (bInside && bInFrustum && !i->m_aEdgePlanes.empty())
+			return eBox_Occluded;
+		bTouched = true;
+	}
+	return bTouched ? eBox_Unknown : eBox_Visible;
+}
+
+#endif
 bool CD3D_RenderWorld::IsAABBVisible(const ViewParams& Params, const LTVector &vMin, const LTVector &vMax, bool bUseOccluders) const
 {
 	if (!m_pRenderBlocks)
@@ -389,6 +451,16 @@ bool CD3D_RenderWorld::IsAABBVisible(const ViewParams& Params, const LTVector &v
 	if (!bUseOccluders || m_aFrameOccluders.empty())
 		return true;
 
+#ifdef NOLF2SRC_VITA
+	const EBoxOcclusion eQuick = QuickOcclusion(Params, vMin, vMax, m_aFrameOccluders, nBoxSide == FrontSide);
+	if (eQuick == eBox_Visible)
+		return true;
+	if (eQuick == eBox_Occluded)
+	{
+		IncFrameStat(eFS_OccluderCulledCount, 1);
+		return false;
+	}
+#endif
 	cOccludee.InitAABB(Params, vMin, vMax, true);
 	if (nBoxSide == Intersect)
 	{
