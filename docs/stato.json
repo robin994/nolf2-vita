@@ -38,7 +38,7 @@
   [
    "Ombre, bagliori, acqua increspata, gamma",
    "funziona, spento in partenza",
-   "Visti sulla Vita: ombra a terra, bagliore, mare increspato, gamma. Scena iniziale di c01s01, misurata sulla console: con le ombre medie la mediana è 16,3 ms e circa un fotogramma su 11 supera i 16,7 (prima 17,3 ms e più di uno su 3); con i soli bagliori, in una prova di pochi secondi, quasi sempre 60 fps; con ombre e bagliori insieme 28 ms, perché aspetta la GPU. Per tenere i 60 fps le impostazioni di partenza li lasciano spenti; si accendono dal menu."
+   "Visti sulla Vita: ombra a terra, bagliore, mare increspato, gamma. Scena iniziale di c01s01, misurata sulla console: con le ombre medie la mediana è 16,3 ms e circa un fotogramma su 11 supera i 17,5 (prima 17,3 ms e più di uno su 3); con i soli bagliori, in una prova di pochi secondi, quasi sempre 60 fps; con ombre e bagliori insieme 28 ms, perché aspetta la GPU. Per tenere i 60 fps le impostazioni di partenza li lasciano spenti; si accendono dal menu."
   ],
   [
    "Filmati",
@@ -337,6 +337,8 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
+  "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
+  "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
   "Con ombre e bagliori accesi insieme la GPU non regge i 60 fps; con le sole ombre resta qualche fotogramma perso.",
   "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
   "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",

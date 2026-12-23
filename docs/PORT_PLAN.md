@@ -1077,11 +1077,14 @@ verrebbe moltiplicata per uno e si salta (circa l'80%). Vale solo con
 Sulla Vita, stessa inquadratura con e senza: pavimento, muri e auto identici al
 pixel. Scena iniziale di `c01s01`, 10 s: ombre medie da 880 a 607 disegni,
 mediana da 17,3 a 16,3 ms, fotogrammi oltre 17,5 ms da 184 su 483 a 50 su 558
-(quasi tutti attese della GPU). Ombre e bagliori insieme: da 1330 a 840 disegni,
+(in 28 su 50 la parte cresciuta è `present`, un'attesa probabilmente della GPU). Ombre e bagliori insieme: da 1330 a 840 disegni,
 ma ancora 28 ms, perché il limite è la GPU (7 destinazioni a fotogramma, attesa
 in `present` di 13-14 ms). Il profilo di partenza resta quindi quello originale,
 con entrambi spenti. Il livello parte e gira anche con i filmati installati (la
 memoria contigua ceduta a SceAvPlayer).
+Mai eseguiti finora: una sezione di mondo che brilla (in `c01s01` e `c12s01` sono
+tutte nere) e un'ombra ortografica. Da provare anche un livello avviato dopo aver
+visto i loghi nella stessa sessione.
 
 **Sulla Vita**, 2026-12-23. Forme di prova giuste (verso, facce nascoste,
 sfocatura, spostamento del bump); viste nel gioco l'ombra di un personaggio in
