@@ -426,6 +426,17 @@ static bool i_ISCallback(WorldTreeObj *pObj, void *pCBUser)
 }       
 
 
+#ifdef NOLF2SRC_VITA
+static LTObject* const* s_ppMainWorlds;
+static uint32 s_nMainWorlds;
+
+void i_SetMainWorldModels(LTObject* const* ppObjects, uint32 nObjects)
+{
+	s_ppMainWorlds = ppObjects;
+	s_nMainWorlds = nObjects;
+}
+
+#endif
 bool i_IntersectSegment(IntersectQuery *pQuery, IntersectInfo *pInfo, WorldTree *pWorldTree)
 {
     float InvVV, VP, testMag;
@@ -468,6 +479,14 @@ bool i_IntersectSegment(IntersectQuery *pQuery, IntersectInfo *pInfo, WorldTree 
         g_FindIntersectionsFn = i_FindIntersections;
     }
 
+#ifdef NOLF2SRC_VITA
+	if (s_ppMainWorlds && !g_bProcessObjects)
+	{
+		for (uint32 i = 0; i < s_nMainWorlds; ++i)
+			i_ISCallback(s_ppMainWorlds[i], LTNULL);
+	}
+	else
+#endif
     // Start at the world tree.
     pWorldTree->IntersectSegment((LTVector*)&pQuery->m_From, (LTVector*)&pQuery->m_To, i_ISCallback, LTNULL);
 

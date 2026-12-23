@@ -1175,17 +1175,23 @@ typedef std::priority_queue<CGuaranteedObjTrack> TGuaranteedObjQueue;
 // for SendAllObjectsUnguaranteed; where each was in the last walk says what
 // to fetch ahead (the address only: it may be gone).
 static std::vector<LTObject*> s_aUnguaranteed;
-static const void* s_apLastWalk[4096];
+static struct { const void *pObject, *pServer, *pInfo; } s_aLastWalk[4096];
 
-static inline void FetchAhead(uint32& nObject, const LTObject* pObject)
+static inline void FetchAhead(uint32& nObject, const LTObject* pObject, const ObjInfo* pInfos)
 {
 	const uint32 k_nAhead = 6, k_nSize = 4096;
-	const char* p = (const char*)s_apLastWalk[(nObject + k_nAhead) & (k_nSize - 1)];
+	const auto& Next = s_aLastWalk[(nObject + k_nAhead) & (k_nSize - 1)];
+	const char* p = (const char*)Next.pObject;
+	__builtin_prefetch(Next.pServer);
+	__builtin_prefetch(Next.pInfo);
 	__builtin_prefetch(p);
 	__builtin_prefetch(p + 32);
 	__builtin_prefetch(p + 64);
 	__builtin_prefetch(p + 96);
-	s_apLastWalk[nObject++ & (k_nSize - 1)] = pObject;
+	auto& Now = s_aLastWalk[nObject++ & (k_nSize - 1)];
+	Now.pObject = pObject;
+	Now.pServer = &pObject->sd->m_NetFlags;
+	Now.pInfo = &pInfos[pObject->m_ObjectID];
 }
 
 #endif
@@ -1213,7 +1219,7 @@ void SendAllObjectsGuaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 			{
 				pObject = (LTObject*)pCur->m_pData;
 #ifdef NOLF2SRC_VITA
-				FetchAhead(nWalked, pObject);
+				FetchAhead(nWalked, pObject, pInfo->m_pClient->m_ObjInfos);
 				if (pObject->sd->m_NetFlags & (NETFLAG_POSUNGUARANTEED|NETFLAG_ROTUNGUARANTEED|NETFLAG_ANIMUNGUARANTEED))
 					s_aUnguaranteed.push_back(pObject);
 #endif

@@ -2648,3 +2648,38 @@ void CClientMgr::CDefaultNetHandler::HandleUnknownPacket(const CPacket_Read &cPa
 ///////////////////////////////////////////////////////////////////////////////
 
 
+#ifdef NOLF2SRC_VITA
+
+// Vita: the main world models in the client's world tree, for the renderer's
+// rays (setupmodel.cpp). Looked for once a scene; false if there are too many
+bool nolf2_main_world_models(LTObject* const** pppObjects, uint32* pnObjects)
+{
+	static const uint32 k_nMax = 8;
+	static LTObject* s_apObjects[k_nMax];
+	static uint32 s_nObjects, s_nFrameCode;
+	static bool s_bFound;
+	if (!s_bFound || s_nFrameCode != g_pClientMgr->GetFrameCode())
+	{
+		s_bFound = true;
+		s_nFrameCode = g_pClientMgr->GetFrameCode();
+		s_nObjects = 0;
+		static const uint32 k_aTypes[2] = { OT_WORLDMODEL, OT_CONTAINER };
+		for (uint32 i = 0; i < 2; ++i)
+		{
+			const LTLink* pHead = &g_pClientMgr->m_ObjectMgr.m_ObjectLists[k_aTypes[i]].m_Head;
+			for (const LTLink* p = pHead->m_pNext; p != pHead; p = p->m_pNext)
+			{
+				LTObject* pObject = (LTObject*)p->m_pData;
+				if (!pObject->IsMainWorldModel() || !pObject->IsInWorldTree())
+					continue;
+				if (s_nObjects < k_nMax)
+					s_apObjects[s_nObjects] = pObject;
+				++s_nObjects;
+			}
+		}
+	}
+	*pppObjects = s_apObjects;
+	*pnObjects = s_nObjects;
+	return s_nObjects <= k_nMax;
+}
+#endif

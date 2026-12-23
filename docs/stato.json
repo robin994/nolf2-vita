@@ -95,7 +95,7 @@
   "c03s01": {
    "vita3k": "ok",
    "vita": "ok",
-   "nota": "Neve: 15-18 ms a fotogramma, giocatore fermo (23/12)."
+   "nota": "Neve: mediana 16,7 ms, 95% entro 18,3, giocatore fermo (23/12)."
   },
   "c03s03": {
    "vita3k": "ok",
@@ -342,7 +342,7 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) sta tra 15 e 18 ms; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
+  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha circa il 10% di fotogrammi in ritardo nel tratto misurato, prima il 45%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
   "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
   "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
   "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -386,6 +386,10 @@
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-23",
+   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45% al 10% nello stesso tratto, con meno lavoro inutile sugli oggetti nascosti, su quelli fermi e nella preparazione del disegno. Le ultime due modifiche (raggi del sole, invio al client) sono provate solo su Vita3K."
+  ],
   [
    "2026-12-23",
    "Verso i 60 fps alla qualità massima, misurati sulla Vita. c01s01: fotogrammi in ritardo da circa 1 su 8 a circa 1 su 100 (GPU da 18,3 a 14-14,6 ms, registro scritto da un thread a parte). c03s01: la neve portava i fotogrammi a 30 ms, ora 15-18, con gli stessi fiocchi visibili."

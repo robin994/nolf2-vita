@@ -1291,7 +1291,19 @@ Misure sulla Vita, per fotogramma:
 
 Una porta girevole costa circa 3 ms per aggiornamento: un picco, non una media.
 
-**Fatto, verificato su Vita3K, non ancora misurato sulla Vita:**
+**Fatto e misurato sulla Vita** (`c03s01`, giocatore fermo, stessi 9 secondi,
+un giro per versione: gli scarti sotto 1 ms sono indicativi):
+
+| | prima | dopo |
+|---|---|---|
+| fotogrammi oltre 17,5 ms | 45% | 10% |
+| p95 | 21,0 ms | 18,3 ms |
+| mediana | 17,2 ms | 16,7 ms (il limite dello schermo) |
+| preparazione dei draw | 6,1-6,3 ms | 4,2-4,3 ms |
+| visibilità degli oggetti | 2,9 ms (3,8 con i contatori) | 2,2 ms con i contatori |
+| server -> client | 2,0 ms | 1,8 ms |
+
+Le modifiche:
 
 - occlusione: una risposta rapida dagli otto angoli proiettati, uguale a quella
   del test completo in tutti i circa 300.000 casi confrontati; il 2-4% passa
@@ -1303,3 +1315,15 @@ Una porta girevole costa circa 3 ms per aggiornamento: un picco, non una media.
 
 Il flag "livello cambiato" delle texture, misurato sulla Vita, toglie 0,6-0,7 ms
 alla registrazione. Un anello dei comandi da 1 MB invece di 4 non cambia nulla.
+
+**Fatto dopo, verificato su Vita3K, non ancora misurato sulla Vita:**
+
+- raggi verso il sole: vanno diritti al modello principale del mondo, l'unico
+  che possono colpire, invece di visitare ogni oggetto lungo il percorso (circa
+  0,8 ms su 1,5); stesso punto e stesso poligono in circa 8.400 raggi;
+- server -> client: si leggono in anticipo anche i dati di rete dell'oggetto e
+  del client, non solo l'oggetto.
+
+Restano: il tratto più pesante di `c03s01` (oltre i 61 s) da rimisurare senza
+cattura, la porta girevole in movimento (circa 2,4 ms a fotogramma per 1,5 s),
+la parte dei raggi dentro il BSP (0,7 ms).

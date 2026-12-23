@@ -168,8 +168,28 @@ void ModelDraw::StaticLightCB(WorldTreeObj *pObj, void *pUser)
 	pData->m_pLightList->InsertLight(RenderLight, pStaticLight->m_fConvertToAmbient);
 }
 
+#ifdef NOLF2SRC_VITA
+bool nolf2_main_world_models(LTObject* const** pppObjects, uint32* pnObjects);	// clientmgr.cpp
+
+// Vita: the ray goes straight to the main world models, all it can hit
+struct CMainWorlds
+{
+	CMainWorlds()
+	{
+		LTObject* const* ppObjects;
+		uint32 nObjects;
+		if (nolf2_main_world_models(&ppObjects, &nObjects))
+			i_SetMainWorldModels(ppObjects, nObjects);
+	}
+	~CMainWorlds()	{ i_SetMainWorldModels(NULL, 0); }
+};
+
+#endif
 static bool CastRayAtSky( const LTVector& vFrom, const LTVector& vDir )
 {
+#ifdef NOLF2SRC_VITA
+	CMainWorlds cMainWorlds;
+#endif
 	IntersectQuery iQuery;
 	IntersectInfo iInfo;
 
