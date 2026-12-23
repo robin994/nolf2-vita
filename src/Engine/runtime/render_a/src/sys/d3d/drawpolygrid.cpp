@@ -31,9 +31,6 @@
 #include "rendererframestats.h"
 
 #include "rendererconsolevars.h"
-#ifdef NOLF2SRC_VITA
-#include "nolf2_job.h"
-#endif
 
 //----------------------------------------------------------------------------
 // Polygrid Vertex format
@@ -576,12 +573,6 @@ void d3d_DrawPolyGrid(const ViewParams &Params, LTObject *pObj)
 	//get our polygrid
     LTPolyGrid *pGrid = (LTPolyGrid*)pObj;
 
-#ifdef NOLF2SRC_VITA
-	// Vita: the waves' step may still be writing the heights (a captured
-	// scene has its own)
-	if (!nolf2_side())
-		nolf2_job_wait();
-#endif
 	// Make sure it's initialized.
 	if(!pGrid->m_Data)
 		return;

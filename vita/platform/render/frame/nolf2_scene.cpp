@@ -22,7 +22,6 @@
 #include "setuptouchinglights.h"
 #include "tagnodes.h"
 
-#include "nolf2_job.h"
 #include "nolf2_prof.h"
 #include "nolf2_scene.h"
 
@@ -408,10 +407,8 @@ namespace
 			cBinder.Add(p);
 			bGrids |= p->m_ObjectType == OT_POLYGRID;
 		}
-		// The waves' step may still be writing the heights
 		if (bGrids)
 		{
-			nolf2_job_wait();
 			AllocSet* const apGrids[] = { &VS.m_SolidPolyGrids, &VS.m_EarlyTranslucentPolyGrids, &VS.m_TranslucentPolyGrids };
 			for (AllocSet* pSet : apGrids)
 				for (uint32 n = 0; n < pSet->m_nObjects; ++n)

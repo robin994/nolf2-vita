@@ -331,6 +331,9 @@ namespace
 		std::vector<BYTE> aSrc;
 		size_t nUsed, nDst, nFrame;
 		BYTE* pDst;
+		// A second place for the same samples (nolf2_late_share), or NULL
+		const void* pCopyOwner;
+		BYTE* pCopy;
 
 		// With the lock held
 		void Step()
@@ -339,6 +342,8 @@ namespace
 			const size_t nAt = nReady, nLeft = nDst - nAt;
 			size_t nOut = 0;
 			nUsed += DecodeMp3(pStream, aSrc.data() + nUsed, aSrc.size() - nUsed, pDst + nAt, nLeft < nFrame ? nLeft : nFrame, nOut);
+			if (pCopy)
+				memcpy(pCopy + nAt, pDst + nAt, nOut ? nOut : nLeft);
 			nReady = nOut ? nAt + nOut : nDst;	// it can't end early: the count was the same loop's
 		}
 	};
@@ -425,13 +430,29 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
 		l.nDst = nDst;
 		l.nFrame = (pFormat->nSamplesPerSec >= 32000 ? 1152 : 576) * pFormat->nChannels * 2;
 		l.nReady = 0;
-		// A tenth of a second now, for the time the thread takes to come
-		const size_t nFirst = pFormat->nSamplesPerSec / 10 * pFormat->nChannels * 2;
-		while (l.nReady < nFirst && l.nReady < nDst)
-			l.Step();
+		l.pCopyOwner = NULL;
+		l.pCopy = NULL;
+		// Nothing here: who plays it waits for it, who reads it asks first
 		l.pOwner = pOwner;
-		if (l.nReady < nDst)
-			sceKernelSignalSema(g_LateWake, 1);
+		sceKernelSignalSema(g_LateWake, 1);
+		return i;
+	}
+	return -1;
+}
+
+int nolf2_late_share(const void* pOwner, const void* pSrc, size_t n, void* pDst)
+{
+	for (int i = 0; i < MAX_LATE; ++i)
+	{
+		Late& l = g_aLate[i];
+		if (!l.pOwner || l.pDst != pSrc)
+			continue;
+		LateLock cLock(l);
+		if (l.nDst != n || l.nReady >= n || l.pCopy)
+			return -1;
+		memcpy(pDst, l.pDst, l.nReady);
+		l.pCopyOwner = pOwner;
+		l.pCopy = (BYTE*)pDst;
 		return i;
 	}
 	return -1;
@@ -465,7 +486,20 @@ void nolf2_late_end(const void* pOwner)
 	if (!pOwner)
 		return;
 	for (Late& l : g_aLate)
-		if (l.pOwner == pOwner)
+		if (l.pOwner && l.pCopy && (l.pOwner == pOwner || l.pCopyOwner == pOwner))
+		{
+			// The other goes on: both have what was decoded so far
+			LateLock cLock(l);
+			if (l.pOwner == pOwner)
+			{
+				l.pDst = l.pCopy;
+				l.pOwner = l.pCopyOwner;
+			}
+			l.pCopy = NULL;
+			l.pCopyOwner = NULL;
+			return;
+		}
+		else if (l.pOwner == pOwner)
 		{
 			LateLock cLock(l);
 			delete l.pStream;

@@ -670,6 +670,17 @@ bool nolf2_late_sound(void* pBuffer, const WAVEFORMATEX* pFormat, const void* pS
 	return n >= 0;
 }
 
+bool nolf2_late_sound_share(void* pBuffer, const void* pSrc, size_t nBytes)
+{
+	Buffer* p = static_cast<Buffer*>(static_cast<IDirectSoundBuffer*>(pBuffer));
+	if (nBytes > p->m_nBytes || p->m_nLate >= 0)
+		return false;
+	const int n = nolf2_late_share(p, pSrc, nBytes, p->m_pData);
+	Lock cLock(g_Mutex);
+	p->m_nLate = n;
+	return n >= 0;
+}
+
 bool nolf2_mixer_start(void)
 {
 	static bool s_bStarted;

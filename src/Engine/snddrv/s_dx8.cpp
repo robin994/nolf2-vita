@@ -3429,10 +3429,6 @@ S32 CDx8SoundSys::Init3DSampleFromAddress( LH3DSAMPLE hS, void* pStart, U32 uiLe
 
 	if( hS == NULL || pStart == NULL || uiLen == 0 || pWaveFormat == NULL )
 		return LTFALSE;
-#ifdef NOLF2SRC_VITA
-	// It may be being decoded (DecompressASI), and all of it is copied
-	nolf2_late_need( pStart, uiLen );
-#endif
 
 	C3DSample* p3DSample = ( C3DSample* )hS;
 	CSample* pSample = &p3DSample->m_sample;
@@ -3447,6 +3443,14 @@ S32 CDx8SoundSys::Init3DSampleFromAddress( LH3DSAMPLE hS, void* pStart, U32 uiLe
 	pSample->m_pSoundData = pStart;
 	pSample->m_uiSoundDataLen = p3DSample->m_sample.m_dsbDesc.dwBufferBytes;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: it may be being decoded (DecompressASI): then the buffer gets the
+	// rest as it comes (nolf2_late.h). If it can't, all of it is copied
+	bool bShared = nolf2_late_sound_share( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
+	if( !bShared )
+		nolf2_late_need( pStart, uiLen );
+	if( !bShared )
+#endif
 	if( !pSample->Fill( ))
 	{
 		p3DSample->Term( );
@@ -4042,10 +4046,6 @@ S32 CDx8SoundSys::InitSampleFromAddress( LHSAMPLE hS, void* pStart, U32 uiLen, W
 
 	if( hS == NULL || pStart == NULL || uiLen == 0 || !pWaveFormat )
 		return LTFALSE;
-#ifdef NOLF2SRC_VITA
-	// It may be being decoded (DecompressASI), and all of it is copied
-	nolf2_late_need( pStart, uiLen );
-#endif
 
 	WAVEFORMATEX waveFormat = *pWaveFormat;
 	waveFormat.nSamplesPerSec = siPlaybackRate;
@@ -4057,6 +4057,14 @@ S32 CDx8SoundSys::InitSampleFromAddress( LHSAMPLE hS, void* pStart, U32 uiLen, W
 	pSample->m_pSoundData = pStart;
 	pSample->m_uiSoundDataLen = pSample->m_dsbDesc.dwBufferBytes;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: it may be being decoded (DecompressASI): then the buffer gets the
+	// rest as it comes (nolf2_late.h). If it can't, all of it is copied
+	bool bShared = nolf2_late_sound_share( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
+	if( !bShared )
+		nolf2_late_need( pStart, uiLen );
+	if( !bShared )
+#endif
 	if( !pSample->Fill( ))
 	{
 		pSample->Term( );

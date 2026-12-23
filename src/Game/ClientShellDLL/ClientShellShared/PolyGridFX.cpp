@@ -20,7 +20,7 @@
 #include "ILTCommon.h"  // For g_pCommonLT
 #include "VarTrack.h"
 #ifdef NOLF2SRC_VITA
-#include "nolf2_job.h"
+#include <arm_neon.h>
 #endif
 
 //variable to track if the artist wants to simulate the minimum frame rate of the polygrids
@@ -1055,6 +1055,65 @@ static inline void OutputDampenedHeight(char*& pOut, const float*& pCurr, const 
 	pDampen++;
 }
 	
+#ifdef NOLF2SRC_VITA
+// Vita: a row of the grid: CalcSample for its samples but the first and the last (bStep:
+// neither the first row nor the last), then the heights of them all. Four at a
+// time: the clamp's two comparisons cost the Vita's processor some 20 cycles each
+static void WaterRow(float* pCurr, const float* pPrev, const uint8* pDampen, char* pOut, uint32 nWidth, bool bStep,
+	float fVelocCoeff, float fAccelCoeff, float fDampen)
+{
+	if(bStep)
+	{
+		uint32 nX = 1;
+		const float32x4_t vVeloc = vdupq_n_f32(fVelocCoeff), vAccel = vdupq_n_f32(fAccelCoeff), vDampen = vdupq_n_f32(fDampen);
+		const float32x4_t vEight = vdupq_n_f32(8.0f), vTop = vdupq_n_f32(127.0f), vBottom = vdupq_n_f32(-127.0f);
+		for(; nX + 4 <= nWidth - 1; nX += 4)
+		{
+			const float* const p = pPrev + nX;
+			const float32x4_t vPrev = vld1q_f32(p), vCurr = vld1q_f32(pCurr + nX);
+			//in CalcSample's order, so that it rounds as that does
+			float32x4_t v = vaddq_f32(vld1q_f32(p - nWidth - 1), vld1q_f32(p - nWidth));
+			v = vaddq_f32(v, vld1q_f32(p - nWidth + 1));
+			v = vaddq_f32(v, vld1q_f32(p - 1));
+			v = vsubq_f32(v, vmulq_f32(vPrev, vEight));
+			v = vaddq_f32(v, vld1q_f32(p + 1));
+			v = vaddq_f32(v, vld1q_f32(p + nWidth - 1));
+			v = vaddq_f32(v, vld1q_f32(p + nWidth));
+			v = vaddq_f32(v, vld1q_f32(p + nWidth + 1));
+			v = vaddq_f32(vaddq_f32(vPrev, vmulq_f32(vsubq_f32(vPrev, vCurr), vVeloc)), vmulq_f32(v, vAccel));
+			v = vmulq_f32(v, vDampen);
+			//below the bottom goes to the top, as there
+			v = vbslq_f32(vorrq_u32(vcltq_f32(v, vBottom), vcgtq_f32(v, vTop)), vTop, v);
+			vst1q_f32(pCurr + nX, v);
+		}
+		for(; nX < nWidth - 1; nX++)
+			CalcSample(pCurr + nX, pPrev + nX, fVelocCoeff, fAccelCoeff, fDampen, nWidth);
+	}
+
+	uint32 nX = 0;
+	if(pDampen)
+	{
+		for(; nX + 8 <= nWidth; nX += 8)
+		{
+			const uint16x8_t vScale = vmovl_u8(vld1_u8(pDampen + nX));
+			const int32x4_t vLow = vcvtq_s32_f32(vmulq_f32(vld1q_f32(pCurr + nX), vcvtq_f32_u32(vmovl_u16(vget_low_u16(vScale)))));
+			const int32x4_t vHigh = vcvtq_s32_f32(vmulq_f32(vld1q_f32(pCurr + nX + 4), vcvtq_f32_u32(vmovl_u16(vget_high_u16(vScale)))));
+			vst1_s8((signed char*)pOut + nX, vmovn_s16(vcombine_s16(vshrn_n_s32(vLow, 8), vshrn_n_s32(vHigh, 8))));
+		}
+		for(; nX < nWidth; nX++)
+			pOut[nX] = (char)(((int32)(pCurr[nX] * pDampen[nX])) >> 8);
+	}
+	else
+	{
+		for(; nX + 8 <= nWidth; nX += 8)
+			vst1_s8((signed char*)pOut + nX, vmovn_s16(vcombine_s16(vmovn_s32(vcvtq_s32_f32(vld1q_f32(pCurr + nX))),
+				vmovn_s32(vcvtq_s32_f32(vld1q_f32(pCurr + nX + 4))))));
+		for(; nX < nWidth; nX++)
+			pOut[nX] = (char)pCurr[nX];
+	}
+}
+
+#endif
 void CPolyGridFX::UpdateWaveProp(float fFrameTime)
 {
 	//constant on how large our kernal is, extending beyond the source pixel on a side
@@ -1162,11 +1221,21 @@ void CPolyGridFX::UpdateWaveProp(float fFrameTime)
 
 	char*  pOut = pPGData;
 #ifdef NOLF2SRC_VITA
-	// Vita: the grid's step runs on the fourth core (nolf2_job.h). It only
-	// touches this effect's buffers and the polygrid's heights: whatever reads
-	// or frees those waits for it first
-	Nolf2JobStart([=]() mutable {
-#endif
+	// Vita: a row at a time (WaterRow), with the same results. Quick enough to be
+	// done here: another core would have to be waited for in this same frame
+	const float* pPrevRow = m_WaveBuffer[nPrevBufferIndex].GetBuffer();
+	const uint8* pDampenRow = m_DampenBuffer.GetWidth() > 0 ? m_DampenBuffer.GetBuffer() : NULL;
+	for(uint32 nRow = 0; nRow < nPGHeight; nRow++)
+	{
+		WaterRow(pCurr, pPrevRow, pDampenRow, pOut, nPGWidth, nRow >= knKernalSize && nRow < nPGHeight - knKernalSize,
+			fVelocCoeff, fAccelCoeff, fDampen);
+		pCurr += nPGWidth;
+		pPrevRow += nPGWidth;
+		pOut += nPGWidth;
+		if(pDampenRow)
+			pDampenRow += nPGWidth;
+	}
+#else
 	uint32 nX, nY;
 
 	if(m_DampenBuffer.GetWidth() > 0)
@@ -1240,8 +1309,6 @@ void CPolyGridFX::UpdateWaveProp(float fFrameTime)
 		}
 	}
 
-#ifdef NOLF2SRC_VITA
-	});
 #endif
 	//switch our buffer to be the other one
 	m_nCurrWaveBuffer = nPrevBufferIndex;
