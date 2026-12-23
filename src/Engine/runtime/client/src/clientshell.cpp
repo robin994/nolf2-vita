@@ -12,6 +12,9 @@
 
 // Includes....
 #include "bdefs.h"
+#ifdef NOLF2SRC_VITA
+extern "C" void nolf2_set_world(const char* pFile);
+#endif
 
 #include "clientshell.h"
 #include "de_world.h"
@@ -742,6 +745,10 @@ LTRESULT CClientShell::DoLoadWorld(const CPacket_Read &cPacket, bool bLocal)
     ref.m_FileType = FILE_SERVERFILE;
     ref.m_FileID = cLoadPacket.Readuint16();
     pWorldName = client_file_mgr->GetFilename(&ref);
+#ifdef NOLF2SRC_VITA
+	// Vita: for the renderer, which only gets the world's stream
+	nolf2_set_world(pWorldName);
+#endif
     
     pIdent = client_file_mgr->GetFileIdentifier(&ref, TYPECODE_WORLD);
 

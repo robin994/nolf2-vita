@@ -457,3 +457,21 @@ extern "C" { bool (*g_pfnNolf2WantedObject)(struct LTObject* hObject); }
 
 // A test's request for a picture (vita_padscript.h, d3d8_gl.cpp)
 extern "C" { int g_nNolf2Shot; unsigned char g_aNolf2Script[512]; float g_aNolf2Section[64]; int g_nNolf2Section; int g_nNolf2Trace; }
+
+// The level being loaded, as its file is called: "c01s01"
+extern "C" char g_aNolf2World[64];
+char g_aNolf2World[64];
+
+extern "C" void nolf2_set_world(const char* pFile)
+{
+	g_aNolf2World[0] = 0;
+	if (!pFile)
+		return;
+	for (const char* p = pFile; *p; ++p)
+		if (*p == '\\' || *p == '/')
+			pFile = p + 1;
+	size_t n = 0;
+	for (; pFile[n] && pFile[n] != '.' && n < sizeof(g_aNolf2World) - 1; ++n)
+		g_aNolf2World[n] = pFile[n] == ' ' ? '_' : (char)tolower((unsigned char)pFile[n]);
+	g_aNolf2World[n] = 0;
+}

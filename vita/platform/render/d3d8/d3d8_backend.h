@@ -39,6 +39,8 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice);
 void nolf2_r_keep_depth(bool bKeep);
 /* Between frames: all that a texture to draw to needs at its first draw */
 void nolf2_r_warm_target(IDirect3DTexture8* p);
+/* Between frames: the shaders that a level is known to ask for */
+void nolf2_r_level(const char* pName);
 /* The next draws to the back buffer change nothing outside this rectangle of
  * its pixels, and need not reach there; NULL: no such rectangle */
 void nolf2_r_region(const RECT* pRect);

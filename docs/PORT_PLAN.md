@@ -1495,5 +1495,20 @@ cinque al secondo del giro `x1` erano dovute ai contatori.
   (`d3d8.log`: "target 256x256" a quel fotogramma; prima 3 scene, dopo 5). Ora
   tutti i 20 posti nascono con il livello (`CRenderShadowList::MakeTextures`,
   `nolf2_r_warm_target`), circa 10 MB. Su Vita3K, tre livelli: 20 al
-  caricamento, nessuna dopo. Sulla Vita non ancora provato.
-- Gli altri due: da cercare.
+  caricamento, nessuna dopo. Sulla
+  Vita, quattro giri: da 4 aggiornamenti a 2 nel primo, un doppione in quel
+  tratto anche in uno degli altri.
+- Gli altri due: uno shader preparato al primo uso, lettura dalla scheda e
+  programma. `c03s01`: 18, 42 e 33 ms (su Vita3K 0,3). Ora lo stato da cui
+  nasce ogni shader si salva in `shaders.txt` con il livello, e quelli noti di
+  un livello si preparano mentre si carica (`nolf2_r_level`). Con il gioco va
+  un elenco (`d3d8_known.inc`, fatto da `tools/shaders.py`). Su Vita3K, seconda
+  partita in `c03s01` e `c12s01`: 53 e 121 programmi al caricamento, nessuno
+  dopo. Sulla Vita non ancora provato.
+- L'immagine sulla Vita (`c03s01`, fotogramma 600) è la stessa con il disegno
+  di prima e con quello nuovo: cambiano neve e icone animate.
+
+Restano ritardi da 18-25 ms, a gruppi ogni 3,3 s in `c03s01`: i lavori del core
+3 passano da pochi ms a tutto il fotogramma e la copia della scena li aspetta.
+Sospetto non verificato: la musica, che riempie 0,37 s di ogni onda nuova in un
+colpo. Pronte due build di prova.

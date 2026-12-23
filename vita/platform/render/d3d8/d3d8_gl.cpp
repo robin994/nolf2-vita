@@ -87,6 +87,8 @@ namespace
 		UINT nVCAge, nFCAge;	// the states' they come from
 		std::vector<float> aVC;
 		float aFC[NOLF2_MAX_FC][4];
+		std::string sState;	// see Describe; for the drawing thread, to save
+		UINT nLevel;	// g_nLevel as last asked for
 		// The drawing thread's
 		bool bMade;
 		GLuint nName;	// 0: did not compile
@@ -724,8 +726,7 @@ namespace
 		fprintf(g_pLog, "%u new shader %u: %s | %.1f ms%s%s%s\n", g_nFrame, ++s_nShaders, p->sKey.c_str(), nTime / 1000.0f,
 			p->bOK ? "" : " FAILED", p->Desc.sProblem.empty() ? "" : " NOT DONE: ", p->Desc.sProblem.c_str());
 		p->Desc.sVertex.clear();
-		p->Desc.sFragment.clear();
-		fflush(g_pLog);
+		p->Desc.sFragment.clear();	// no flush of the log: the card takes longer than a frame
 	}
 
 	DWORD BlendState(const DWORD* rs)
@@ -734,15 +735,123 @@ namespace
 			| (rs[D3DRS_COLORWRITEENABLE] & 15) << 16;
 	}
 
+	// --- The shaders known beforehand ---------------------------------------
+	//
+	// Reading a shader from the card and making its program takes 5-70 ms, a
+	// late frame at each effect's first use. So the state that each came from
+	// is saved (shaders.txt, a line each after the level's name), and all those
+	// known for a level are made as it loads, those of the menus at the start:
+	// the file's, and those that came with the game (d3d8_known.inc, which
+	// tools/shaders.py makes from such files). All 923 at once would near
+	// vitaGL's limits, and take some ten seconds.
+
+	const D3DRENDERSTATETYPE k_aShaderRS[] = { D3DRS_LIGHTING, D3DRS_DIFFUSEMATERIALSOURCE, D3DRS_AMBIENTMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE,
+		D3DRS_EMISSIVEMATERIALSOURCE, D3DRS_COLORVERTEX, D3DRS_NORMALIZENORMALS, D3DRS_VERTEXBLEND, D3DRS_INDEXEDVERTEXBLENDENABLE,
+		D3DRS_SPECULARENABLE, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAFUNC, D3DRS_FOGENABLE, D3DRS_FOGTABLEMODE, D3DRS_FOGVERTEXMODE, D3DRS_RANGEFOGENABLE };
+	const D3DTEXTURESTAGESTATETYPE k_aShaderTSS[] = { D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_COLORARG0, D3DTSS_ALPHAOP,
+		D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2, D3DTSS_ALPHAARG0, D3DTSS_RESULTARG, D3DTSS_TEXCOORDINDEX, D3DTSS_TEXTURETRANSFORMFLAGS };
+	// k_aKnown, a state each; k_aKnownLevels, a level's name and its states'
+	// places among those
+	struct KnownLevel { const char *pName, *pStates; };
+#include "d3d8_known.inc"
+	const char* const k_pKnownFile = "shaders.txt";
+	bool g_bKnowing;	// while those are read
+	const UINT k_nMenus = 1;
+	UINT g_nLevel = k_nMenus;	// counts levels loaded; changed with the other threads idle
+	std::string g_sLevel = "-";
+	std::string g_sNewStates;	// the drawing thread's: not yet in the file
+
+	// The checksum first, to tell a line of another version
+	std::string Describe(const IDirect3DDevice8* p, DWORD nBlend)
+	{
+		const Nolf2D3DState& s = p->m_State;
+		std::string r;
+		const auto Put = [&](DWORD n) { char a[12]; snprintf(a, sizeof(a), r.empty() ? "%lx" : " %lx", (unsigned long)n); r += a; };
+		Put(nolf2_shader_hash(p));
+		Put(nBlend);
+		Put(s.nVertexShader);
+		Put(s.nPixelShader);
+		for (D3DRENDERSTATETYPE n : k_aShaderRS)
+			Put(s.aRS[n]);
+		UINT aLights[4] = {};
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+			if (p->m_aLightOn[i])
+				++aLights[p->m_aLights[i].Type & 3];
+		for (UINT i = 1; i < 4; ++i)
+			Put(aLights[i]);
+		for (UINT i = 0; i < NOLF2_D3D_STAGES && (s.nPixelShader ? i < NOLF2_PS_STAGES : s.aTSS[i][D3DTSS_COLOROP] != D3DTOP_DISABLE); ++i)
+		{
+			Put(s.aTexKind[i]);
+			for (D3DTEXTURESTAGESTATETYPE n : k_aShaderTSS)
+				Put(s.aTSS[i][n]);
+		}
+		return r;
+	}
+
+	// Into p, whose state is anything; false if the line isn't one
+	bool SetDescribed(IDirect3DDevice8* p, const char* pLine, DWORD& nBlend)
+	{
+		Nolf2D3DState& s = p->m_State;
+		bool bOK = true;
+		const auto Get = [&]() -> DWORD { char* pEnd; const DWORD n = strtoul(pLine, &pEnd, 16); bOK = bOK && pEnd != pLine; pLine = pEnd; return n; };
+		const DWORD nHash = Get();
+		nBlend = Get();
+		s.nVertexShader = Get();
+		s.nPixelShader = Get();
+		for (D3DRENDERSTATETYPE n : k_aShaderRS)
+			s.aRS[n] = Get();
+		UINT nLight = 0;
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+			p->m_aLightOn[i] = false;
+		for (DWORD i = 1; i < 4; ++i)
+			for (DWORD n = Get(); n && nLight < NOLF2_D3D_LIGHTS; --n, ++nLight)
+			{
+				p->m_aLightOn[nLight] = true;
+				p->m_aLights[nLight].Type = (D3DLIGHTTYPE)i;
+			}
+		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+		{
+			while (*pLine == ' ')
+				++pLine;
+			s.aTSS[i][D3DTSS_COLOROP] = D3DTOP_DISABLE;
+			s.aTexKind[i] = 0;
+			if (*pLine < '0')	// the end
+				continue;
+			s.aTexKind[i] = Get();
+			for (D3DTEXTURESTAGESTATETYPE n : k_aShaderTSS)
+				s.aTSS[i][n] = Get();
+		}
+		return bOK && nHash == nolf2_shader_hash(p);
+	}
+
+	void SaveStates()
+	{
+		if (g_sNewStates.empty())
+			return;
+		if (FILE* f = fopen(k_pKnownFile, "a"))
+		{
+			fwrite(g_sNewStates.data(), 1, g_sNewStates.size(), f);
+			fclose(f);
+		}
+		g_sNewStates.clear();
+	}
+
 	Program* FindProgram(const IDirect3DDevice8* pDevice, DWORD nBlend)
 	{
 		GLShader* pShader = FindShader(pDevice);
 		Program*& p = g_Programs[(uint64_t)(uintptr_t)pShader << 32 | nBlend];
-		if (p)
-			return p;
-		p = new Program();
-		p->pShader = pShader;
-		p->aVC.resize(pShader->Desc.nVC * 4);
+		if (!p)
+		{
+			p = new Program();
+			p->pShader = pShader;
+			p->aVC.resize(pShader->Desc.nVC * 4);
+		}
+		if (p->nLevel != g_nLevel)
+		{
+			p->nLevel = g_nLevel;
+			if (!g_bKnowing)
+				p->sState = Describe(pDevice, nBlend);
+		}
 		return p;
 	}
 
@@ -1414,6 +1523,66 @@ namespace
 		nolf2_log("d3d8: reading the clock takes %u ns", (unsigned)(Now() - nClock));
 	}
 
+	// g_sLevel's. With the other threads idle: the state is the preparing one's
+	void MakeKnown()
+	{
+		const uint64_t nStart = Now();
+		IDirect3DDevice8* p = g_pState;
+		std::vector<std::string> aLines;
+		for (const KnownLevel& l : k_aKnownLevels)
+			if (g_sLevel == l.pName)
+				for (const char* pAt = l.pStates; *pAt;)
+				{
+					char* pEnd;
+					aLines.push_back(k_aKnown[strtoul(pAt, &pEnd, 10)]);
+					pAt = pEnd;
+				}
+		if (FILE* f = fopen(k_pKnownFile, "r"))
+		{
+			char a[1200];
+			const size_t n = g_sLevel.size();
+			while (fgets(a, sizeof(a), f))
+				if (!strncmp(a, g_sLevel.c_str(), n) && a[n] == ' ')
+					aLines.push_back(std::string(a + n + 1, strcspn(a + n + 1, "\r\n")));
+			fclose(f);
+		}
+		const Nolf2D3DState State = p->m_State;
+		D3DLIGHT8 aLights[NOLF2_D3D_LIGHTS];
+		bool aLightOn[NOLF2_D3D_LIGHTS];
+		memcpy(aLights, p->m_aLights, sizeof(aLights));
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+			aLightOn[i] = p->m_aLightOn[i];
+		UINT nBad = 0;
+		g_bKnowing = true;
+		for (const std::string& s : aLines)
+		{
+			DWORD nBlend;
+			if (SetDescribed(p, s.c_str(), nBlend))
+				FindProgram(p, nBlend);
+			else
+				++nBad;
+		}
+		g_bKnowing = false;
+		p->m_State = State;
+		memcpy(p->m_aLights, aLights, sizeof(aLights));
+		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+			p->m_aLightOn[i] = aLightOn[i];
+		static UINT s_nMade;
+		s_nMade = 0;
+		Run([](void*)
+		{
+			for (auto& it : g_Programs)
+				if (!it.second->bMade)
+				{
+					MakeProgram(it.second);
+					++s_nMade;
+				}
+			ForgetState();
+		}, NULL);
+		nolf2_log("d3d8: level %s: %u programs known, %u of them made now, %u lines not understood, in %.0f ms; %u in all", g_sLevel.c_str(),
+			(unsigned)aLines.size(), s_nMade, nBad, (Now() - nStart) / 1000.0, (unsigned)g_Programs.size());
+	}
+
 	// For NOLF2_D3D_CHECK_STATE: whether vitaGL has the pointers not set again
 	void CheckPointers(const Nolf2Shader& S, const CmdDraw& d)
 	{
@@ -1473,6 +1642,11 @@ namespace
 	{
 		g_Last.bDrawn = false;
 		Program* p = d.pProgram;
+		if (p && !p->sState.empty())
+		{
+			g_sNewStates += g_sLevel + " " + p->sState + "\n";
+			p->sState.clear();
+		}
 		if (p && !p->bMade)
 			MakeProgram(p);
 		if (!p || !p->nName)
@@ -1812,6 +1986,7 @@ namespace
 		g_Sum.nPresent += Now() - nStart;
 		if (c.bReport)
 		{
+			SaveStates();
 			const float f = 1.0f / k_nReport;
 			const GameCounts& g = c.Game;
 			fprintf(g_pLog, "%u per frame: draws %.0f (repeated %.0f, dropped %.0f, skipped %.0f, pixel shaders %.1f), targets %.1f; game: recording %.2f ms, waiting %.2f ms;"
@@ -1971,6 +2146,7 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	Lock l;
 	UINT nSamples = (UINT)pDevice->m_PP.MultiSampleType;
 	Run(StartGL, &nSamples);
+	MakeKnown();
 	g_bInit = true;
 	atexit(AtExit);
 	g_Stopped = sceKernelCreateSema("nolf2_stopped", 0, 0, 1, NULL);
@@ -2304,6 +2480,17 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 	Push<CmdTarget>(CMD_TARGET)->pObject = pObject;
 	s_bBack = bBack;
 	g_Game.nTargets += !bBack;
+}
+
+void nolf2_r_level(const char* pName)
+{
+	if (!g_bInit)
+		return;
+	Lock l;
+	Run([](void*) { SaveStates(); }, NULL);
+	g_sLevel = *pName ? pName : "-";
+	++g_nLevel;
+	MakeKnown();
 }
 
 // vitaGL makes the render target and the depth buffer as the first scene

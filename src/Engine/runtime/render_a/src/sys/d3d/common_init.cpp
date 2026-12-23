@@ -346,12 +346,17 @@ int d3d_Init(RenderStructInit *pInit)
 	return RENDER_OK;
 }
 
+#ifdef NOLF2SRC_VITA
+void nolf2_r_level(const char* pName);
+extern "C" char g_aNolf2World[64];
+#endif
 bool d3d_LoadWorldData(ILTStream *pStream)
 {
 #ifdef NOLF2SRC_VITA
 	if (!g_Device.LoadWorldData(pStream))
 		return false;
 	CRenderShadowList::GetSingleton().MakeTextures();
+	nolf2_r_level(g_aNolf2World);
 	return true;
 #else
 	return g_Device.LoadWorldData(pStream);
