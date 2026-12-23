@@ -367,7 +367,7 @@
     [
       "Scatti isolati di 20–55 ms durante il gioco",
       "aperto",
-      "Letture dei suoni ridotte a 4,5-6 ms. In c12s01, primi secondi, quasi nessuno scatto arriva sullo schermo. In c03s01 si vedono ancora e vengono dal disegno, quasi al limite."
+      "Letture dei suoni ridotte a 4,5-6 ms. In c12s01, primi secondi, quasi nessuno scatto arriva sullo schermo. In c03s01 se ne vedono 3-5 in 13-15 secondi, sempre negli stessi tre punti. Uno, al cancello, veniva da due texture d'ombra create al primo uso: ora nascono con il livello, da riprovare sulla Vita. Degli altri due si cerca la causa."
     ],
     [
       "Vita3K non può catturare l'immagine",
@@ -388,7 +388,7 @@
   "diario": [
     [
       "2026-12-23",
-      "Meno lavoro per ogni disegno: in c03s01 127 disegni su 871 diventano una sola chiamata alla GPU, e gli attributi dei vertici si reimpostano solo quando cambiano. Verificato su Vita3K in tre livelli, 0 differenze di stato; velocità e immagine sulla Vita ancora da controllare."
+      "Meno lavoro per ogni disegno: in c03s01 127 disegni su 871 diventano una sola chiamata alla GPU, e gli attributi dei vertici si reimpostano solo quando cambiano. Verificato su Vita3K in tre livelli, 0 differenze di stato. Sulla Vita il core che disegna passa da 9,3-9,9 a 7,3-8,0 ms a fotogramma; immagine ancora da confrontare."
     ],
     [
       "2026-12-23",
