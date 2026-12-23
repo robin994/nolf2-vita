@@ -1414,3 +1414,29 @@ Restano fotogrammi isolati, 17 su 881 in v1 e 9 su 855 in v2:
   aspettare il backend, da confermare;
 - server a 7-11 ms per un fotogramma, e un'attesa di 37 ms in presentazione
   (v1, 59,8 s): cause non cercate.
+
+### Suoni letti mentre il gioco va avanti (2026-12-23)
+
+Un suono non ancora in memoria (quasi solo le voci: il resto è precaricato con
+il livello) fermava il gioco per la lettura: 22 ms misurati in `c03s01`. La
+finestra di 64 KB dell'archivio (`CRezFile::ReadCached`) si riempiva due volte
+per l'intestazione, perché 3.085 dei 4.868 MP3 hanno un blocco dopo i
+campioni, e il server interno rileggeva la stessa intestazione per la durata.
+
+- `GetWaveInfo` per nome (`wave.cpp`): 4 KB in testa e la coda, ricordati; il
+  server e il client usano lo stesso risultato.
+- `nolf2_read` (`nolf2_read.cpp`, core 3): legge il file intero con un
+  descrittore suo. Finché non c'è, le istanze del suono aspettano come quelle
+  senza canale (`CSoundBuffer::CanPlay`) e il loro tempo non scorre: la voce
+  parte qualche fotogramma dopo, intera. Le labbra aspettano con lei.
+- Vale solo per `PlaySound`; il precaricamento legge sul posto, in una volta.
+
+Verificato su Vita3K: intestazioni uguali all'originale su 6.392 suoni dei
+6.398 (gli altri 6 stanno in un archivio non esaminato); 145 suoni letti dal
+thread uguali alla lettura originale, col precaricamento tolto e il lettore
+ritardato di 50 ms, con F6/F9 e cambio di livello. Non provati: l'annullamento
+di una lettura in corso (mai capitato) e l'ascolto. Sulla Vita non misurato.
+
+`NOLF2_GPU_PROF` conta ora anche quanti refresh resta ogni fotogramma sullo
+schermo (`screen:` in log.txt): il tempo del gioco non dice se un ritardo si
+vede.

@@ -7,7 +7,10 @@
  *
  * vertex: from the scene's submission, or the end of the last one's vertices.
  * pixels: from its vertices, or the end of the last one's pixels.
+ *
+ * And what the player sees: how many refreshes each frame stays on the screen.
  */
+#include <psp2/display.h>
 #include <psp2/gxm.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
@@ -138,4 +141,25 @@ int __wrap_sceGxmDisplayQueueAddEntry(SceGxmSyncObject* a, SceGxmSyncObject* b, 
 	++g_nFrame;
 	g_nIndex = 0;
 	return __real_sceGxmDisplayQueueAddEntry(a, b, p);
+}
+
+/* vitaGL's display callback: a frame that comes late leaves the one before it
+ * on the screen for more than one refresh */
+int __real_sceDisplaySetFrameBuf(const SceDisplayFrameBuf*, SceDisplaySetBufSync);
+int __wrap_sceDisplaySetFrameBuf(const SceDisplayFrameBuf* p, SceDisplaySetBufSync nSync)
+{
+	static int s_nLast;
+	static unsigned int s_aStay[4], s_nFlips;
+	const int nNow = sceDisplayGetVcount(), n = nNow - s_nLast;
+	s_nLast = nNow;
+	++s_aStay[n < 1 ? 0 : n > 3 ? 3 : n];
+	if (n > 1 && n < 20)
+		nolf2_log("screen: a frame stayed %d refreshes, at %.3f s", n, sceKernelGetProcessTimeWide() / 1000000.0);
+	if (++s_nFlips == 600)
+	{
+		nolf2_log("screen: of 600 frames %u stayed 1 refresh, %u 2, %u more", s_aStay[1], s_aStay[2], s_aStay[3]);
+		memset(s_aStay, 0, sizeof(s_aStay));
+		s_nFlips = 0;
+	}
+	return __real_sceDisplaySetFrameBuf(p, nSync);
 }
