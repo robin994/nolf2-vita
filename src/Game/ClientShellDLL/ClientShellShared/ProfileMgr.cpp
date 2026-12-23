@@ -498,11 +498,23 @@ void CUserProfile::LoadControls()
 	// MODERN.md M-G60: the controller's default layout, once per profile:
 	// a new one, one from before the modern build, or the defaults
 	// restored (default.prf has no controller bindings)
+#ifdef NOLF2SRC_VITA
+	// Vita: a profile from a PC (some copies' Default.prf too) can name another
+	// controller's buttons, which would leave fire and activate without one:
+	// the first time here, the controller's column is this layout's alone
+	if (m_buteMgr.GetInt("Controls","VitaPadLayout",0) < 1)
+	{
+		Pad_DefaultBindings(this, true);
+		m_buteMgr.SetInt("Controls","PadLayout",1);
+		m_buteMgr.SetInt("Controls","VitaPadLayout",1);
+	}
+#else
 	if (m_buteMgr.GetInt("Controls","PadLayout",0) < 1)
 	{
 		Pad_DefaultBindings(this, false);
 		m_buteMgr.SetInt("Controls","PadLayout",1);
 	}
+#endif
 #endif
 	ApplyControls();
 	ApplyBindings();

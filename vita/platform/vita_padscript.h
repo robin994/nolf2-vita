@@ -19,6 +19,22 @@
 //     17.5 0   shot
 //     18.0 0   con GetPos
 //
+// To play a level (vita_padbot.h; the sticks and buttons still do it all):
+//     go=X,Z       the left stick walks there, whatever the view
+//     look=X,Y,Z   the right stick aims there
+//     enemy        the right stick aims at the nearest living character;
+//                  enemy=N: only one within N units
+//     state        logs the player's state once a second, and the level's
+//                  commands as they run (CommandMgr.cpp)
+// A line starting with @ begins a section: the lines after it count their
+// time from when it begins, and end when the next one does. The lines before
+// the first @ go on, by the title's time. A section begins, after the one
+// before it, once
+//     @level NAME   that level is being played
+//     @near X Z R   the player is within R units
+//     @after N      N seconds have passed in the section before
+//     @clear R      nobody living is within R units
+//
 // ------------------------------------------------------------------------- //
 
 #ifndef NOLF2_VITA_PADSCRIPT_H
@@ -28,11 +44,19 @@
 #include <psp2/kernel/processmgr.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef __PLAYER_MGR_H__
+#include "TargetMgr.h"
+#endif
 
 // The renderer takes a picture when this changes
 extern "C" int g_nNolf2Shot;
 // Lines done: the engine and the client shell each read the script
 extern "C" unsigned char g_aNolf2Script[512];
+// When each section began, and the current one: the client shell decides, the
+// engine's reader follows
+extern "C" float g_aNolf2Section[64];
+extern "C" int g_nNolf2Section;
+extern "C" int g_nNolf2Trace;
 extern "C" void nolf2_log(const char* fmt, ...);
 
 namespace
@@ -45,11 +69,17 @@ namespace
 		unsigned char nRear;	// 1 left, 2 right
 		bool bShot;
 		int nKey;
+		int nSection;
+		char nLook;				// vita_padbot.h: 1 a point, 2 a character
+		bool bGo, bState;
+		float aGo[2], aLook[3], fEnemy;
 		char aConsole[100];
 	};
 
 	PadScriptLine* g_pPadScript = NULL;
 	int g_nPadScript = -1;
+	char g_aPadSection[64][80];
+	int g_nPadSections = 1;
 
 	void PadScript_Load()
 	{
@@ -73,6 +103,12 @@ namespace
 		{
 			if (char* p = strchr(a, '#'))
 				*p = 0;
+			if (a[0] == '@')
+			{
+				if (g_nPadSections < 64)
+					snprintf(g_aPadSection[g_nPadSections++], sizeof(g_aPadSection[0]), "%.*s", (int)strcspn(a, "\r\n"), a);
+				continue;
+			}
 			PadScriptLine& l = g_pPadScript[g_nPadScript];
 			memset(&l, 0, sizeof(l));
 			memset(l.aAxis, -1, sizeof(l.aAxis));
@@ -81,6 +117,7 @@ namespace
 			if (sscanf(a, "%f %f%n", &l.fStart, &fLength, &nRead) < 2)
 				continue;
 			l.fEnd = l.fStart + fLength;
+			l.nSection = g_nPadSections - 1;
 			const char* pLine = a + nRead + strspn(a + nRead, " \t");
 			if (!strncmp(pLine, "con ", 4))
 			{
@@ -105,6 +142,18 @@ namespace
 					l.nRear |= 2;
 				if (!strncmp(p, "key=", 4))
 					sscanf(p + 4, "%d", &l.nKey);
+				if (sscanf(p, "go=%f,%f", &l.aGo[0], &l.aGo[1]) == 2)
+					l.bGo = true;
+				if (sscanf(p, "look=%f,%f,%f", &l.aLook[0], &l.aLook[1], &l.aLook[2]) == 3)
+					l.nLook = 1;
+				if (!strncmp(p, "enemy", 5))
+				{
+					l.nLook = 2;
+					l.fEnemy = 1e9f;
+					sscanf(p + 5, "=%f", &l.fEnemy);
+				}
+				if (!strcmp(p, "state"))
+					g_nNolf2Trace = l.bState = true;
 				if (!strcmp(p, "shot"))
 					l.bShot = true;
 			}
@@ -113,6 +162,10 @@ namespace
 		fclose(f);
 	}
 
+#ifdef __PLAYER_MGR_H__	// the client shell's reader (clientpad.cpp)
+#include "vita_padbot.h"
+#endif
+
 	// Lays the script over the controls; returns the rear halves it touches
 	unsigned int PadScript_Apply(SceCtrlData* pCtrl)
 	{
@@ -120,13 +173,17 @@ namespace
 			PadScript_Load();
 		if (!g_nPadScript)
 			return 0;
-		const float fNow = sceKernelGetProcessTimeWide() / 1000000.0f;
+		const float fTotal = sceKernelGetProcessTimeWide() / 1000000.0f;
+#ifdef __PLAYER_MGR_H__
+		PadBot_Sections(fTotal);
+#endif
 		unsigned int nRear = 0;
 		unsigned char* const aAxes[4] = { &pCtrl->lx, &pCtrl->ly, &pCtrl->rx, &pCtrl->ry };
 		for (int n = 0; n < g_nPadScript; n++)
 		{
 			PadScriptLine& l = g_pPadScript[n];
-			if (fNow < l.fStart)
+			const float fNow = l.nSection ? fTotal - g_aNolf2Section[g_nNolf2Section] : fTotal;
+			if ((l.nSection && l.nSection != g_nNolf2Section) || fNow < l.fStart)
 				continue;
 			if (l.bShot)
 			{
@@ -155,6 +212,9 @@ namespace
 			for (int i = 0; i < 4; i++)
 				if (l.aAxis[i] >= 0)
 					*aAxes[i] = (unsigned char)l.aAxis[i];
+#ifdef __PLAYER_MGR_H__
+			PadBot_Line(l, pCtrl, fTotal);
+#endif
 		}
 		return nRear;
 	}

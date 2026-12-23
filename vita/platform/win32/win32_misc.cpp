@@ -378,4 +378,4 @@ int _mbscmp(const unsigned char* a, const unsigned char* b)
 extern "C" { uint64_t g_aNolf2Prof[NOLF2_PROF_COUNT], g_aNolf2ProfFx[NOLF2_PROF_FXTYPES]; }
 
 // A test's request for a picture (vita_padscript.h, d3d8_gl.cpp)
-extern "C" { int g_nNolf2Shot; unsigned char g_aNolf2Script[512]; }
+extern "C" { int g_nNolf2Shot; unsigned char g_aNolf2Script[512]; float g_aNolf2Section[64]; int g_nNolf2Section; int g_nNolf2Trace; }

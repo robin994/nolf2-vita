@@ -14,6 +14,11 @@
 #include "CommandMgr.h"
 #include "ServerUtilities.h"
 #include "GameBaseLite.h"
+#ifdef NOLF2SRC_VITA
+// Vita: a test's script asks for the level's commands in the log
+extern "C" int g_nNolf2Trace;
+extern "C" void nolf2_log(const char* fmt, ...);
+#endif
 
 CCommandMgr* g_pCmdMgr = LTNULL;
 
@@ -725,6 +730,10 @@ LTBOOL CCommandMgr::Update()
 LTBOOL CCommandMgr::ProcessCmd(const char* pCmd, int nCmdIndex)
 {
     if (!pCmd || pCmd[0] == CMDMGR_NULL_CHAR) return LTFALSE;
+#ifdef NOLF2SRC_VITA
+	if (g_nNolf2Trace)
+		nolf2_log("cmd: %s", pCmd);
+#endif
 
 	// Process the command...
 
