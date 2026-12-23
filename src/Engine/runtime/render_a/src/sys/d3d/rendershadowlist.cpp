@@ -1063,7 +1063,7 @@ bool CRenderShadowList::PrepareShadows(const ViewParams& Params)
 }
 
 // Vita: places for the ten shadows of a cutscene, the most the game asks for,
-// blurred (two each). A texture is made when its place is first used
+// blurred (two each)
 static const uint32 k_nPlaces = 20;
 
 static uint32 GetNumShadowTextures() { return k_nPlaces; }
@@ -1072,6 +1072,24 @@ bool CRenderShadowList::MayNotFit()
 {
 	const int nShadows = g_CV_ModelShadow_Proj_MaxShadowsPerFrame.m_Val;
 	return nShadows < 0 || nShadows * (g_CV_ModelShadow_Proj_BlurShadows.m_Val ? 2u : 1u) > k_nPlaces;
+}
+
+void nolf2_r_warm_target(IDirect3DTexture8* p);
+
+void CRenderShadowList::MakeTextures()
+{
+	if(!g_CV_ModelShadow_Proj_Enable.m_Val)
+		return;
+	UpdateTextureList();
+	for(uint32 i = 0; i < m_cTextureList.size(); ++i)
+	{
+		if(m_cTextureList[i])
+			continue;
+		m_cTextureList[i] = D3DShadowTextureFactory::Get()->AllocShadowTexture( m_nTextureRes, m_nTextureRes );
+		if(!m_cTextureList[i])
+			break;
+		nolf2_r_warm_target(m_cTextureList[i]->m_pD3DTexture);
+	}
 }
 #endif
 //call this to free all memory associated with the shadow list. This will require it to grow

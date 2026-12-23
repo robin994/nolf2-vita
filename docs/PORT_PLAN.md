@@ -1469,8 +1469,31 @@ e il backend lo aspetta. Tre tagli, l'immagine deve restare identica:
   94 su 616 in `c01s01`.
 
 Vita3K, tre livelli con il controllo dello stato: 0 differenze, 2,8 milioni di
-attributi non ridati e nessuno sbagliato. **Sulla Vita non ancora misurato, e
-l'immagine non ancora confrontata** (Vita3K non la cattura).
+attributi non ridati e nessuno sbagliato. L'immagine non è ancora stata
+confrontata (Vita3K non la cattura, e sulla Vita i fotogrammi chiesti erano
+oltre la fine del giro).
 
 `HAVE_VERTEX_LAYOUT_CACHE` di vitaGL non serve: ha già una cache dei programmi
 dei vertici, e quella in più si svuota a ogni cambio di buffer.
+
+**Sulla Vita**, `c03s01`, giri alternati con lo stesso cronometro:
+
+| `nolf2_draw`, ms a fotogramma | prima | dopo |
+|---|---|---|
+| primo confronto | 9,3-9,7 | 7,6 |
+| secondo confronto | 9,6-9,9 | 7,3-8,0 |
+
+Una lettura dell'orologio costa 0,68 µs: da sola valeva circa 1,1 ms.
+
+**Gli scatti che si vedono sono tre, sempre gli stessi.** Contando quanto resta
+sullo schermo ogni fotogramma, dall'inizio del gioco alla fine del giro (13-15
+s, quattro giri), i doppioni cadono negli stessi punti: subito dopo l'inizio, a
+"Attach Torso Wee", al cancello (4 aggiornamenti, circa 67 ms). Le quattro o
+cinque al secondo del giro `x1` erano dovute ai contatori.
+
+- Cancello: due texture d'ombra create al primo uso, con il loro render target
+  (`d3d8.log`: "target 256x256" a quel fotogramma; prima 3 scene, dopo 5). Ora
+  tutti i 20 posti nascono con il livello (`CRenderShadowList::MakeTextures`,
+  `nolf2_r_warm_target`), circa 10 MB. Su Vita3K, tre livelli: 20 al
+  caricamento, nessuna dopo. Sulla Vita non ancora provato.
+- Gli altri due: da cercare.

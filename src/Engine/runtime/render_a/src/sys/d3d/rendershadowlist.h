@@ -30,6 +30,9 @@ public:
 	bool	PrepareShadows(const ViewParams& Params);
 	// Whether they may not fit
 	static bool	MayNotFit();
+	// Makes every place's texture, with a level: one made as its shadow
+	// first shows costs that frame some 40 ms
+	void	MakeTextures();
 #endif
 	//this will empty all shadows out of the list
 	void	FlushShadows();

@@ -2306,6 +2306,31 @@ void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 	g_Game.nTargets += !bBack;
 }
 
+// vitaGL makes the render target and the depth buffer as the first scene
+// begins, and a clear begins one
+void nolf2_r_warm_target(IDirect3DTexture8* p)
+{
+	if (!p || !g_bInit)
+		return;
+	Lock l;
+	GLObject* pObject = SendTarget(p);
+	CmdCall* c = Push<CmdCall>(CMD_CALL);
+	c->pArg = pObject;
+	c->pfn = [](void* pArg)
+	{
+		const uint64_t nStart = Now();
+		glBindFramebuffer(GL_FRAMEBUFFER, ((GLObject*)pArg)->nFramebuffer);
+		glDisable(GL_SCISSOR_TEST);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+		glEnable(GL_SCISSOR_TEST);
+		glBindFramebuffer(GL_FRAMEBUFFER, g_nScreen);
+		ForgetState();
+		CheckError("warm target");
+		fprintf(g_pLog, "%u target ready in %.1f ms\n", g_nFrame, (Now() - nStart) / 1000.0f);
+	};
+	Publish();
+}
+
 void nolf2_r_keep_depth(bool bKeep)
 {
 	static bool s_bKeep;

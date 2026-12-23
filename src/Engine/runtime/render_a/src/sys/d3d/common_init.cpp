@@ -348,7 +348,14 @@ int d3d_Init(RenderStructInit *pInit)
 
 bool d3d_LoadWorldData(ILTStream *pStream)
 {
+#ifdef NOLF2SRC_VITA
+	if (!g_Device.LoadWorldData(pStream))
+		return false;
+	CRenderShadowList::GetSingleton().MakeTextures();
+	return true;
+#else
 	return g_Device.LoadWorldData(pStream);
+#endif
 }
 
 void d3d_GetRenderInfo(RenderInfoStruct* pStruct)
