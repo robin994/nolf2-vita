@@ -163,6 +163,10 @@ public:
 void d3d_TagVisibleLeaves(const ViewParams& Params);
 
 VisibleSet* d3d_GetVisibleSet();
+#ifdef NOLF2SRC_VITA
+// Vita: one for each half of the renderer
+extern VisibleSet g_aVisibleSets[2];
+#endif
 
 #endif  // __TAGNODES_H__
 

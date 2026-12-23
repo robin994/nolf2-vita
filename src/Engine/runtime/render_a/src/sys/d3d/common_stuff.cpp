@@ -4,6 +4,9 @@
 #include "common_stuff.h"
 #include "d3d_init.h"
 #include "rendererconsolevars.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_scene.h"
+#endif
 
 RenderStruct *g_pStruct=NULL;
 
@@ -75,11 +78,34 @@ void d3d_ReadConsoleVariables()
 {
 	BaseConVar *pCur;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend reads them too: they change when it has nothing left
+	// to draw, all together, since d3d_ReadExtraConsoleVariables corrects some
+	bool bChanged = false;
+	for(pCur=g_pConVars; pCur; pCur=pCur->m_pNext)
+	{
+		const float fVal = g_pStruct->GetParameterValueFloat(pCur->m_hParam);
+		if (fVal != pCur->m_fLast)
+		{
+			pCur->m_fLast = fVal;
+			bChanged = true;
+		}
+	}
+	if (bChanged)
+	{
+		nolf2_frame_drain("console variables");
+		for(pCur=g_pConVars; pCur; pCur=pCur->m_pNext)
+			pCur->SetFloat(pCur->m_fLast);
+	}
+	else if (nolf2_capturing())
+		return;
+#else
 	
 	for(pCur=g_pConVars; pCur; pCur=pCur->m_pNext)
 	{
 		pCur->SetFloat(g_pStruct->GetParameterValueFloat(pCur->m_hParam));
 	}
+#endif
 
 	d3d_ReadExtraConsoleVariables();
 }

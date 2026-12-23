@@ -21,6 +21,22 @@ class  DynamicLight;
 // Externs.
 // ---------------------------------------------------------------- //
 
+#ifdef NOLF2SRC_VITA
+// Vita: one for each half of the renderer (nolf2_scene.h)
+#include "nolf2_scene.h"
+extern uint32 g_aCurObjectFrameCode[2];
+extern bool g_aHaveWorld[2];
+extern DynamicLight *g_aWorldDynamicLights[2][MAX_VISIBLE_LIGHTS];
+extern uint32 g_anNumWorldDynamicLights[2];
+extern DynamicLight *g_aObjectDynamicLights[2][MAX_VISIBLE_LIGHTS];
+extern uint32 g_anNumObjectDynamicLights[2];
+#define g_CurObjectFrameCode		(g_aCurObjectFrameCode[nolf2_side()])
+#define g_have_world				(g_aHaveWorld[nolf2_side()])
+#define g_WorldDynamicLights		(g_aWorldDynamicLights[nolf2_side()])
+#define g_nNumWorldDynamicLights	(g_anNumWorldDynamicLights[nolf2_side()])
+#define g_ObjectDynamicLights		(g_aObjectDynamicLights[nolf2_side()])
+#define g_nNumObjectDynamicLights	(g_anNumObjectDynamicLights[nolf2_side()])
+#else
 extern uint16 g_CurFrameCode;
 extern uint32 g_CurObjectFrameCode;
 
@@ -35,6 +51,7 @@ extern uint32 g_nNumWorldDynamicLights;
 // The list of dynamic lights that will be used to light objects
 extern DynamicLight *g_ObjectDynamicLights[MAX_VISIBLE_LIGHTS];
 extern uint32 g_nNumObjectDynamicLights;
+#endif
 
 // This is so we can inline some things.
 #include "d3d_draw.h"

@@ -50,9 +50,15 @@ private:
 	//prevent instantiation, only the singleton should exist
 	CRenderModelInfoList()				{}
 
+#ifdef NOLF2SRC_VITA
+public:
+#endif
 	//the list of model information
 	typedef vector<CQueuedModelInfo>	TModelInfoList;
 	TModelInfoList						m_cInfoList;
+#ifdef NOLF2SRC_VITA
+	void					Swap(TModelInfoList& cOther) { m_cInfoList.swap(cOther); }
+#endif
 };
 
 #endif

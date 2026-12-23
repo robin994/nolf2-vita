@@ -32,7 +32,13 @@ define_holder(IWorldClientBSP, world_bsp_client);
 static IWorldSharedBSP *world_bsp_shared;
 define_holder(IWorldSharedBSP, world_bsp_shared);
 
+#ifdef NOLF2SRC_VITA
+// Vita: one for each half of the renderer
+VisibleSet g_aVisibleSets[2];
+#define g_VisibleSet	(g_aVisibleSets[nolf2_side()])
+#else
 VisibleSet g_VisibleSet;
+#endif
 
 static inline bool d3d_ShouldProcessObject(LTObject *pObject)
 {
@@ -393,6 +399,11 @@ void d3d_TagVisibleLeaves(const ViewParams& Params)
 	//go through and queue all objects and the world
 	VisibleSet *pVisibleSet = &g_VisibleSet;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: a captured scene knows what is visible
+	if (!nolf2_side())
+	{
+#endif
 	// Initialize frame for the world
 	if (g_Device.m_pRenderWorld)
 	{
@@ -410,6 +421,9 @@ void d3d_TagVisibleLeaves(const ViewParams& Params)
 	}
 
 #ifdef NOLF2SRC_VITA
+	}
+	if (nolf2_capturing())
+		return;
 	// Vita: shadows and glow draw to textures now, before the screen
 	d3d_PrepareTextures(Params);
 #endif

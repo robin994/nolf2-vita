@@ -143,6 +143,12 @@ void d3d_InitObjectQueues()
 
 	for(i=0; i < NUM_OBJECTTYPES; i++)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: the list of models is of the half that finds them, the rest of
+		// the one that draws
+		if (nolf2_side() ? i == OT_MODEL : nolf2_capturing() && i != OT_MODEL)
+			continue;
+#endif
 		if(g_ObjectHandlers[i].m_PreFrameFn)
 		{
 			g_ObjectHandlers[i].m_PreFrameFn();
@@ -197,6 +203,8 @@ void d3d_PrepareTextures(const ViewParams& Params)
 	const bool bShadows = g_CV_ModelShadow_Proj_Enable.m_Val != 0, bGlow = g_CV_ScreenGlowEnable.m_Val != 0;
 	if (!bShadows && !bGlow)
 		return;
+	// A captured scene has them queued
+	if (!nolf2_side())
 	{
 		Nolf2Prof cProf(NOLF2_PROF_MODELINFO);
 		g_ModelDraw.QueueAllModelInfo();
@@ -222,7 +230,7 @@ void d3d_FlushObjectQueues(const ViewParams& Params)
 
 	//make sure that the models are all setup
 #ifdef NOLF2SRC_VITA
-	if (!s_bModelInfoQueued)
+	if (!s_bModelInfoQueued && !nolf2_side())
 	{ Nolf2Prof cProf(NOLF2_PROF_MODELINFO);
 #endif
 	g_ModelDraw.QueueAllModelInfo();

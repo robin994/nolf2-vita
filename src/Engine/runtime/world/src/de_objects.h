@@ -498,6 +498,12 @@ public:
 	// set up the evaluation path for this renderable thing's used nodes. The thing will have a list of 
 	// leaf nodes. 
 	void				SetupLODNodePath( CDIModelDrawable *pLOD );
+#ifdef NOLF2SRC_VITA
+	// Vita: a copy for the renderer's backend (nolf2_scene.h): the evaluated
+	// nodes go in pMem, GetPoseBytes() of it
+	uint32				GetPoseBytes()									{ return NumNodes() * (sizeof(LTMatrix) + sizeof(DDMatrix) + sizeof(SCachedTransformInfo)); }
+	void				CopyPose( ModelInstance* pCopy, void* pMem );
+#endif
 
 	void				SetStringKeyCallback( StringKeyCallback   SKCB ) { m_StringKeyCallBack =SKCB; }
 

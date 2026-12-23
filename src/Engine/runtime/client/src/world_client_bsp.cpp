@@ -12,6 +12,9 @@
 #include "clientmgr.h"
 #include "sprite.h"
 #include "render.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 #include <vector>
 
@@ -200,6 +203,10 @@ void CWorldClientBSP::Clear() {
 }
 
 void CWorldClientBSP::Term() {
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend may be drawing with it
+	nolf2_frame_drain("the world freed");
+#endif
     //deallocate structures.
 
     //term our world tree.

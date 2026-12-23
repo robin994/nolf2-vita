@@ -238,6 +238,12 @@ static void FindBoundingInfo(ModelInstance* pModel, const LTVector& vModelPos, c
 		//get this object
 		HOBJECT hParent;
 		HOBJECT hChild;
+#ifdef NOLF2SRC_VITA
+		// Vita: a captured model's attachments know their object
+		if(nolf2_side())
+			hChild = (HOBJECT)nolf2_scene_child(pCurr);
+		else
+#endif
 		ilt_common_client->GetAttachmentObjects((HATTACHMENT)pCurr, hParent, hChild);
 		LTObject* pCurrObj = (LTObject*)hChild;
 
@@ -285,6 +291,12 @@ static void FindBoundingInfo(ModelInstance* pModel, const LTVector& vModelPos, c
 		//get this object
 		HOBJECT hParent;
 		HOBJECT hChild;
+#ifdef NOLF2SRC_VITA
+		// Vita: a captured model's attachments know their object
+		if(nolf2_side())
+			hChild = (HOBJECT)nolf2_scene_child(pCurr);
+		else
+#endif
 		ilt_common_client->GetAttachmentObjects((HATTACHMENT)pCurr, hParent, hChild);
 		LTObject* pCurrObj = (LTObject*)hChild;
 
@@ -343,6 +355,35 @@ static void FindBoundingInfo(ModelInstance* pModel, const LTVector& vModelPos, c
 	fFinalRadius	= fRadius * g_CV_ModelShadow_Proj_ProjAreaRadiusScale.m_Val;
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: evaluates what RenderModelPieces will ask for
+static void PrepareModelPieces(ModelInstance* pInstance)
+{
+	const float fDist = (pInstance->GetPos() - g_ViewParams.m_Pos).Mag();
+	nolf2_scene_pose(pInstance, g_CV_ModelShadow_Proj_LOD.m_Val, fDist, true);
+}
+
+void CRenderShadowList::PrepareTransforms()
+{
+	for(uint32 n = 0; n < m_cShadowList.size(); n++)
+	{
+		ModelInstance* pInstance = m_cShadowList[n].m_pInstance;
+		// A model's shadows come one after the other
+		if(n && m_cShadowList[n - 1].m_pInstance == pInstance)
+			continue;
+		PrepareModelPieces(pInstance);
+		for(Attachment* pCurr = pInstance->m_Attachments; pCurr; pCurr = pCurr->m_pNext)
+		{
+			HOBJECT hParent, hChild;
+			ilt_common_client->GetAttachmentObjects((HATTACHMENT)pCurr, hParent, hChild);
+			LTObject* pObj = (LTObject*)hChild;
+			if(pObj && pObj->m_ObjectType == OT_MODEL && pObj != pInstance)
+				PrepareModelPieces(pObj->ToModel());
+		}
+	}
+}
+
+#endif
 //Renders the model's pieces, assumes everything is already set up
 static void RenderModelPieces( ModelInstance* pInstance )
 {
@@ -524,6 +565,12 @@ static void RenderModelShadow( ModelInstance* pInstance, const LTVector& vModelP
 		//get this object
 		HOBJECT hParent;
 		HOBJECT hChild;
+#ifdef NOLF2SRC_VITA
+		// Vita: a captured model's attachments know their object
+		if(nolf2_side())
+			hChild = (HOBJECT)nolf2_scene_child(pCurr);
+		else
+#endif
 		ilt_common_client->GetAttachmentObjects((HATTACHMENT)pCurr, hParent, hChild);
 		LTObject* pCurrObj = (LTObject*)hChild;
 

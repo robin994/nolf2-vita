@@ -13,7 +13,7 @@
   [
    "Quattro core e 444 MHz",
    "fatto",
-   "Disegno, preparazione e raccolta di vitaGL su core separati; sul quarto (CapUnlocker) anche onde dell'acqua e suono, provati sulla console."
+   "Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) onde dell'acqua, suono e raccolta di vitaGL. Provati sulla console."
   ],
   [
    "Comandi",
@@ -325,6 +325,11 @@
  },
  "prestazioni": [
   [
+   "c01s01, qualità massima, gioco (giocatore fermo)",
+   "mediana 16,7 ms (prima 20); circa 1 fotogramma su 8 salta un aggiornamento dello schermo",
+   "Vita, con suono, 23/12, renderer in due metà"
+  ],
+  [
    "c01s01",
    "mediana 12,2 ms su 16,7 (95% dei fotogrammi entro 13,4)",
    "Vita, con suono e musica, 22/12"
@@ -337,9 +342,10 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
+  "60 fps non ancora fissi alla qualità massima: in c01s01 circa 1 fotogramma su 8 arriva in ritardo. Da misurare quanto dipende dalla GPU.",
+  "c12s01 alla qualità massima: sulla Vita un tratto di circa 16 secondi resta a 19-23 ms a fotogramma. Causa da trovare.",
   "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
   "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
-  "Qualità massima (texture intere, filtro trilineare, ombre, luci dinamiche, neve e vegetazione): in partenza dal 23 dicembre, provata su 8 livelli su Vita3K ma non ancora misurata sulla Vita. Tutti i tempi precedenti valgono per il dettaglio minimo.",
   "Antialiasing 2x e 4x: si sceglie dal menu e vale dal riavvio; parte su Vita3K, sulla Vita non è ancora provato. Il filtro anisotropico non è disponibile: vitaGL non lo offre.",
   "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
   "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
@@ -380,6 +386,10 @@
   "Eliminare gli scatti da lettura file"
  ],
  "diario": [
+  [
+   "2026-12-23",
+   "Renderer in due metà: il gioco prepara un pacchetto con la scena e un altro core la disegna mentre il gioco prosegue. Comandi 3D identici al disegno diretto in tutti i 53 livelli (Vita3K). Sulla Vita, c01s01 alla qualità massima: da 20 a 16,7 ms di mediana; prima arrivavano in ritardo tutti i fotogrammi, ora circa 1 su 8."
+  ],
   [
    "2026-12-23",
    "Il port partiva con il profilo grafico minimo dell'originale: ora parte con il migliore. Un cambio di profilo dal menu non cambia più la risoluzione. Aggiunto l'antialiasing."

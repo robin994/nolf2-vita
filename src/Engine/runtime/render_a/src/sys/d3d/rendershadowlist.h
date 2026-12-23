@@ -5,6 +5,9 @@ class ModelInstance;
 class CRelevantLightList;
 class D3DShadowTexture;
 class ViewParams;
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 class CRenderShadowList
 {
@@ -65,6 +68,9 @@ private:
 	CRenderShadowList();
 	CRenderShadowList(const CRenderShadowList&);
 
+#ifdef NOLF2SRC_VITA
+public:
+#endif
 	struct SQueuedShadow
 	{
 		ModelInstance*	m_pInstance;
@@ -86,7 +92,21 @@ private:
 	float	CalcScore(const ViewParams& Params, const SQueuedShadow& rhs);
 
 	typedef vector<SQueuedShadow>		TShadowList;
+#ifdef NOLF2SRC_VITA
+#define m_cShadowList					m_acShadowList[nolf2_side()]
+	void		SwapShadows(TShadowList& cOther) { m_cShadowList.swap(cOther); }
+	uint32		GetNumShadows() const { return m_cShadowList.size(); }
+	SQueuedShadow& GetShadow(uint32 n) { return m_cShadowList[n]; }
+	// The nodes that the shadows of the list will ask for
+	void		PrepareTransforms();
+private:
+#endif
+#ifdef NOLF2SRC_VITA
+	// Vita: one for each half of the renderer
+	TShadowList							m_acShadowList[2];
+#else
 	TShadowList							m_cShadowList;
+#endif
 
 	//the list of shadow textures we have
 	typedef vector<D3DShadowTexture*>	TTextureList;

@@ -11,8 +11,14 @@
 #include "renderstruct.h"
 #include "nolf2_frame.h"
 #include "nolf2_front.h"
+#include "nolf2_scene.h"
 
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+
+#ifdef NOLF2_SCENE_CHECK
+void nolf2_check_begin(int n);
+void nolf2_check_report();
+#endif
 
 namespace
 {
@@ -50,7 +56,6 @@ namespace
 	SYNC(bool, ConvertTexDataToDD, (uint8* a, PFormat* b, uint32 c, uint32 d, uint8* e, PFormat* f, BPPIdent g, uint32 h, uint32 i, uint32 j), (a, b, c, d, e, f, g, h, i, j))
 	SYNC(HRENDERCONTEXT, CreateContext, (), ())
 	SYNC(void, DeleteContext, (HRENDERCONTEXT h), (h))
-	SYNC(void, UnbindTexture, (SharedTexture* p), (p))
 	SYNC(void, RenderCommand, (int argc, char** argv), (argc, argv))
 	SYNC(bool, GetScreenFormat, (PFormat* p), (p))
 	SYNC(HLTBUFFER, CreateSurface, (int w, int h), (w, h))
@@ -85,6 +90,7 @@ namespace
 		if (n == RENDER_OK && nolf2_frame_init())
 		{
 			ReadBack();
+			nolf2_scene_reset();
 			nolf2_frame_ready(true);
 		}
 		return n;
@@ -95,6 +101,13 @@ namespace
 		Nolf2FrameSync cSync("Term");
 		nolf2_frame_ready(false);
 		g_Real.Term(bFull);
+	}
+
+	void UnbindTexture(SharedTexture* p)
+	{
+		Sync cSync("UnbindTexture");
+		nolf2_scene_forget(p);
+		g_Real.UnbindTexture(p);
 	}
 
 	void BindTexture(SharedTexture* p, bool bChanged)
@@ -268,8 +281,46 @@ namespace
 		Nolf2Record([=] { g_Real.BlitToScreen(pCopy); });
 	}
 
+#ifdef NOLF2_SCENE_CHECK
+	// Now and then the same scene three times: from a packet, then twice drawn
+	// directly with no time passing, to compare the calls to Direct3D
+	void CheckScene(SceneDesc* p)
+	{
+		static unsigned s_n;
+		if (++s_n % 40 || !nolf2_frame_recording())
+			return;
+		nolf2_frame_drain("check");
+		SceneDesc Desc = *p;
+		Desc.m_FrameTime = 0.0f;
+		{
+			// The state the others start from
+			Sync cSync("check");
+			g_Real.RenderScene(&Desc);
+		}
+		nolf2_check_begin(0);
+		if (nolf2_scene_capture(&Desc))
+		{
+			nolf2_frame_drain("check");
+			Sync cSync("check");
+			for (int i = 1; i < 3; ++i)
+			{
+				nolf2_check_begin(i);
+				g_Real.RenderScene(&Desc);
+			}
+			nolf2_check_report();
+		}
+		nolf2_check_begin(-1);
+	}
+#endif
+
 	int RenderScene(SceneDesc* p)
 	{
+#ifdef NOLF2_SCENE_CHECK
+		if (g_Front.bIn3D && !g_Front.bIn2D)
+			CheckScene(p);
+#endif
+		if (nolf2_frame_recording() && g_Front.bIn3D && !g_Front.bIn2D && nolf2_scene_capture(p))
+			return 0;
 		Sync cSync("RenderScene");
 		return g_Real.RenderScene(p);
 	}

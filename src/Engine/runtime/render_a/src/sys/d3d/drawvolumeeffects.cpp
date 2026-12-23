@@ -13,6 +13,10 @@
 #include "rendererframestats.h"
 
 #include "rendererconsolevars.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#include <vector>
+#endif
 
 //IWorldClientBSP holder
 #include "world_client_bsp.h"
@@ -532,6 +536,59 @@ static void CreateLightList( LTObject* obj, CRelevantLightList& lightList )
 }
 
 
+#ifdef NOLF2SRC_VITA
+// Vita: the game's function fills the vertices when the effect is captured, and
+// they are lit; the backend's draw gets them from here
+struct SCapturedVerts
+{
+	uint32					m_nVerts;
+	DynamicParticleVertex*	m_pVerts;
+};
+
+static bool CapturedUpdate(void* pUser, void* pVB, void*, uint32 nVBNumVerts, uint32 nPrevFilledVerts, uint32& nNumFilledVerts)
+{
+	const SCapturedVerts* pVerts = (const SCapturedVerts*)pUser;
+	// Whole triangles and whole quads
+	nNumFilledVerts = LTMIN(nVBNumVerts / 12 * 12, pVerts->m_nVerts - nPrevFilledVerts);
+	memcpy(pVB, pVerts->m_pVerts + nPrevFilledVerts, nNumFilledVerts * DPVertSize);
+	return nPrevFilledVerts + nNumFilledVerts >= pVerts->m_nVerts;
+}
+
+void d3d_CaptureVolumeEffect(LTVolumeEffect* pEffect)
+{
+	if (pEffect->m_EffectType != VolumeEffectInfo::kDynamicParticles || !pEffect->m_DPUpdateFn)
+		return;
+	static std::vector<DynamicParticleVertex> s_aVerts;
+	const bool bQuads = pEffect->m_DPPrimitive == VolumeEffectInfo::kQuadlist;
+	const bool bLighting = pEffect->m_DPLighting != VolumeEffectInfo::kNone;
+	if (bLighting && !g_pDynamicParticleLighting)
+		g_pDynamicParticleLighting = new DynamicParticleLightingData[DYNAMICPARTICLE_VBSIZE / 3];
+	CRelevantLightList cLightList;
+	if (bLighting)
+		CreateLightList(pEffect, cLightList);
+	uint32 nTotal = 0;
+	for (bool bDone = false; !bDone; )
+	{
+		if (s_aVerts.size() < nTotal + DYNAMICPARTICLE_VBSIZE)
+			s_aVerts.resize(nTotal + DYNAMICPARTICLE_VBSIZE);
+		uint32 nFilled = 0;
+		bDone = pEffect->m_DPUpdateFn(pEffect->m_DPUserData, &s_aVerts[nTotal], g_pDynamicParticleLighting, DYNAMICPARTICLE_VBSIZE, nTotal, nFilled);
+		if (bLighting)
+			LightDynamicParticlesNonDirectional(&s_aVerts[nTotal], nFilled, cLightList, bQuads);
+		// As DrawDynamicParticles, which stops at the first empty round
+		if (!nFilled)
+			break;
+		nTotal += nFilled;
+	}
+	SCapturedVerts* pVerts = (SCapturedVerts*)nolf2_frame_alloc(sizeof(SCapturedVerts));
+	pVerts->m_nVerts = nTotal;
+	pVerts->m_pVerts = nTotal ? Nolf2FrameCopy(&s_aVerts[0], nTotal) : NULL;
+	pEffect->m_DPUpdateFn = CapturedUpdate;
+	pEffect->m_DPUserData = pVerts;
+	pEffect->m_DPLighting = VolumeEffectInfo::kNone;
+}
+
+#endif
 // actually render a volume effect
 static void TestAndDrawVolumeEffect(const ViewParams& Params, LTObject* pObject )
 {

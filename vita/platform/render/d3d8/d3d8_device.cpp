@@ -728,12 +728,143 @@ HRESULT IDirect3DDevice8::SetPixelShaderConstant(DWORD nReg, CONST void* p, DWOR
 // Drawing
 // ---------------------------------------------------------------------------
 
+#ifdef NOLF2_SCENE_CHECK
+// For the frontend's check (nolf2_front.cpp): each draw's checksums, by what
+// they cover, of up to three drawings of the same scene
+namespace
+{
+	enum { k_nCheckParts = 9, k_nCheckDraws = 4096 };
+	const char* const k_apCheckNames[k_nCheckParts] = { "call", "vertices", "render states", "stages", "textures", "camera", "world", "lights", "constants" };
+	struct CheckDraw { DWORD a[k_nCheckParts]; DWORD nFVF, nVerts, nBlend; D3DMATRIX mWorld; float aVert[12]; void* pTexture; };
+	CheckDraw g_aaChecks[3][k_nCheckDraws];
+	UINT g_anChecks[3];
+	int g_nCheck = -1;
+
+	DWORD Sum(const void* p, UINT n, DWORD h = 2166136261u)
+	{
+		const DWORD* pn = (const DWORD*)p;
+		for (n /= 4; n; --n)
+		{
+			DWORD v;
+			memcpy(&v, pn++, 4);
+			h = (h ^ v) * 16777619u;
+		}
+		return h;
+	}
+
+	void Check(IDirect3DDevice8* p, const Nolf2D3DDraw& d)
+	{
+		if (g_nCheck < 0 || g_anChecks[g_nCheck] >= k_nCheckDraws)
+			return;
+		const Nolf2D3DState& s = p->m_State;
+		CheckDraw& c = g_aaChecks[g_nCheck][g_anChecks[g_nCheck]++];
+		// Where a dynamic buffer is at depends on what was drawn before: what
+		// the draw reads of it counts instead
+		IDirect3DVertexBuffer8* pVB = d.pVerts ? NULL : s.aStreams[0].p;
+		IDirect3DIndexBuffer8* pIB = d.pIndices || !d.bIndexed ? NULL : s.pIndices;
+		const bool bDynVB = pVB && (pVB->m_Desc.Usage & D3DUSAGE_DYNAMIC), bDynIB = pIB && (pIB->m_Desc.Usage & D3DUSAGE_DYNAMIC);
+		const DWORD aCall[] = { (DWORD)d.Type, d.nPrims, d.nVerts, d.bIndexed, d.nStride, s.nVertexShader, (DWORD)pVB, (DWORD)pIB,
+			bDynVB || (!pVB && d.pIndices) ? 0 : d.nMin, bDynIB || (bDynVB && !d.bIndexed) ? 0 : d.nStart, bDynVB || !d.bIndexed ? 0 : s.nBaseVertex };
+		c.a[0] = Sum(aCall, sizeof(aCall));
+		c.a[1] = d.pVerts ? Sum((const BYTE*)d.pVerts + d.nMin * d.nStride, d.nVerts * d.nStride) : 0;
+		if (bDynVB)
+			c.a[1] = Sum(pVB->m_pBits + (d.bIndexed ? s.nBaseVertex + d.nMin : d.nStart) * d.nStride, d.nVerts * d.nStride);
+		if (d.pIndices || bDynIB)
+		{
+			const WORD* pn = d.pIndices ? (const WORD*)d.pIndices : (const WORD*)pIB->m_pBits + d.nStart;
+			for (UINT n = nolf2_prim_verts(d.Type, d.nPrims); n; --n)
+				c.a[1] = (c.a[1] ^ (WORD)(*pn++ - (bDynVB ? d.nMin : 0))) * 16777619u;
+		}
+		c.a[2] = Sum(s.aRS, sizeof(s.aRS));
+		c.a[3] = Sum(s.aTSS, sizeof(s.aTSS));
+		c.a[4] = Sum(s.aTextures, sizeof(s.aTextures));
+		c.a[5] = Sum(&s.Viewport, sizeof(s.Viewport), Sum(&s.mProj, sizeof(s.mProj), Sum(&s.mView, sizeof(s.mView))));
+		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+			if (s.aTSS[i][D3DTSS_TEXTURETRANSFORMFLAGS])
+				c.a[5] = Sum(&s.aTex[i], sizeof(s.aTex[i]), c.a[5]);
+		c.nFVF = s.nVertexShader;
+		c.nVerts = d.nVerts;
+		c.nBlend = s.aRS[D3DRS_VERTEXBLEND];
+		c.mWorld = p->m_aWorld[0];
+		c.pTexture = s.aTextures[0];
+		memset(c.aVert, 0, sizeof(c.aVert));
+		if (d.pVerts)
+			memcpy(c.aVert, (const BYTE*)d.pVerts + d.nMin * d.nStride, d.nVerts * d.nStride < sizeof(c.aVert) ? d.nVerts * d.nStride : sizeof(c.aVert));
+		// A palette's matrices past the draw's are leftovers: the first few
+		c.a[6] = Sum(p->m_aWorld, sizeof(D3DMATRIX) * (s.aRS[D3DRS_VERTEXBLEND] ? 4 : 1));
+		c.a[7] = Sum(&s.Material, sizeof(s.Material));
+		if (s.aRS[D3DRS_LIGHTING])
+			for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
+				if (p->m_aLightOn[i])
+					c.a[7] = Sum(&p->m_aLights[i], sizeof(D3DLIGHT8), c.a[7] ^ i);
+		c.a[8] = s.nPixelShader ? Sum(s.aPSConst, sizeof(s.aPSConst)) : 0;
+	}
+
+	void Compare(const char* pName, int a, int b)
+	{
+		const UINT n = g_anChecks[a] < g_anChecks[b] ? g_anChecks[a] : g_anChecks[b];
+		UINT anDiffer[k_nCheckParts] = {}, anFirst[k_nCheckParts] = {}, nDraws = 0;
+		for (UINT i = 0; i < n; ++i)
+		{
+			bool bAny = false;
+			for (UINT k = 0; k < k_nCheckParts; ++k)
+				if (g_aaChecks[a][i].a[k] != g_aaChecks[b][i].a[k])
+				{
+					if (!anDiffer[k]++)
+						anFirst[k] = i;
+					bAny = true;
+				}
+			nDraws += bAny;
+		}
+		char s[400];
+		UINT m = snprintf(s, sizeof(s), "check: %s: %u and %u draws, %u differ", pName, g_anChecks[a], g_anChecks[b], nDraws);
+		for (UINT k = 0; k < k_nCheckParts; ++k)
+			if (anDiffer[k] && m < sizeof(s) - 60)
+				m += snprintf(s + m, sizeof(s) - m, "; %s %u (first %u)", k_apCheckNames[k], anDiffer[k], anFirst[k]);
+		nolf2_log("%s", s);
+		for (UINT k = 0; k < k_nCheckParts; ++k)
+			if (anDiffer[k])
+				for (int j = 0; j < 2; ++j)
+				{
+					const CheckDraw& c = g_aaChecks[j ? b : a][anFirst[k]];
+					nolf2_log("check:  %s %u: fvf %x verts %u blend %u tex %p world %g %g %g | %g %g %g; vert %g %g %g %g %g %g %g %g", k_apCheckNames[k], anFirst[k],
+						(unsigned)c.nFVF, (unsigned)c.nVerts, (unsigned)c.nBlend, c.pTexture, c.mWorld._11, c.mWorld._22, c.mWorld._33, c.mWorld._41, c.mWorld._42, c.mWorld._43,
+						c.aVert[0], c.aVert[1], c.aVert[2], c.aVert[3], c.aVert[4], c.aVert[5], c.aVert[6], c.aVert[7]);
+				}
+	}
+}
+
+void nolf2_check_begin(int n)
+{
+	g_nCheck = n;
+	if (n >= 0)
+		g_anChecks[n] = 0;
+}
+
+void nolf2_check_report()
+{
+	Compare("packet and direct", 0, 1);
+	Compare("direct twice", 1, 2);
+}
+#endif
+
+namespace
+{
+	inline void Draw(IDirect3DDevice8* p, const Nolf2D3DDraw& d)
+	{
+#ifdef NOLF2_SCENE_CHECK
+		Check(p, d);
+#endif
+		nolf2_r_draw(p, d);
+	}
+}
+
 HRESULT IDirect3DDevice8::DrawPrimitive(D3DPRIMITIVETYPE Type, UINT nStart, UINT nPrims)
 {
 	if (!nPrims || !m_State.aStreams[0].p)
 		return D3DERR_INVALIDCALL;
 	Nolf2D3DDraw d = { Type, nPrims, nStart, 0, nolf2_prim_verts(Type, nPrims), false, NULL, NULL, m_State.aStreams[0].nStride };
-	nolf2_r_draw(this, d);
+	Draw(this, d);
 	return D3D_OK;
 }
 
@@ -742,7 +873,7 @@ HRESULT IDirect3DDevice8::DrawIndexedPrimitive(D3DPRIMITIVETYPE Type, UINT nMin,
 	if (!nPrims || !m_State.aStreams[0].p || !m_State.pIndices)
 		return D3DERR_INVALIDCALL;
 	Nolf2D3DDraw d = { Type, nPrims, nStart, nMin, nVerts, true, NULL, NULL, m_State.aStreams[0].nStride };
-	nolf2_r_draw(this, d);
+	Draw(this, d);
 	return D3D_OK;
 }
 
@@ -751,7 +882,7 @@ HRESULT IDirect3DDevice8::DrawGathered(UINT nMin, UINT nVerts, CONST WORD* pIndi
 	if (!nPrims || !pIndices || !m_State.aStreams[0].p)
 		return D3DERR_INVALIDCALL;
 	Nolf2D3DDraw d = { D3DPT_TRIANGLELIST, nPrims, 0, nMin, nVerts, true, NULL, pIndices, m_State.aStreams[0].nStride };
-	nolf2_r_draw(this, d);
+	Draw(this, d);
 	return D3D_OK;
 }
 
@@ -761,7 +892,7 @@ HRESULT IDirect3DDevice8::DrawPrimitiveUP(D3DPRIMITIVETYPE Type, UINT nPrims, CO
 	if (!nPrims || !pVerts)
 		return D3DERR_INVALIDCALL;
 	Nolf2D3DDraw d = { Type, nPrims, 0, 0, nolf2_prim_verts(Type, nPrims), false, pVerts, NULL, nStride };
-	nolf2_r_draw(this, d);
+	Draw(this, d);
 	SetStreamSource(0, NULL, 0);
 	return D3D_OK;
 }
@@ -772,7 +903,7 @@ HRESULT IDirect3DDevice8::DrawIndexedPrimitiveUP(D3DPRIMITIVETYPE Type, UINT nMi
 	if (!nPrims || !pVerts || !pIndices || IndexFmt != D3DFMT_INDEX16)
 		return D3DERR_INVALIDCALL;
 	Nolf2D3DDraw d = { Type, nPrims, 0, nMin, nVerts, true, pVerts, pIndices, nStride };
-	nolf2_r_draw(this, d);
+	Draw(this, d);
 	SetStreamSource(0, NULL, 0);
 	SetIndices(NULL, 0);
 	return D3D_OK;

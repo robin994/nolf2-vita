@@ -429,6 +429,10 @@ void d3d_DrawParticleSystem(const ViewParams& Params, LTParticleSystem *pParticl
 	if(pParticleSystem->m_psFlags & PS_LIGHT)
 	{
 		PD3DDEVICE->SetRenderState(D3DRS_LIGHTING, TRUE);
+#ifdef NOLF2SRC_VITA
+		if (nolf2_side())
+			d3d_SetCapturedLights(pParticleSystem);
+#endif
 		d3d_SetupTouchingLights(pParticleSystem->m_SystemCenter, pParticleSystem->m_SystemRadius);
 	}
 

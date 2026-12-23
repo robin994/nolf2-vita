@@ -107,6 +107,48 @@ static void FindStaticLightCB(WorldTreeObj *pObj, void *pUser)
 }
 
 
+#ifdef NOLF2SRC_VITA
+// Vita: a captured system's static lights; its user data points to them
+struct SCapturedLights
+{
+	uint32			m_nLights;
+	StaticLight*	m_apLights[MAX_LIGHTS_SUPPORTED_BY_D3D];
+	LTVector		m_vCenter;
+	float			m_fRadius;
+};
+static const SCapturedLights* s_pCapturedLights;
+
+static void CaptureStaticLightCB(WorldTreeObj *pObj, void *pUser)
+{
+	SCapturedLights* pLights = (SCapturedLights*)pUser;
+	StaticLight* pLight = (StaticLight*)pObj;
+	const float fReach = pLight->m_Radius + pLights->m_fRadius;
+	if ((pLight->m_Pos - pLights->m_vCenter).MagSqr() < fReach * fReach && pLights->m_nLights < MAX_LIGHTS_SUPPORTED_BY_D3D)
+		pLights->m_apLights[pLights->m_nLights++] = pLight;
+}
+
+void d3d_CaptureTouchingLights(LTParticleSystem* pSystem, const LTVector& vCenter, float fRadius)
+{
+	SCapturedLights* pLights = new (nolf2_frame_alloc(sizeof(SCapturedLights))) SCapturedLights;
+	pLights->m_nLights = 0;
+	pLights->m_vCenter = vCenter;
+	pLights->m_fRadius = fRadius;
+	FindObjInfo foInfo;
+	foInfo.m_iObjArray	= NOA_Lights;
+	foInfo.m_Min		= vCenter - LTVector(fRadius, fRadius, fRadius);
+	foInfo.m_Max		= vCenter + LTVector(fRadius, fRadius, fRadius);
+	foInfo.m_CB			= CaptureStaticLightCB;
+	foInfo.m_pCBUser	= pLights;
+	pWorldBSPClient->ClientTree()->FindObjectsInBox2(&foInfo);
+	pSystem->m_pUserData = pLights;
+}
+
+void d3d_SetCapturedLights(const LTParticleSystem* pSystem)
+{
+	s_pCapturedLights = (const SCapturedLights*)pSystem->m_pUserData;
+}
+
+#endif
 //This will setup all the lights that intersect with the specified bounding sphere
 void d3d_SetupTouchingLights(const LTVector& vCenter, float fRadius)
 {
@@ -166,6 +208,15 @@ void d3d_SetupTouchingLights(const LTVector& vCenter, float fRadius)
 		foInfo.m_CB			= FindStaticLightCB;
 		foInfo.m_pCBUser	= &CBInfo;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: FindObjectsInBox2 marks the tree, which the game is using
+		if (nolf2_side())
+		{
+			for (uint32 n = 0; n < s_pCapturedLights->m_nLights; n++)
+				FindStaticLightCB(s_pCapturedLights->m_apLights[n], &CBInfo);
+		}
+		else
+#endif
 		pWorldBSPClient->ClientTree()->FindObjectsInBox2(&foInfo);
 
 		//update our num light count

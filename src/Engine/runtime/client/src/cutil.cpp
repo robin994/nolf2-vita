@@ -14,6 +14,9 @@
 #include "bdefs.h"
 
 #include "clientmgr.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 #include "moveobject.h"
 #include "cmoveabstract.h"
 #include "animtracker.h"
@@ -246,6 +249,10 @@ SharedTexture* CClientMgr::AddSharedTexture(FileRef *pRef) {
 
 void CClientMgr::FreeSharedTexture(SharedTexture *pTexture) 
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend may be drawing with it
+	nolf2_frame_drain("a texture freed");
+#endif
     dl_RemoveAt(&m_SharedTextures, &pTexture->m_Link);
 
     if (pTexture->m_pFile)

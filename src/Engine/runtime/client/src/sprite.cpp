@@ -8,6 +8,9 @@
 // Includes....
 #include "bdefs.h"
 #include "sprite.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 #include "clientmgr.h"
 #include "sysfile.h"
 #include "de_objects.h"
@@ -113,6 +116,10 @@ Sprite* spr_Create(ILTStream *pStream)
 
 void spr_Destroy(Sprite *pSprite)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend may be drawing with it
+	nolf2_frame_drain("a sprite freed");
+#endif
 	uint32 i;
 
     if(pSprite->m_pFileIdent)

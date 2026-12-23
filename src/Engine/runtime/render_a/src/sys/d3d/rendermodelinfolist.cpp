@@ -1,12 +1,20 @@
 #include "precompile.h"
 #include "rendermodelinfolist.h"
 #include "relevantlightlist.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 //singleton access
 CRenderModelInfoList& CRenderModelInfoList::GetSingleton()
 {
+#ifdef NOLF2SRC_VITA
+	static CRenderModelInfoList asModelInfoList[2];
+	return asModelInfoList[nolf2_side()];
+#else
 	static CRenderModelInfoList sModelInfoList;
 	return sModelInfoList;
+#endif
 }
 
 //This will add an element for the model information and return the index of it

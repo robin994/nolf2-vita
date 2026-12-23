@@ -1,4 +1,7 @@
 #include "bdefs.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 #include "world_shared_bsp.h"
 #include "parse_world_info.h"
@@ -121,6 +124,10 @@ void CWorldSharedBSP::Clear()
 void CWorldSharedBSP::Term() {
     //dont actually terminate if the client or server is still using our data.
     if (used_by_client == true || used_by_server == true) return;
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend may be drawing with it
+	nolf2_frame_drain("the world freed");
+#endif
 
     //delete our info string.
     delca(world_info_string);

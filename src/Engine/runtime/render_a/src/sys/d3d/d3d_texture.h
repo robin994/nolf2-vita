@@ -251,8 +251,13 @@ private:
 extern CTextureManager g_TextureManager;
 
 // Globals..
+#ifdef NOLF2SRC_VITA
+// Vita: one for each half of the renderer
+#include "nolf2_scene.h"
+#else
 extern uint16					g_CurFrameCode;
 extern SceneDesc*				g_pSceneDesc;
+#endif
 extern FormatMgr				g_FormatMgr;
 
 #endif  // __D3D_TEXTURE_H__

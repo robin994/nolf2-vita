@@ -12,6 +12,9 @@ class ViewParams;
 #include "memstats_world.h"
 
 #include <map>
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 class SharedTexture;
 class IAggregateShader;
@@ -21,6 +24,27 @@ class CRenderShader;
 class CD3D_RenderWorld
 {
 public:
+#ifdef NOLF2SRC_VITA
+	// Vita: what StartFrame finds, for the half that draws
+	struct SFrameOccluders
+	{
+		SFrameOccluders() : m_fArea(0.0f) {}
+		void Swap(SFrameOccluders& cOther)
+		{
+			m_aOutlines.swap(cOther.m_aOutlines);
+			m_aList.swap(cOther.m_aList);
+			std::swap(m_fArea, cOther.m_fArea);
+			m_cFrustum.Swap(cOther.m_cFrustum);
+		}
+		COccludee::TOutlineList m_aOutlines;
+		TOccluderList m_aList;
+		float m_fArea;
+		COccluder_Frustum m_cFrustum;
+	};
+	SFrameOccluders& GetFrameOccludersOfSide() { return m_aFrame[nolf2_side()]; }
+	// Whether drawing will bind it first
+	bool NeedsBind() const { return m_bBlocksDirty; }
+#endif
 	CD3D_RenderWorld();
 	~CD3D_RenderWorld();
 	void Release();
@@ -102,6 +126,10 @@ private:
 
 	TRBList m_aVisibleRBs;
 	
+#ifdef NOLF2SRC_VITA
+	// Vita: one for each half of the renderer
+	SFrameOccluders m_aFrame[2];
+#else
 	COccludee::TOutlineList m_aOccluderOutlines;
 	// The occluder list for the current frame
 	TOccluderList m_aFrameOccluders;
@@ -109,6 +137,7 @@ private:
 	float m_fFrameOccluders_ScreenArea;
 	// The frustum occluder for the current frame
 	COccluder_Frustum m_cFrameFrustumOccluder;
+#endif
 
 	// Track how long it took to build the occluder list
 	uint32 m_nOccludeCollectTime;
@@ -129,4 +158,10 @@ private:
 	CMemStats_World m_cVisibleMemStats;
 };
 
+#ifdef NOLF2SRC_VITA
+#define m_aOccluderOutlines				m_aFrame[nolf2_side()].m_aOutlines
+#define m_aFrameOccluders				m_aFrame[nolf2_side()].m_aList
+#define m_fFrameOccluders_ScreenArea	m_aFrame[nolf2_side()].m_fArea
+#define m_cFrameFrustumOccluder			m_aFrame[nolf2_side()].m_cFrustum
+#endif
 #endif //__D3D_RENDERWORLD_H__

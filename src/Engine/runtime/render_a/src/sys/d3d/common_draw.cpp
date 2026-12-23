@@ -7,6 +7,9 @@
 #include "FixedPoint.h"
 #include "de_mainworld.h"
 #include "rendererframestats.h"
+#ifdef NOLF2SRC_VITA
+#include "d3d_init.h"
+#endif
 
 //------------------------------------------------------------------
 //------------------------------------------------------------------
@@ -25,6 +28,21 @@ static IWorldSharedBSP *world_bsp_shared;
 define_holder(IWorldSharedBSP, world_bsp_shared);
 
 //True if we have a world to use this frame.
+#ifdef NOLF2SRC_VITA
+bool g_aHaveWorld[2];
+
+SceneDesc *g_apSceneDesc[2];
+uint16 g_aCurFrameCode[2];
+uint32 g_aCurObjectFrameCode[2];
+
+DynamicLight *g_aWorldDynamicLights[2][MAX_VISIBLE_LIGHTS];
+uint32 g_anNumWorldDynamicLights[2];
+
+DynamicLight *g_aObjectDynamicLights[2][MAX_VISIBLE_LIGHTS];
+uint32 g_anNumObjectDynamicLights[2];
+
+ViewParams g_aViewParams[2];
+#else
 bool g_have_world;
 
 SceneDesc *g_pSceneDesc;
@@ -40,6 +58,7 @@ DynamicLight *g_ObjectDynamicLights[MAX_VISIBLE_LIGHTS];
 uint32 g_nNumObjectDynamicLights;
 
 ViewParams g_ViewParams;
+#endif
 
 // Increments the frame code and resets all the world structures' frame
 // codes if it wraps around.
@@ -391,8 +410,32 @@ bool d3d_InitFrustum2(ViewParams *pParams,
 }
 
 
+#ifdef NOLF2SRC_VITA
+// Vita: d3d_InitFrame's part that touches the device
+static void d3d_InitFrameDevice(SceneDesc *pDesc)
+{
+	// Reading the console variables sets the fog and the filters: the backend
+	// has them read already
+	if (nolf2_side())
+		d3d_ReadExtraConsoleVariables();
+	uint32	nFS_DrawPrimTexMemory = FrameStat(eFS_DrawPrimTexMemory);
+	InitFrameStats();
+	SetFrameStat(eFS_DrawPrimTexMemory, nFS_DrawPrimTexMemory);
+	g_Device.SetDefaultRenderStates();
+	g_Device.SetupViewport(pDesc->m_Rect.left,pDesc->m_Rect.right,pDesc->m_Rect.top,pDesc->m_Rect.bottom,0.1f,1.0f);
+}
+
+#endif
 bool d3d_InitFrame(ViewParams* pParams, SceneDesc *pDesc)
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: a captured scene comes with all the rest
+	if (nolf2_side())
+	{
+		d3d_InitFrameDevice(pDesc);
+		return true;
+	}
+#endif
 	RenderContext *pContext;
 
 
@@ -427,6 +470,10 @@ bool d3d_InitFrame(ViewParams* pParams, SceneDesc *pDesc)
 
 	g_CurObjectFrameCode = g_pStruct->IncObjectFrameCode();
 
+#ifdef NOLF2SRC_VITA
+	if (!nolf2_capturing())
+		d3d_InitFrameDevice(pDesc);
+#else
 	//we need to save the draw prim texture memory frame state since the sets come before this frame
 	uint32	nFS_DrawPrimTexMemory = FrameStat(eFS_DrawPrimTexMemory);
 
@@ -440,6 +487,7 @@ bool d3d_InitFrame(ViewParams* pParams, SceneDesc *pDesc)
 
 	// Setup the viewport...
 	g_Device.SetupViewport(pDesc->m_Rect.left,pDesc->m_Rect.right,pDesc->m_Rect.top,pDesc->m_Rect.bottom,0.1f,1.0f);
+#endif
 
 	// Note: since the numbers are truncated when converted to integers, it takes a little
 	// off the right and bottom to make sure it never exceeds those.

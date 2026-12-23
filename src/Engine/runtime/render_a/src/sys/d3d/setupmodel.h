@@ -32,6 +32,10 @@ public:
  
 	// The main function to queue the models components into the appropriate lists
 	void				QueueModel(ModelInstance *pInstance);
+#ifdef NOLF2SRC_VITA
+	// Vita: evaluates the nodes that QueueModel will ask for
+	void				PrepareTransforms(ModelInstance* pInstance);
+#endif
 	
 private:
  

@@ -370,7 +370,12 @@ bool CD3D_RenderWorld::IsAABBVisible(const ViewParams& Params, const LTVector &v
 	}
 
 	// Use a static occludee
+#ifdef NOLF2SRC_VITA
+	static COccludee aOccludees[2];
+	COccludee& cOccludee = aOccludees[nolf2_side()];
+#else
 	static COccludee cOccludee;
+#endif
 	cOccludee.Init();
 
 	PolySide nBoxSide = m_cFrameFrustumOccluder.ClassifyAABB(vMin, vMax, Params.m_FarZ);

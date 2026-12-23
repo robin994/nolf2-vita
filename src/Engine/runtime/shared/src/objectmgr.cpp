@@ -18,6 +18,7 @@
 #include "iltrenderstyles.h"
 #ifdef NOLF2SRC_VITA
 #include "nolf2_job.h"
+#include "nolf2_frame.h"
 #endif
 static ILTRenderStyles* renderstyles;
 define_holder(ILTRenderStyles, renderstyles);
@@ -1165,6 +1166,11 @@ bool ModelInstance::GetCachedTransform( uint32 iNode, LTMatrix &transform )
 // ------------------------------------------------------------------------
 DDMatrix*	ModelInstance::GetRenderingTransforms()
 { 
+#ifdef NOLF2SRC_VITA
+	// Vita: a captured model is posed already
+	if (nolf2_side())
+		return m_RenderingTransforms;
+#endif
 	UpdateCachedTransformsWithPath();	
 	
 	// only do this if we're the client
@@ -1192,6 +1198,22 @@ DDMatrix*	ModelInstance::GetRenderingTransforms()
 	return m_RenderingTransforms ; 
 }
 	
+#ifdef NOLF2SRC_VITA
+void ModelInstance::CopyPose( ModelInstance* pCopy, void* pMem )
+{
+	const uint32 n = NumNodes();
+	pCopy->m_RenderingTransforms = (DDMatrix*)pMem;
+	pCopy->m_CachedTransforms = (LTMatrix*)(pCopy->m_RenderingTransforms + n);
+	pCopy->m_CachedTransformInfo = (SCachedTransformInfo*)(pCopy->m_CachedTransforms + n);
+	if (m_RenderingTransforms)
+		memcpy((void*)pCopy->m_RenderingTransforms, (const void*)m_RenderingTransforms, n * sizeof(DDMatrix));
+	if (m_CachedTransforms)
+		memcpy((void*)pCopy->m_CachedTransforms, (const void*)m_CachedTransforms, n * sizeof(LTMatrix));
+	if (m_CachedTransformInfo)
+		memcpy((void*)pCopy->m_CachedTransformInfo, (const void*)m_CachedTransformInfo, n * sizeof(SCachedTransformInfo));
+}
+
+#endif
 // ------------------------------------------------------------------------
 // ResetCachedTransformNodeStates()
 // mark all nodes as unevaluated & off the eval-path for the current frame
@@ -1305,6 +1327,10 @@ void ModelInstance::SetupNodePath( uint32 iNode )
 // ------------------------------------------------------------------------
 void ModelInstance::SetupLODNodePath( CDIModelDrawable *pLOD )
 {
+#ifdef NOLF2SRC_VITA
+	if (nolf2_side())
+		return;
+#endif
 	// put every node used by this mesh on the the evaluation path.
 	for( uint32 iNodeCnt = 0 ; iNodeCnt < pLOD->m_UsedNodeListSize ; iNodeCnt++ )
 	{

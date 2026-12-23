@@ -138,6 +138,7 @@ function(nolf2_dsp_library target pid)
 endfunction()
 
 nolf2_dsp_library(lt_engine Lithtech)
+target_include_directories(lt_engine PRIVATE ${NOLF2_VITA}/platform/render/frame)
 # The engine's platform files written for the Vita, in place of sys/win
 # ones that are Windows through and through (vita/platform/kernel)
 target_sources(lt_engine PRIVATE
@@ -152,7 +153,8 @@ set_property(CACHE NOLF2_RENDERER PROPERTY STRINGS null count gl)
 nolf2_dsp_library(lt_render_a RenderA)
 target_sources(lt_render_a PRIVATE
   ${NOLF2_SRC}/Engine/runtime/render_b/src/sys/d3d/d3ddrawprim.cpp
-  ${NOLF2_VITA}/platform/render/frame/nolf2_front.cpp)
+  ${NOLF2_VITA}/platform/render/frame/nolf2_front.cpp
+  ${NOLF2_VITA}/platform/render/frame/nolf2_scene.cpp)
 target_include_directories(lt_render_a PRIVATE
   ${NOLF2_SRC}/Engine/runtime/render_b/src
   ${NOLF2_VITA}/platform/render/frame)
@@ -166,6 +168,12 @@ add_library(nolf2_d3d8 STATIC
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_surface.cpp
   ${NOLF2_VITA}/platform/render/d3d8/d3d8_key.cpp)
 target_link_libraries(nolf2_d3d8 PRIVATE nolf2_flags)
+# Draws some scenes both from a packet and directly, and compares
+option(NOLF2_SCENE_CHECK "Check the renderer's scene packets" OFF)
+if(NOLF2_SCENE_CHECK)
+  target_compile_definitions(nolf2_d3d8 PRIVATE NOLF2_SCENE_CHECK)
+  target_compile_definitions(lt_render_a PRIVATE NOLF2_SCENE_CHECK)
+endif()
 # The backends
 add_library(nolf2_d3d8_count STATIC ${NOLF2_VITA}/platform/render/d3d8/d3d8_count.cpp)
 target_link_libraries(nolf2_d3d8_count PRIVATE nolf2_flags)

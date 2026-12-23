@@ -900,6 +900,15 @@ bool d3d_SetTexture(SharedTexture* pTexture, uint32 iStage, ERendererFrameStats 
 	
 		if(!pRTexture) 
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: the game's thread loads it, for the next frame
+			if (nolf2_side())
+			{
+				nolf2_scene_want(pTexture);
+				d3d_InternalSetCurrentTextureDirect(NULL, iStage, 0.0f, ALPHAREF_NONE);
+				return false;
+			}
+#endif
 			//It is currently not setup, lets try and create the texture
 			pRTexture = d3d_CreateAndLoadTexture(pTexture);
 			if (!pRTexture)

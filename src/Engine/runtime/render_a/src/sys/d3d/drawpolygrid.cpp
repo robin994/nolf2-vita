@@ -577,8 +577,10 @@ void d3d_DrawPolyGrid(const ViewParams &Params, LTObject *pObj)
     LTPolyGrid *pGrid = (LTPolyGrid*)pObj;
 
 #ifdef NOLF2SRC_VITA
-	// Vita: the waves' step may still be writing the heights
-	nolf2_job_wait();
+	// Vita: the waves' step may still be writing the heights (a captured
+	// scene has its own)
+	if (!nolf2_side())
+		nolf2_job_wait();
 #endif
 	// Make sure it's initialized.
 	if(!pGrid->m_Data)

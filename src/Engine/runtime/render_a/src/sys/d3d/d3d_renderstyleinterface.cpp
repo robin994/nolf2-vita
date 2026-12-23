@@ -4,6 +4,9 @@
 #include "d3d_renderstyleinterface.h"
 #include "d3d_renderstyle.h"
 #include "client_filemgr.h"					// For class FileRef...
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 #include <string>
 
@@ -89,6 +92,9 @@ void D3DRenderStyles::FreeRenderStyle(CRenderStyle* pRendStyle)
 {
 	pRendStyle->DecRefCount(); assert(pRendStyle->GetRefCount() < 1000000); // Sanity check it...
 	if (pRendStyle->GetRefCount() == 0) {
+#ifdef NOLF2SRC_VITA
+		nolf2_frame_drain("a render style freed");
+#endif
 		g_Device.DestroyRenderStyle((CD3DRenderStyle*)pRendStyle); }
 }
 

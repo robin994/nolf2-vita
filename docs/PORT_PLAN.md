@@ -1157,3 +1157,70 @@ porta con sé solo gli indici che legge.
 
 **Da fare:** ridurre il costo (con le ombre i disegni raddoppiano), poi
 scegliere il profilo iniziale. Il confronto con la build PC non è stato fatto.
+
+### Renderer in due metà: frontend e backend
+
+Il thread del gioco (frontend) non disegna più: registra in un pacchetto ciò
+che il motore chiede al renderer, con una copia di tutto quello che serve. Un
+thread a parte (backend, `nolf2_scene`) esegue il pacchetto con il renderer
+originale mentre il gioco calcola il fotogramma successivo. I pacchetti sono
+due: il gioco sta avanti al massimo di un fotogramma. Una volta consegnato, un
+pacchetto non lo scrive più nessuno. L'idea del buffer con un solo proprietario
+alla volta viene dal port di Resident Evil 4 di Rinnegatamante (CC0).
+
+| File (`vita/platform/render/frame/`) | Contenuto |
+|---|---|
+| `nolf2_frame` | pacchetti, thread, attese |
+| `nolf2_front` | le funzioni del renderer viste dal motore: registrate o sincrone |
+| `nolf2_scene` | la scena: cattura nel frontend, disegno nel backend |
+
+**La scena.** Il frontend trova ciò che è visibile e mette in posa i modelli
+con le funzioni del motore, poi copia gli oggetti trovati (matrici dei nodi,
+particelle, altezze dell'acqua, linee, luci, vertici degli effetti). Il backend
+disegna dalle copie. Le variabili globali usate da entrambi sono doppie, scelte
+da `nolf2_side()`. Texture e pixel shader li carica solo il thread del gioco,
+con il backend fermo; così anche la liberazione di modelli, sprite, texture,
+mondo e stili. Una scena con strumenti di debug accesi, `Canvas` o una lista di
+oggetti propria viene disegnata come prima, in modo sincrono.
+
+| Core | Lavoro |
+|---|---|
+| 0 | gioco, visibilità, pose, copia della scena |
+| 1 | `nolf2_draw` (vitaGL) e `nolf2_prepare` |
+| 2 | `nolf2_scene`: il renderer del motore |
+| 3 (CapUnlocker) | collector di vitaGL, onde, suono, musica |
+
+**Verifica.** Con `-DNOLF2_SCENE_CHECK=ON`, ogni 40 fotogrammi la stessa scena
+viene disegnata dal pacchetto e direttamente, e si confrontano i checksum di
+ogni draw: chiamata, vertici passati, stati, texture, camera, matrici, luci,
+costanti. Il backend però è fermo durante il confronto: questa prova non cerca
+corse tra i due thread. Dei buffer dinamici si confronta il contenuto; quelli
+statici si danno per buoni.
+
+Vita3K, 2026-12-23: tutti i 53 livelli, circa 50 s l'uno (da 22 a 59 confronti a
+livello), nessuna differenza. In `c04s03` e `c05s02` un disegno in più o in
+meno compare anche tra due scene dirette di seguito: è un draw spezzato dove un
+buffer dinamico ricomincia da capo. Con la verifica spenta, livelli giocati da
+script per 90 s (un'uscita di livello e un caricamento compresi): nessun crash.
+
+**Sulla Vita**, 2026-12-23, qualità massima, `c01s01`, gioco dopo la scena
+introduttiva, giocatore fermo; stessa prova, finestre di 4 s:
+
+| | prima | due metà |
+|---|---|---|
+| fotogramma, mediana | 19,9-20,3 ms | 16,7 ms |
+| fotogramma, 95% | 20,8-21,6 ms | 32,5-32,9 ms |
+| oltre 17,5 ms | tutti (596 su 596) | 84 su 639 |
+| lavoro del thread del gioco | circa 19,5 ms | circa 13 ms |
+
+**I 60 fps non sono ancora fissi:** circa un fotogramma su otto salta un
+aggiornamento dello schermo. `nolf2_draw` passa in media 7,5 ms a fotogramma
+dentro `vglSwapBuffers`, e il backend 6 ms ad aspettarlo: resta da capire quanto
+è la GPU e quanto l'attesa dello schermo.
+
+`c12s01`, una sola prova e senza confronto con prima: 10-12 ms di mediana
+all'inizio, poi un tratto di circa 16 s a 19-23 ms (con blocchi di 0,4 e 0,9 s),
+quindi 14,3 ms. Quel tratto è da capire.
+
+`nolf2_prepare` sul core 3 non conviene: 136 fotogrammi oltre su 654, contro 84
+su 639, perché toglie tempo ai lavori del gioco.

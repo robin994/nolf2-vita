@@ -21,6 +21,9 @@ public:
 		m_DefaultVal	= fDefaultVal;
 		m_pName			= pName;
 		m_hParam		= NULL;
+#ifdef NOLF2SRC_VITA
+		m_fLast			= -1e30f;
+#endif
 
 		//handle updating the global list
 		m_pNext			= g_pConVars;
@@ -42,6 +45,10 @@ public:
 
 	//the next console variable in our list
 	BaseConVar*		m_pNext;
+#ifdef NOLF2SRC_VITA
+	// Vita: the engine's value when it was last read
+	float			m_fLast;
+#endif
 };
 
 

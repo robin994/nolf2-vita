@@ -5,6 +5,9 @@
 #include "bdefs.h"
 #include "model.h"
 #include "model_ops.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_frame.h"
+#endif
 
 
 #ifdef DE_CLIENT_COMPILE		// RenderStruct for Destroying Render Objects...
@@ -600,6 +603,10 @@ Model::Model(LAlloc *pAlloc, LAlloc *pDefAlloc) :
 
 Model::~Model()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: the backend may be drawing with it
+	nolf2_frame_drain("a model freed");
+#endif
 	assert(m_RefCount == 0);
 
 	// remove from instance list.

@@ -89,7 +89,14 @@ public:
 // Externs.
 // ---------------------------------------------------------------- //
 
+#ifdef NOLF2SRC_VITA
+// Vita: one for each half of the renderer
+#include "nolf2_frame.h"
+extern ViewParams g_aViewParams[2];
+#define g_ViewParams	(g_aViewParams[nolf2_side()])
+#else
 extern ViewParams g_ViewParams;
+#endif
 class RTexture;
 
 

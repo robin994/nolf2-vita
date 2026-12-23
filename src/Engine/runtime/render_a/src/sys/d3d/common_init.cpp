@@ -329,7 +329,11 @@ int d3d_Init(RenderStructInit *pInit)
 	if (!d3d_PostInitializeDevice(pInit,!g_bInStandby)) 
 		return RENDER_ERROR;
 
+#ifdef NOLF2SRC_VITA
+	if (!g_aVisibleSets[0].Init() || !g_aVisibleSets[1].Init())
+#else
 	if (!d3d_GetVisibleSet()->Init()) 
+#endif
 	{
 		d3d_Term(true);
 		AddDebugMessage(0, "VisibleSet::Init failed (invalid object list size?).");

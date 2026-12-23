@@ -1673,11 +1673,12 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	g_ToDraw.Wake = sceKernelCreateSema("d3d8 draw", 0, 0, 1, NULL);
 	g_Done = sceKernelCreateSema("d3d8 done", 0, 0, 1, NULL);
 	g_Frames = sceKernelCreateSema("d3d8 frames", 0, 1, 2, NULL);
-	// The game's thread and these two each keep to a core
+	// The game has core 0, the scene's backend (nolf2_frame.cpp) core 2; these
+	// two are the lightest, and share core 1
 	const SceUID nThread = sceKernelCreateThread("nolf2_draw", RenderThread, 0x10000100, 1024 * 1024, 0,
 		SCE_KERNEL_CPU_MASK_USER_1, NULL);
 	const SceUID nPrepare = sceKernelCreateThread("nolf2_prepare", PrepareThread, 0x10000100, 256 * 1024, 0,
-		SCE_KERNEL_CPU_MASK_USER_2, NULL);
+		SCE_KERNEL_CPU_MASK_USER_1, NULL);
 	if (g_ToPrepare.Wake < 0 || g_ToDraw.Wake < 0 || g_Done < 0 || g_Frames < 0 || nThread < 0 || nPrepare < 0
 		|| sceKernelStartThread(nThread, 0, NULL) < 0 || sceKernelStartThread(nPrepare, 0, NULL) < 0)
 	{

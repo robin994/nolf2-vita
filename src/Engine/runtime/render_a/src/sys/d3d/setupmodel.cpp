@@ -585,6 +585,19 @@ void ModelDraw::QueueModel(ModelInstance *pInstance)
 	QueueModelPieces(pInstance, HookData, DeviceLightList); 
 }
 
+#ifdef NOLF2SRC_VITA
+void ModelDraw::PrepareTransforms(ModelInstance* pInstance)
+{
+	if(pInstance->m_nRenderInfoParentIndex == ModelInstance::INVALID_MODEL_INFO_INDEX || !pInstance->m_AnimTracker.IsValid())
+		return;
+	const ModelHookData& HookData = CRenderModelInfoList::GetSingleton().GetModelHookData(pInstance->m_nRenderInfoIndex);
+	float fDistToModel = 0.0f;
+	if(!(HookData.m_ObjectFlags & FLAG_REALLYCLOSE))
+		fDistToModel = (g_ViewParams.m_Pos - pInstance->GetPos()).Mag();
+	nolf2_scene_pose(pInstance, g_CV_ModelLODOffset.m_Val, fDistToModel, false);
+}
+
+#endif
 //queues all the pieces of the model into the global list
 void ModelDraw::QueueModelPieces(ModelInstance* pInstance, const ModelHookData& HookData, CDeviceLightList& DeviceLightList)
 {
