@@ -1,446 +1,454 @@
 {
- "parti": [
-  [
-   "Compilazione e avvio",
-   "fatto",
-   "I quattro moduli del gioco (motore, client, oggetti, effetti) in un solo eboot; menu e livelli partono."
+  "parti": [
+    [
+      "Compilazione e avvio",
+      "fatto",
+      "I quattro moduli del gioco (motore, client, oggetti, effetti) in un solo eboot; menu e livelli partono."
+    ],
+    [
+      "Grafica di base (vitaGL, 960×544)",
+      "fatto",
+      "Mondo, modelli, effetti, interfaccia. La pagina 4:3 dei menu resta centrata, non allargata."
+    ],
+    [
+      "Quattro core e 444 MHz",
+      "fatto",
+      "Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) onde dell'acqua, suono e raccolta di vitaGL. Provati sulla console."
+    ],
+    [
+      "Comandi",
+      "parziale",
+      "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu. Fuoco, armi e uso degli oggetti non ancora verificati."
+    ],
+    [
+      "Suono e voci",
+      "parziale",
+      "Driver originale sopra un mixer scritto per la Vita: effetti, voci e suono 3D funzionano su Vita3K e sulla console. Manca l'ascolto sulla Vita."
+    ],
+    [
+      "Musica",
+      "parziale",
+      "Gestore originale sopra un lettore di segmenti scritto per la Vita: parte e cambia intensità su Vita3K, suona sulla console. Manca l'ascolto sulla Vita."
+    ],
+    [
+      "Salvataggi e cambio di livello",
+      "parziale",
+      "Su Vita3K: salvataggio rapido e dal menu, caricamento rapido alla posizione salvata, quattro livelli di seguito in una nuova partita (uscita forzata da comando). Da provare: salvataggi con nome, uscite vere, la console."
+    ],
+    [
+      "Ombre, bagliori, acqua increspata, gamma",
+      "funziona, spento in partenza",
+      "Visti sulla Vita. Le misure (ombre medie: mediana 15,1 ms nella scena iniziale di c01s01, 14,3 in c12s01) sono state prese con tutto il resto al dettaglio minimo: vanno rifatte con la qualità massima, ora accesa in partenza. Il bagliore era stato tagliato dal gioco originale: nessun comando né voce di menu lo accende, quindi resta spento e non è un obiettivo."
+    ],
+    [
+      "Filmati",
+      "funziona",
+      "Convertiti una volta sul computer in H.264 (tools/movies.py) e riprodotti con SceAvPlayer. Sulla Vita i quattro loghi vanno fino in fondo al loro ritmo, con immagini giuste, e i pulsanti li saltano; provati con i loghi del primo NOLF, perché quelli di NOLF 2 mancano dalla copia usata per il port. Il suono viene riprodotto per intero, ma nessuno lo ha ancora ascoltato."
+    ],
+    [
+      "Riverbero ambientale (EAX)",
+      "da fare",
+      "Il gioco funziona senza, come su un PC privo di EAX."
+    ],
+    [
+      "Icone e livearea",
+      "da fare",
+      ""
+    ]
   ],
-  [
-   "Grafica di base (vitaGL, 960×544)",
-   "fatto",
-   "Mondo, modelli, effetti, interfaccia. La pagina 4:3 dei menu resta centrata, non allargata."
+  "livelli": {
+    "c01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c01s01": {
+      "vita3k": "ok",
+      "vita": "ok",
+      "nota": ""
+    },
+    "c01s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c02s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c02s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c03s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c03s01": {
+      "vita3k": "ok",
+      "vita": "ok",
+      "nota": "Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12)."
+    },
+    "c03s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c03s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c04s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c04s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c04s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c04s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c04s05": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c05s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Riprovato dopo la correzione"
+    },
+    "c05s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c05s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c05s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c06s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Riprovato dopo la correzione"
+    },
+    "c06": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c05s05": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c06s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c06s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c06s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c07": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c07s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c07s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c07s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c07s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c08s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c08s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c08s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c08s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c10s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Riprovato dopo la correzione"
+    },
+    "c09": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c09s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c11s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c12s01": {
+      "vita3k": "ok",
+      "vita": "ok",
+      "nota": ""
+    },
+    "c12s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c13s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Riprovato dopo la correzione"
+    },
+    "c12s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c12s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c13s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c13s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c13s04": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c13s04finale": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c14": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c14s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c15s01": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Riprovato dopo la correzione"
+    },
+    "c14s02": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "c14s03": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": ""
+    },
+    "performance": {
+      "vita3k": "ok",
+      "vita": "",
+      "nota": "Livello di prova delle prestazioni"
+    }
+  },
+  "prestazioni": [
+    [
+      "c01s01, qualità massima, gioco (giocatore fermo)",
+      "mediana 16,7 ms (prima 20); circa 1 fotogramma su 8 salta un aggiornamento dello schermo",
+      "Vita, con suono, 23/12, renderer in due metà"
+    ],
+    [
+      "c01s01",
+      "mediana 12,2 ms su 16,7 (95% dei fotogrammi entro 13,4)",
+      "Vita, con suono e musica, 22/12"
+    ],
+    [
+      "c12s01",
+      "mediana 11,5 ms su 16,7 (95% entro 17,9)",
+      "Vita, con suono, 22/12"
+    ]
   ],
-  [
-   "Quattro core e 444 MHz",
-   "fatto",
-   "Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) onde dell'acqua, suono e raccolta di vitaGL. Provati sulla console."
+  "aperti": [
+    "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
+    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
+    "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
+    "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
+    "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
+    "Antialiasing 2x e 4x: si sceglie dal menu e vale dal riavvio; parte su Vita3K, sulla Vita non è ancora provato. Il filtro anisotropico non è disponibile: vitaGL non lo offre.",
+    "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
+    "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
+    "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
+    "Memoria nelle sessioni lunghe e nei cambi di livello.",
+    "Primo uso di ogni effetto grafico: la compilazione può causare uno scatto."
   ],
-  [
-   "Comandi",
-   "parziale",
-   "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu. Fuoco, armi e uso degli oggetti non ancora verificati."
+  "problemi": [
+    [
+      "Crash in 5 livelli su 53 (c05s03, c06s01, c10s01, c13s01, c15s01)",
+      "corretto e riprovato",
+      "GCC trasforma in un'interruzione la lettura di un enum da una lista variabile."
+    ],
+    [
+      "Blocco saltuario durante il caricamento",
+      "corretto: 5 avvii riusciti su 5 sulla Vita",
+      "Un segnale tra thread poteva andare perso; riscritto con i semafori del sistema."
+    ],
+    [
+      "Scatti isolati di 20–55 ms durante il gioco",
+      "aperto",
+      "Letture dei suoni ridotte a 4,5-6 ms. In c12s01, primi secondi, quasi nessuno scatto arriva sullo schermo. In c03s01 si vedono ancora e vengono dal disegno, quasi al limite."
+    ],
+    [
+      "Vita3K non può catturare l'immagine",
+      "limite dell'emulatore",
+      "Le prove su Vita3K si basano sui log, non su ciò che si vede."
+    ],
+    [
+      "Vita3K non ha il quarto core",
+      "limite dell'emulatore",
+      "Quel lavoro si prova solo sulla console."
+    ]
   ],
-  [
-   "Suono e voci",
-   "parziale",
-   "Driver originale sopra un mixer scritto per la Vita: effetti, voci e suono 3D funzionano su Vita3K e sulla console. Manca l'ascolto sulla Vita."
+  "piano": [
+    "Comandi, salvataggi, cambio di livello",
+    "Partita completa e rifiniture",
+    "Eliminare gli scatti da lettura file"
   ],
-  [
-   "Musica",
-   "parziale",
-   "Gestore originale sopra un lettore di segmenti scritto per la Vita: parte e cambia intensità su Vita3K, suona sulla console. Manca l'ascolto sulla Vita."
-  ],
-  [
-   "Salvataggi e cambio di livello",
-   "parziale",
-   "Su Vita3K: salvataggio rapido e dal menu, caricamento rapido alla posizione salvata, quattro livelli di seguito in una nuova partita (uscita forzata da comando). Da provare: salvataggi con nome, uscite vere, la console."
-  ],
-  [
-   "Ombre, bagliori, acqua increspata, gamma",
-   "funziona, spento in partenza",
-   "Visti sulla Vita. Le misure (ombre medie: mediana 15,1 ms nella scena iniziale di c01s01, 14,3 in c12s01) sono state prese con tutto il resto al dettaglio minimo: vanno rifatte con la qualità massima, ora accesa in partenza. Il bagliore era stato tagliato dal gioco originale: nessun comando né voce di menu lo accende, quindi resta spento e non è un obiettivo."
-  ],
-  [
-   "Filmati",
-   "funziona",
-   "Convertiti una volta sul computer in H.264 (tools/movies.py) e riprodotti con SceAvPlayer. Sulla Vita i quattro loghi vanno fino in fondo al loro ritmo, con immagini giuste, e i pulsanti li saltano; provati con i loghi del primo NOLF, perché quelli di NOLF 2 mancano dalla copia usata per il port. Il suono viene riprodotto per intero, ma nessuno lo ha ancora ascoltato."
-  ],
-  [
-   "Riverbero ambientale (EAX)",
-   "da fare",
-   "Il gioco funziona senza, come su un PC privo di EAX."
-  ],
-  [
-   "Icone e livearea",
-   "da fare",
-   ""
+  "diario": [
+    [
+      "2026-12-23",
+      "Meno lavoro per ogni disegno: in c03s01 127 disegni su 871 diventano una sola chiamata alla GPU, e gli attributi dei vertici si reimpostano solo quando cambiano. Verificato su Vita3K in tre livelli, 0 differenze di stato; velocità e immagine sulla Vita ancora da controllare."
+    ],
+    [
+      "2026-12-23",
+      "Suoni: all'avvio si legge solo l'intestazione, il resto lo legge il quarto core mentre il gioco prosegue. Sulla Vita, in c03s01, una voce che parte ferma il gioco 4,5-6 ms invece di 22."
+    ],
+    [
+      "2026-12-23",
+      "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45% all'1-2,4% nel primo tratto e dal 57% all'1,1-1,3% nel finale, due giri. Il server prepara solo gli oggetti da inviare e le voci si decodificano sul quarto core. Restano scatti isolati, tra cui la lettura dei suoni dalla scheda."
+    ],
+    [
+      "2026-12-23",
+      "Verso i 60 fps alla qualità massima, misurati sulla Vita. c01s01: fotogrammi in ritardo da circa 1 su 8 a circa 1 su 100 (GPU da 18,3 a 14-14,6 ms, registro scritto da un thread a parte). c03s01: la neve portava i fotogrammi a 30 ms, ora 15-18, con gli stessi fiocchi visibili."
+    ],
+    [
+      "2026-12-23",
+      "Renderer in due metà: il gioco prepara un pacchetto con la scena e un altro core la disegna mentre il gioco prosegue. Comandi 3D identici al disegno diretto in tutti i 53 livelli (Vita3K). Sulla Vita, c01s01 alla qualità massima: da 20 a 16,7 ms di mediana; prima arrivavano in ritardo tutti i fotogrammi, ora circa 1 su 8."
+    ],
+    [
+      "2026-12-23",
+      "Il port partiva con il profilo grafico minimo dell'originale: ora parte con il migliore. Un cambio di profilo dal menu non cambia più la risoluzione. Aggiunto l'antialiasing."
+    ],
+    [
+      "2026-12-23",
+      "Ombre e bagliori preparati prima dello schermo: con le ombre medie i fotogrammi persi nella scena iniziale scendono da circa 1 su 11 a 1 su 44; con entrambi si passa da 28 a 21 ms."
+    ],
+    [
+      "2026-12-23",
+      "Ombre medie: da circa 880 a 610 disegni a fotogramma, a parità di immagine; le sezioni di mondo fuori dall'ombra non si ridisegnano più. Un livello parte e gira sulla Vita anche con i filmati installati."
+    ],
+    [
+      "2026-12-23",
+      "Filmati: conversione in H.264 e lettore su SceAvPlayer, funzionanti sulla Vita."
+    ],
+    [
+      "2026-12-23",
+      "Ombre, bagliori, mare e gamma visti e misurati sulla Vita; le ombre costavano circa 50 ms a fotogramma per indici rimandati per intero, ora molto meno."
+    ],
+    [
+      "2026-12-23",
+      "Ombre, bagliori, acqua increspata e gamma disegnati su Vita3K; corretto il caricamento degli ambienti riflessi, che prima mancavano."
+    ],
+    [
+      "2026-12-22",
+      "Verificati su Vita3K salvataggio, caricamento rapido e passaggio c01 → c01s01 → c01s02 → c02s01."
+    ],
+    [
+      "2026-12-22",
+      "Musica dinamica funzionante sulla Vita; corretto un blocco saltuario durante il caricamento."
+    ],
+    [
+      "2026-12-22",
+      "Suono funzionante sulla Vita; onde dell'acqua sul quarto core; corretto il crash dei 5 livelli."
+    ],
+    [
+      "2026-12-22",
+      "Tutti i 53 livelli caricati su Vita3K per 45 secondi l'uno: 48 senza interruzioni, 5 in crash per una sola causa."
+    ],
+    [
+      "2026-12-22",
+      "Quattro core misurati sulla Vita."
+    ]
   ]
- ],
- "livelli": {
-  "c01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c01s01": {
-   "vita3k": "ok",
-   "vita": "ok",
-   "nota": ""
-  },
-  "c01s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c02s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c02s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c03s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c03s01": {
-   "vita3k": "ok",
-   "vita": "ok",
-   "nota": "Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12)."
-  },
-  "c03s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c03s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c04s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c04s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c04s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c04s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c04s05": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c05s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Riprovato dopo la correzione"
-  },
-  "c05s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c05s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c05s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c06s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Riprovato dopo la correzione"
-  },
-  "c06": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c05s05": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c06s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c06s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c06s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c07": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c07s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c07s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c07s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c07s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c08s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c08s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c08s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c08s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c10s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Riprovato dopo la correzione"
-  },
-  "c09": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c09s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c11s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c12s01": {
-   "vita3k": "ok",
-   "vita": "ok",
-   "nota": ""
-  },
-  "c12s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c13s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Riprovato dopo la correzione"
-  },
-  "c12s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c12s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c13s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c13s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c13s04": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c13s04finale": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c14": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c14s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c15s01": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Riprovato dopo la correzione"
-  },
-  "c14s02": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "c14s03": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": ""
-  },
-  "performance": {
-   "vita3k": "ok",
-   "vita": "",
-   "nota": "Livello di prova delle prestazioni"
-  }
- },
- "prestazioni": [
-  [
-   "c01s01, qualità massima, gioco (giocatore fermo)",
-   "mediana 16,7 ms (prima 20); circa 1 fotogramma su 8 salta un aggiornamento dello schermo",
-   "Vita, con suono, 23/12, renderer in due metà"
-  ],
-  [
-   "c01s01",
-   "mediana 12,2 ms su 16,7 (95% dei fotogrammi entro 13,4)",
-   "Vita, con suono e musica, 22/12"
-  ],
-  [
-   "c12s01",
-   "mediana 11,5 ms su 16,7 (95% entro 17,9)",
-   "Vita, con suono, 22/12"
-  ]
- ],
- "aperti": [
-  "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
-  "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
-  "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
-  "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
-  "Antialiasing 2x e 4x: si sceglie dal menu e vale dal riavvio; parte su Vita3K, sulla Vita non è ancora provato. Il filtro anisotropico non è disponibile: vitaGL non lo offre.",
-  "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
-  "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
-  "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
-  "Memoria nelle sessioni lunghe e nei cambi di livello.",
-  "Primo uso di ogni effetto grafico: la compilazione può causare uno scatto."
- ],
- "problemi": [
-  [
-   "Crash in 5 livelli su 53 (c05s03, c06s01, c10s01, c13s01, c15s01)",
-   "corretto e riprovato",
-   "GCC trasforma in un'interruzione la lettura di un enum da una lista variabile."
-  ],
-  [
-   "Blocco saltuario durante il caricamento",
-   "corretto: 5 avvii riusciti su 5 sulla Vita",
-   "Un segnale tra thread poteva andare perso; riscritto con i semafori del sistema."
-  ],
-  [
-   "Scatti isolati di 20–55 ms durante il gioco",
-   "aperto",
-   "Letture di file dalla scheda e avvio dei suoni sul thread principale."
-  ],
-  [
-   "Vita3K non può catturare l'immagine",
-   "limite dell'emulatore",
-   "Le prove su Vita3K si basano sui log, non su ciò che si vede."
-  ],
-  [
-   "Vita3K non ha il quarto core",
-   "limite dell'emulatore",
-   "Quel lavoro si prova solo sulla console."
-  ]
- ],
- "piano": [
-  "Comandi, salvataggi, cambio di livello",
-  "Partita completa e rifiniture",
-  "Eliminare gli scatti da lettura file"
- ],
- "diario": [
-  [
-   "2026-12-23",
-   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45% all'1-2,4% nel primo tratto e dal 57% all'1,1-1,3% nel finale, due giri. Il server prepara solo gli oggetti da inviare e le voci si decodificano sul quarto core. Restano scatti isolati, tra cui la lettura dei suoni dalla scheda."
-  ],
-  [
-   "2026-12-23",
-   "Verso i 60 fps alla qualità massima, misurati sulla Vita. c01s01: fotogrammi in ritardo da circa 1 su 8 a circa 1 su 100 (GPU da 18,3 a 14-14,6 ms, registro scritto da un thread a parte). c03s01: la neve portava i fotogrammi a 30 ms, ora 15-18, con gli stessi fiocchi visibili."
-  ],
-  [
-   "2026-12-23",
-   "Renderer in due metà: il gioco prepara un pacchetto con la scena e un altro core la disegna mentre il gioco prosegue. Comandi 3D identici al disegno diretto in tutti i 53 livelli (Vita3K). Sulla Vita, c01s01 alla qualità massima: da 20 a 16,7 ms di mediana; prima arrivavano in ritardo tutti i fotogrammi, ora circa 1 su 8."
-  ],
-  [
-   "2026-12-23",
-   "Il port partiva con il profilo grafico minimo dell'originale: ora parte con il migliore. Un cambio di profilo dal menu non cambia più la risoluzione. Aggiunto l'antialiasing."
-  ],
-  [
-   "2026-12-23",
-   "Ombre e bagliori preparati prima dello schermo: con le ombre medie i fotogrammi persi nella scena iniziale scendono da circa 1 su 11 a 1 su 44; con entrambi si passa da 28 a 21 ms."
-  ],
-  [
-   "2026-12-23",
-   "Ombre medie: da circa 880 a 610 disegni a fotogramma, a parità di immagine; le sezioni di mondo fuori dall'ombra non si ridisegnano più. Un livello parte e gira sulla Vita anche con i filmati installati."
-  ],
-  [
-   "2026-12-23",
-   "Filmati: conversione in H.264 e lettore su SceAvPlayer, funzionanti sulla Vita."
-  ],
-  [
-   "2026-12-23",
-   "Ombre, bagliori, mare e gamma visti e misurati sulla Vita; le ombre costavano circa 50 ms a fotogramma per indici rimandati per intero, ora molto meno."
-  ],
-  [
-   "2026-12-23",
-   "Ombre, bagliori, acqua increspata e gamma disegnati su Vita3K; corretto il caricamento degli ambienti riflessi, che prima mancavano."
-  ],
-  [
-   "2026-12-22",
-   "Verificati su Vita3K salvataggio, caricamento rapido e passaggio c01 → c01s01 → c01s02 → c02s01."
-  ],
-  [
-   "2026-12-22",
-   "Musica dinamica funzionante sulla Vita; corretto un blocco saltuario durante il caricamento."
-  ],
-  [
-   "2026-12-22",
-   "Suono funzionante sulla Vita; onde dell'acqua sul quarto core; corretto il crash dei 5 livelli."
-  ],
-  [
-   "2026-12-22",
-   "Tutti i 53 livelli caricati su Vita3K per 45 secondi l'uno: 48 senza interruzioni, 5 in crash per una sola causa."
-  ],
-  [
-   "2026-12-22",
-   "Quattro core misurati sulla Vita."
-  ]
- ]
 }
