@@ -14,6 +14,9 @@
 
 #include <string>
 
+/* The stages a ps.1.x shader reads */
+enum { NOLF2_PS_STAGES = 4 };
+
 struct Nolf2D3DDraw {
 	D3DPRIMITIVETYPE Type;
 	UINT nPrims;
@@ -31,6 +34,10 @@ void nolf2_r_term();
 void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw);
 void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil);
 void nolf2_r_set_target(IDirect3DDevice8* pDevice);
+/* Whether the back buffer's depth must outlive drawing to a texture midway
+ * through a frame; asked before the frame's first draw */
+void nolf2_r_keep_depth(bool bKeep);
+void nolf2_r_gamma(const D3DGAMMARAMP* pRamp);
 void nolf2_r_present(IDirect3DDevice8* pDevice);
 /* Called by Unlock with the bytes written, and by an object's destructor */
 void nolf2_r_locked(D3DRESOURCETYPE Type, UINT nBytes);

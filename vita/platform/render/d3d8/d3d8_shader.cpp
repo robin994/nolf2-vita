@@ -11,6 +11,9 @@
 //   matrix, so passes drawn over each other get the same depth.
 // - A colour is clamped to 0..1 after the lights and after each stage.
 //
+// - The game's three pixel shaders (all of them ps.1.x) are written here by
+//   hand, known by the checksum of their tokens.
+//
 // What a key asks and this file does not do is named in sProblem: the
 // backend logs it and draws in magenta.
 // ----------------------------------------------------------------------------
@@ -155,6 +158,51 @@ namespace
 		S.aAttrs[S.nAttrs++] = a;
 	}
 
+	bool IsBump(DWORD op) { return op == D3DTOP_BUMPENVMAP || op == D3DTOP_BUMPENVMAPLUMINANCE; }
+
+	// The game's pixel shaders; their constants c0 to c3 are fc[3] to fc[6]
+	enum { PS_SCREENGLOW = 0x33410378, PS_BLURSHADOW = (int)0xc0644e77, PS_ENVBUMPMAP = (int)0xab9e8f64 };
+
+	bool PixelShader(Nolf2Shader& S, const Nolf2D3DState& s, std::string& sBody, bool& bDiffuse)
+	{
+		const int n = (int)s.nPixelShader;
+		S.nFC = NOLF2_FC + 4;
+		for (UINT i = 0; i < NOLF2_PS_STAGES; ++i)
+			if (s.aTexKind[i] && (n != PS_ENVBUMPMAP || i == 0 || i == 3))
+			{
+				S.aStages[i].bSampled = S.aStages[i].bCoord = true;
+				S.aStages[i].bCube = s.aTexKind[i] == NOLF2_TEX_CUBE;
+			}
+		if (n == PS_SCREENGLOW || n == PS_BLURSHADOW)
+		{
+			for (UINT i = 0; i < NOLF2_PS_STAGES; ++i)
+				if (S.aStages[i].bSampled)
+					Add(sBody, "\tfloat4 t%u = @%u;\n", i, i);
+				else
+					Add(sBody, "\tfloat4 t%u = float4(0.0, 0.0, 0.0, 1.0);\n", i);
+			sBody += n == PS_SCREENGLOW ? "\tcur = saturate(fc[3] * t0 + fc[4] * t1 + fc[5] * t2 + fc[6] * t3);\n"
+				: "\tcur = (t0 + t1 + t2 + t3) * 0.25;\n";
+			return true;
+		}
+		if (n == PS_ENVBUMPMAP && S.aStages[0].bSampled && !S.aStages[0].bCube && S.aStages[3].bCube)
+		{
+			// The normal in the map through the three vectors of the vertex, whose
+			// fourth components are the direction to the eye; the cube is read
+			// where that is reflected (texm3x3vspec, times the normal's square
+			// length: a cube asks only for a direction)
+			for (UINT i = 1; i < 4; ++i)
+				S.aStages[i].bCoord = S.aStages[i].bWhole = true;
+			bDiffuse = true;
+			sBody += "\tfloat3 n = @0.xyz * 2.0 - 1.0;\n"
+				"\tfloat3 nn = float3(dot(iT1.xyz, n), dot(iT2.xyz, n), dot(iT3.xyz, n));\n"
+				"\tfloat3 e = float3(iT1.w, iT2.w, iT3.w);\n"
+				"\tcur.rgb = saturate(d0.rgb * texCUBE(s3, nn * (2.0 * dot(nn, e)) - e * dot(nn, nn)).rgb * 2.0);\n"
+				"\tcur.a = saturate(fc[3].a * d0.a);\n";
+			return true;
+		}
+		return false;
+	}
+
 	const char* k_aFloat[5] = { "", "float", "float2", "float3", "float4" };
 	const char k_aComp[] = "xyzw";
 }
@@ -172,6 +220,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	S.nMatrices = 1;
 	S.bView = S.bNormal = S.bBlend = false;
 	S.nAttrs = S.nVC = 0;
+	S.nFC = NOLF2_FC;
 	memset(S.aLights, 0, sizeof(S.aLights));
 	memset(S.aStages, 0, sizeof(S.aStages));
 	if (!S.bRHW && rs[D3DRS_VERTEXBLEND])
@@ -184,8 +233,6 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		else
 			Problem(S, "vertex blend", rs[D3DRS_VERTEXBLEND]);
 	}
-	if (s.nPixelShader)
-		Problem(S, "pixel shader", s.nPixelShader);
 	S.bFogTable = rs[D3DRS_FOGENABLE] && rs[D3DRS_FOGTABLEMODE];
 	S.bFogVertex = rs[D3DRS_FOGENABLE] && !S.bFogTable;
 	const DWORD nFogMode = S.bFogTable ? rs[D3DRS_FOGTABLEMODE] : rs[D3DRS_FOGVERTEXMODE];
@@ -194,10 +241,16 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	std::string sBody;
 	bool bDiffuse = false, bSpecular = false, bTemp = false;
 	UINT nStages = 0;
+	if (s.nPixelShader)
+	{
+		nStages = NOLF2_PS_STAGES;
+		if (!PixelShader(S, s, sBody, bDiffuse))
+			Problem(S, "pixel shader", s.nPixelShader);
+	}
 	for (; nStages < NOLF2_D3D_STAGES && !s.nPixelShader && s.aTSS[nStages][D3DTSS_COLOROP] != D3DTOP_DISABLE; ++nStages) {}
 	if (!nStages)
 		bDiffuse = true;
-	for (UINT i = 0; i < nStages; ++i)
+	for (UINT i = 0; i < nStages && !s.nPixelShader; ++i)
 	{
 		const DWORD* t = s.aTSS[i];
 		const DWORD c = t[D3DTSS_COLOROP], a = t[D3DTSS_ALPHAOP];
@@ -214,7 +267,11 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		if (BlendSource(a) >= 0) aArgs[nArgs++] = BlendSource(a);
 		if (!i && a == D3DTOP_DISABLE)
 			bDiffuse = true;
-		bool bTexture = false;
+		// A bump map leaves the colour alone and moves the next stage's texture
+		const bool bBump = IsBump(c);
+		bool bTexture = bBump;
+		if (bBump && !i)
+			bDiffuse = true;
 		for (UINT n = 0; n < nArgs; ++n)
 			switch (aArgs[n] & D3DTA_SELECTMASK)
 			{
@@ -229,19 +286,31 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		{
 			if (s.aTexKind[i])
 			{
-				S.aStages[i].bSampled = true;
+				S.aStages[i].bSampled = S.aStages[i].bCoord = true;
 				S.aStages[i].bCube = s.aTexKind[i] == NOLF2_TEX_CUBE;
+				if (bBump && S.nFC + 2 <= NOLF2_MAX_FC)
+				{
+					S.aStages[i].nBump = S.nFC;
+					S.nFC += 2;
+				}
 			}
 			else
 				// No texture: opaque black, as the hardware of the time reads
 				Add(sBody, "\tfloat4 t%u = float4(0.0, 0.0, 0.0, 1.0);\n", i);
 		}
-		const std::string sColor = Op(S, c, t, i, false);
+		const std::string sColor = bBump ? std::string(i ? "cur.rgb" : "d0.rgb") : Op(S, c, t, i, false);
 		const std::string sAlpha = a == D3DTOP_DISABLE ? (i ? "cur.a" : "d0.a")
 			: c == D3DTOP_DOTPRODUCT3 ? "cur.r" : Op(S, a, t, i, true);
 		// The sample goes before the stage's own lines
 		if (S.aStages[i].bSampled)
 			Add(sBody, "\tfloat4 t%u = @%u;\n", i, i);
+		// A bump map's texel is u, v and luminance in blue, green and red, the
+		// first two signed with 128 added
+		if (const UINT nBump = S.aStages[i].nBump)
+			Add(sBody, "\tfloat2 e%u = (t%u.bg * 255.0 - 128.0) / 127.0;\n\tfloat2 b%u = float2(dot(e%u, fc[%u].xz), dot(e%u, fc[%u].yw));\n",
+				i, i, i, i, nBump, i, nBump);
+		if (i && S.aStages[i].bSampled && S.aStages[i - 1].nBump && s.aTSS[i - 1][D3DTSS_COLOROP] == D3DTOP_BUMPENVMAPLUMINANCE)
+			Add(sBody, "\tt%u.rgb *= saturate(t%u.r * fc[%u].x + fc[%u].y);\n", i, i - 1, S.aStages[i - 1].nBump + 1, S.aStages[i - 1].nBump + 1);
 		Add(sBody, "\tr.rgb = saturate(%s);\n\tr.a = saturate(%s);\n", sColor.c_str(), sAlpha.c_str());
 		if (t[D3DTSS_RESULTARG] == D3DTA_TEMP)
 		{
@@ -267,7 +336,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	// --- Texture coordinates
 	for (UINT i = 0; i < nStages; ++i)
 	{
-		if (!S.aStages[i].bSampled)
+		if (!S.aStages[i].bCoord)
 			continue;
 		const DWORD* t = s.aTSS[i];
 		S.aStages[i].nCoord = t[D3DTSS_TEXCOORDINDEX] & 0xffff;
@@ -349,7 +418,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		}
 	bool aCoord[8] = { false };
 	for (UINT i = 0; i < nStages; ++i)
-		if (S.aStages[i].bSampled && !S.aStages[i].nGen && S.aStages[i].nIn)
+		if (S.aStages[i].bCoord && !S.aStages[i].nGen && S.aStages[i].nIn)
 			aCoord[S.aStages[i].nCoord] = true;
 	static const char* k_aT[8] = { "aT0", "aT1", "aT2", "aT3", "aT4", "aT5", "aT6", "aT7" };
 	for (UINT i = 0; i < ((FVF & D3DFVF_TEXCOUNT_MASK) >> D3DFVF_TEXCOUNT_SHIFT) && i < 8; ++i)
@@ -459,7 +528,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	std::string sOut, sSample[NOLF2_D3D_STAGES], sSamplers;
 	for (UINT i = 0; i < nStages; ++i)
 	{
-		if (!S.aStages[i].bSampled)
+		if (!S.aStages[i].bCoord)
 			continue;
 		// The coordinates as Direct3D widens them: a texture's gets a 1 after
 		// its last component, a generated one a w of 1
@@ -490,16 +559,24 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 			Add(v, "\tc%u = float4(%s);\n", i, m.c_str());
 			n += nCount;
 		}
-		const UINT nOut = S.aStages[i].bProjected ? 4 : S.aStages[i].bCube ? 3 : 2;
+		const UINT nOut = S.aStages[i].bProjected || S.aStages[i].bWhole ? 4 : S.aStages[i].bCube ? 3 : 2;
 		Add(sOut, "\t%s @T%u : TEXCOORD%u,\n", k_aFloat[nOut], i, i);
 		Add(v, "\toT%u = c%u%s;\n", i, i, nOut == 4 ? "" : nOut == 3 ? ".xyz" : ".xy");
+		if (!S.aStages[i].bSampled)
+			continue;
+		char aMove[2][24] = { "", "" };	// what a bump map in the stage before adds
+		if (i && S.aStages[i - 1].nBump)
+		{
+			snprintf(aMove[0], sizeof(aMove[0]), " + b%u", i - 1);
+			snprintf(aMove[1], sizeof(aMove[1]), " + float3(b%u, 0.0)", i - 1);
+		}
 		Add(sSamplers, "uniform %s s%u;\n", S.aStages[i].bCube ? "samplerCUBE" : "sampler2D", i);
 		if (S.aStages[i].bCube)
-			Add(sSample[i], "texCUBE(s%u, iT%u.xyz)", i, i);
+			Add(sSample[i], "texCUBE(s%u, iT%u.xyz%s)", i, i, aMove[1]);
 		else if (S.aStages[i].bProjected)
-			Add(sSample[i], "tex2D(s%u, iT%u.xy / iT%u.%c)", i, i, i, k_aComp[nCount - 1]);
+			Add(sSample[i], "tex2D(s%u, iT%u.xy / iT%u.%c%s)", i, i, i, k_aComp[nCount - 1], aMove[0]);
 		else
-			Add(sSample[i], "tex2D(s%u, iT%u)", i, i);
+			Add(sSample[i], "tex2D(s%u, iT%u%s)", i, i, aMove[0]);
 	}
 
 	std::string sFog;
@@ -559,7 +636,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 	S.sVertex += sVOut + "\tout float4 oPos : POSITION)\n{\n" + v + "}\n";
 
 	S.sFragment = sSamplers;
-	Add(S.sFragment, "uniform float4 fc[%d];\nfloat4 main(\n", (int)NOLF2_FC);
+	Add(S.sFragment, "uniform float4 fc[%u];\nfloat4 main(\n", S.nFC);
 	if (sFIn.size() > 2)
 		sFIn.erase(sFIn.size() - 2);	// the last comma
 	S.sFragment += sFIn + ") : COLOR\n{\n";
@@ -761,7 +838,7 @@ void nolf2_shader_vertex_constants(const IDirect3DDevice8* p, const Nolf2Shader&
 			}
 	}
 	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
-		if (S.aStages[i].bSampled && S.aStages[i].nCount)
+		if (S.aStages[i].bCoord && S.aStages[i].nCount)
 		{
 			Columns(s.aTex[i], S.aStages[i].nCount, o);
 			o += S.aStages[i].nCount;
@@ -776,7 +853,7 @@ void nolf2_shader_vertex_constants(const IDirect3DDevice8* p, const Nolf2Shader&
 	}
 }
 
-void nolf2_shader_fragment_constants(const IDirect3DDevice8* p, float (*o)[4])
+void nolf2_shader_fragment_constants(const IDirect3DDevice8* p, const Nolf2Shader& S, float (*o)[4])
 {
 	const DWORD* rs = p->m_State.aRS;
 	Color(o[0], rs[D3DRS_TEXTUREFACTOR]);
@@ -786,4 +863,21 @@ void nolf2_shader_fragment_constants(const IDirect3DDevice8* p, float (*o)[4])
 	o[2][1] = F(rs[D3DRS_FOGEND]);
 	o[2][2] = F(rs[D3DRS_FOGDENSITY]);
 	o[2][3] = 0.0f;
+	if (p->m_State.nPixelShader)
+	{
+		memcpy(o[NOLF2_FC], p->m_State.aPSConst, 4 * 16);
+		return;
+	}
+	for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
+		if (const UINT n = S.aStages[i].nBump)
+		{
+			const DWORD* t = p->m_State.aTSS[i];
+			o[n][0] = F(t[D3DTSS_BUMPENVMAT00]);
+			o[n][1] = F(t[D3DTSS_BUMPENVMAT01]);
+			o[n][2] = F(t[D3DTSS_BUMPENVMAT10]);
+			o[n][3] = F(t[D3DTSS_BUMPENVMAT11]);
+			o[n + 1][0] = F(t[D3DTSS_BUMPENVLSCALE]);
+			o[n + 1][1] = F(t[D3DTSS_BUMPENVLOFFSET]);
+			o[n + 1][2] = o[n + 1][3] = 0.0f;
+		}
 }

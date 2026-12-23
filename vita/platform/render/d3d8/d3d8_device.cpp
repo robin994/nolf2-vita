@@ -361,7 +361,7 @@ HRESULT IDirect3DDevice8::Present(CONST RECT*, CONST RECT*, HWND, CONST RGNDATA*
 }
 
 HRESULT IDirect3DDevice8::GetBackBuffer(UINT, D3DBACKBUFFER_TYPE, IDirect3DSurface8** pp) { return Return(m_pBack, pp); }
-void IDirect3DDevice8::SetGammaRamp(DWORD, CONST D3DGAMMARAMP* p) { m_Gamma = *p; }
+void IDirect3DDevice8::SetGammaRamp(DWORD, CONST D3DGAMMARAMP* p) { m_Gamma = *p; nolf2_r_gamma(p); }
 void IDirect3DDevice8::GetGammaRamp(D3DGAMMARAMP* p) { *p = m_Gamma; }
 
 HRESULT IDirect3DDevice8::BeginScene()

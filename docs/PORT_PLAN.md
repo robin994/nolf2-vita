@@ -867,8 +867,8 @@ mostra cascata e aloni, il menu passa da 14 a 92 draw; lo sfondo del menu non
 troncato, non è leggibile). Ora il watchdog ferma prima il thread di disegno:
 compila, da provare sulla Vita.
 
-**Manca:** i render target (ombre, bagliore), il bump dell'acqua, i tre pixel
-shader, la gamma, il confronto con la build PC. Da `c12s01`: `GL error 501:
+**Mancava** (vedi in fondo): render target, bump, pixel shader, gamma. Resta il
+confronto con la build PC. Da `c12s01`: `GL error 501:
 cube upload`, `Error loading texture 72x96x2446`; da `c01s01`:
 `fx/waterfall2.ltb` con intestazione non valida. Gioco giocato mai misurato.
 
@@ -1034,3 +1034,27 @@ Windows) e `con COMANDO` (la console del gioco). Risultati, 2026-12-22:
 
 Da provare: salvataggi con nome, caricamento dal menu, uscite vere dei
 livelli, fuoco e oggetti, tutto questo sulla console.
+
+### Ombre, bagliori, acqua increspata, gamma (Vita3K)
+
+- **Disegno su texture.** Una texture `D3DUSAGE_RENDERTARGET` ha un framebuffer
+  di vitaGL. La profondità dello schermo si conserva fra una scena e l'altra
+  solo con le ombre accese (`nolf2_r_keep_depth`): costa traffico di memoria.
+- **Pixel shader.** I tre del gioco (`screenglow`, `blurshadow`, `envbumpmap`)
+  sono riscritti in Cg e riconosciuti dal checksum dei loro token.
+- **Bump a pipeline fissa** (`BUMPENVMAP`, anche con luminanza). Le mappe si
+  convertono come nell'eseguibile originale (`0x56d83f`: rosso in u, verde in
+  v). Compila nella prova all'avvio; in un livello non è ancora comparso.
+- **Gamma.** Solo se diversa da 1 il fotogramma va su una texture e un ultimo
+  passaggio la porta sullo schermo. Il compilatore non accetta le forme provate
+  di `FRAGCOLOR`, che avrebbe evitato la copia.
+- **Corretto:** `GL error 501: cube upload`. vitaGL non accetta cubi BGRA a 32
+  bit: gli ambienti riflessi con quel formato non si caricavano.
+
+Risultati, 2026-12-23, nessun errore GL: `c01s01` con bagliore (3 cambi di
+bersaglio a fotogramma), con ombre e gamma 1,5 (10 cambi); acqua in `c12s01` e
+`c15s01`. Con le impostazioni di partenza `ModelShadow_Proj_Enable` e
+`BumpMapPolyGrids` sono 0.
+
+**Da fare:** guardare le immagini sulla Vita (quelle di Vita3K sono nere),
+misurare il costo, scegliere il profilo iniziale.

@@ -65,6 +65,11 @@ namespace
 		{ D3DFMT_A1R5G5B5, { 15, 10, 5, 0 }, { 1, 5, 5, 5 } },
 		{ D3DFMT_A4R4G4B4, { 12, 8, 4, 0 }, { 4, 4, 4, 4 } },
 		{ D3DFMT_X4R4G4B4, { 0, 8, 4, 0 }, { 0, 4, 4, 4 } },
+		// Only written: u from red and v from green, as signed bytes. It is what
+		// the D3DX inside the original executable does (0x56d83f), although the
+		// game's bump maps have u in blue and nothing in red: their u is always
+		// -1 there too. The ones with luminance are not converted.
+		{ D3DFMT_V8U8, { 0, 0, 8, 0 }, { 0, 8, 8, 0 } },
 	};
 
 	const ColorLayout* FindLayout(D3DFORMAT Fmt)
@@ -92,7 +97,9 @@ namespace
 		for (int c = 0; c < 4; ++c)
 		{
 			UINT nMax = (1u << pL->aBits[c]) - 1;
-			if (nMax)
+			if (nMax && pL->Fmt == D3DFMT_V8U8)	// 1 becomes 128, that is -128, there too
+				n |= ((DWORD)(int)((pIn[c] / 127.5f - 1.0f) * 128.0f + 0.5f) & 255) << pL->aShift[c];
+			else if (nMax)
 				n |= ((pIn[c] * nMax + 127) / 255) << pL->aShift[c];
 		}
 		memcpy(p, &n, nBytes);
@@ -388,7 +395,7 @@ HRESULT D3DXLoadSurfaceFromMemory(IDirect3DSurface8* pDst, const PALETTEENTRY*, 
 	const ColorLayout *pSrcLayout = FindLayout(SrcFmt), *pDstLayout = FindLayout(Desc.Format);
 	const bool bSameSize = nSrcW == Desc.Width && nSrcH == Desc.Height;
 	const bool bCopy = SrcFmt == Desc.Format && (bSameSize || (Filter & 0xff) == D3DX_FILTER_NONE);
-	if (!nSrcBytes || !nDstBytes || (!bCopy && (!pSrcLayout || !pDstLayout)))
+	if (!nSrcBytes || !nDstBytes || (!bCopy && (!pSrcLayout || !pDstLayout || SrcFmt == D3DFMT_V8U8)))
 	{
 		static int s_nLogged;
 		if (s_nLogged++ < 20)

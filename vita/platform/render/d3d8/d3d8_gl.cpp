@@ -22,9 +22,10 @@
 //   thread. The other two threads never take it.
 // - Freed objects are deleted at the next present.
 //
-// Not done yet (docs/PORT_PLAN.md, F3): render targets other than the back
-// buffer (their draws are dropped), bump maps, the game's pixel shaders, the
-// gamma ramp.
+// - A texture made to be drawn to has a framebuffer of vitaGL's. Going to it
+//   and back splits the frame into scenes, and on the Vita the depth of the
+//   screen is lost between two unless it is stored and loaded again: only
+//   when asked (nolf2_r_keep_depth), as it costs memory traffic.
 //
 // d3d8.log: each new shader, GL errors, and the means of every 120 frames.
 // capture.txt in the data folder lists frame numbers: each one's picture is
@@ -81,7 +82,7 @@ namespace
 		// The preparing thread's: the constants last sent
 		bool bSet;
 		std::vector<float> aVC;
-		float aFC[NOLF2_FC][4];
+		float aFC[NOLF2_MAX_FC][4];
 		// The drawing thread's
 		bool bMade;
 		GLuint nName;	// 0: did not compile
@@ -89,7 +90,7 @@ namespace
 	};
 
 	// What a resource's m_nGLName points to; the name is the drawing thread's
-	struct GLObject { GLuint nName; };
+	struct GLObject { GLuint nName, nFramebuffer; };
 
 	typedef std::map<DWORD, GLShader*> ShaderMap;
 	typedef std::map<uint64_t, Program*> ProgramMap;
@@ -101,10 +102,10 @@ namespace
 	FILE* g_pLog;
 	UINT g_nFrame, g_nErrors;	// the drawing thread's
 	UINT g_nGameFrame;
-	bool g_bInit, g_bTarget;	// drawing goes to a target not done yet
+	bool g_bInit, g_bDrop;	// g_bDrop: the target has no texture to draw to
 
 	// Means for the log: the game's side and the drawing thread's
-	struct GameCounts { UINT nDraws, nDropped, nSkipped; uint64_t nRecord, nWait; } g_Game;
+	struct GameCounts { UINT nDraws, nDropped, nSkipped, nTargets, nPS; uint64_t nRecord, nWait; } g_Game;
 	struct Counts { UINT nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nUpload, nPresent, nCompile; } g_Sum;
 	const UINT k_nReport = 120;
 
@@ -138,16 +139,17 @@ namespace
 
 	// --- The ring ----------------------------------------------------------
 
-	enum CmdType { CMD_SKIP, CMD_CALL, CMD_TEXTURE, CMD_BUFFER, CMD_DRAW, CMD_CLEAR, CMD_PRESENT, CMD_FREE_TEXTURE, CMD_FREE_BUFFER };
+	enum CmdType { CMD_SKIP, CMD_CALL, CMD_TEXTURE, CMD_BUFFER, CMD_DRAW, CMD_CLEAR, CMD_TARGET, CMD_PRESENT, CMD_FREE_TEXTURE, CMD_FREE_BUFFER };
 	struct Cmd { DWORD nType, nSize; };
 	// Runs a function there
 	struct CmdCall : Cmd { void (*pfn)(void*); void* pArg; };
 	// Every level's bits, or the six faces', one after the other
-	struct CmdTexture : Cmd { GLObject* pObject; D3DFORMAT Format; UINT nWidth, nHeight, nLevels, nBytes; bool bCube; BYTE* pHeap; };
+	struct CmdTexture : Cmd { GLObject* pObject; D3DFORMAT Format; UINT nWidth, nHeight, nLevels, nBytes; bool bCube, bTarget; BYTE* pHeap; };
+	struct CmdTarget : Cmd { GLObject* pObject; };	// NULL: the back buffer
 	struct CmdBuffer : Cmd { GLObject* pObject; UINT nBytes; bool bIndices, bDynamic; BYTE* pHeap; };
 	// Then the vertices and indices given, and the state that has changed:
 	// nRS, nTSS, nMatrices and nLights times a word that says which and the
-	// value, and the material
+	// value, the material and the pixel shader's first four constants
 	struct CmdDraw : Cmd
 	{
 		// The game's
@@ -155,7 +157,7 @@ namespace
 		BYTE aTexKind[NOLF2_D3D_STAGES], aLevels[NOLF2_D3D_STAGES];
 		DWORD aLightOn[NOLF2_D3D_LIGHTS / 32];
 		UINT nState, nRS, nTSS, nMatrices, nLights;	// nState: where in what follows
-		bool bMaterial;
+		bool bMaterial, bOpaque, bNoDepth;	// the target has no alpha; no depth buffer
 		// The preparing thread's, until the next mark
 		Program* pProgram;	// NULL: not drawn
 		const float* pConstants;
@@ -305,6 +307,7 @@ namespace
 		case D3DFMT_DXT1: n = { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 0, 0 }; return true;
 		case D3DFMT_DXT3: n = { GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, 0, 0 }; return true;
 		case D3DFMT_DXT5: n = { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 0, 0 }; return true;
+		case D3DFMT_V8U8: case D3DFMT_X8L8V8U8:
 		case D3DFMT_A8R8G8B8: case D3DFMT_X8R8G8B8: n = { GL_BGRA, GL_BGRA, GL_UNSIGNED_BYTE }; return true;
 		case D3DFMT_R5G6B5: n = { GL_RGB, GL_RGB, GL_UNSIGNED_SHORT_5_6_5 }; return true;
 		case D3DFMT_A1R5G5B5: case D3DFMT_X1R5G5B5: n = { GL_RGBA, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1 }; return true;
@@ -318,6 +321,16 @@ namespace
 	const BYTE* NativeBits(DWORD Fmt, UINT nPixels, UINT nSize, const BYTE* pBits, std::vector<BYTE>& Temp)
 	{
 		g_Sum.nTexBytes += nSize;
+		// Bump maps as the shaders want them: u in blue and v in green with 128
+		// added, luminance in red
+		if (Fmt == D3DFMT_V8U8 || Fmt == D3DFMT_X8L8V8U8)
+		{
+			Temp.resize(nPixels * 4);
+			DWORD* pTo = (DWORD*)&Temp[0];
+			for (UINT i = 0; i < nPixels; ++i)
+				pTo[i] = ((Fmt == D3DFMT_V8U8 ? (DWORD)((const WORD*)pBits)[i] : ((const DWORD*)pBits)[i]) ^ 0x8080) | 0xff000000u;
+			return &Temp[0];
+		}
 		if (Fmt == D3DFMT_X8R8G8B8)
 		{
 			Temp.resize(nSize);
@@ -379,7 +392,7 @@ namespace
 			pBits += aLevels[i].nSize;
 		}
 		std::vector<BYTE> Temp;
-		const UINT nBytes = nolf2_fmt_bytes(t.Format);
+		const UINT nBytes = t.Format == D3DFMT_V8U8 ? 4 : nolf2_fmt_bytes(t.Format);	// the GPU's
 		if (!n.Type)
 		{
 			glCompressedTexImage2D(GL_TEXTURE_2D, 0, n.Internal, t.nWidth, t.nHeight, 0, aLevels[0].nSize, NULL);
@@ -432,12 +445,24 @@ namespace
 		if (!FindNative(t.Format, n))
 			return;
 		std::vector<BYTE> Temp;
+		std::vector<DWORD> Turned;
 		const UINT nSize = t.nBytes / 6;
 		for (int f = 0; f < 6; ++f, pBits += nSize)
 		{
 			const GLenum Target = GL_TEXTURE_CUBE_MAP_POSITIVE_X + f;
 			const BYTE* p = NativeBits(t.Format, t.nWidth * t.nHeight, nSize, pBits, Temp);
-			if (!n.Type)
+			// ... nor blue first in theirs
+			if (n.Format == GL_BGRA)
+			{
+				Turned.resize(t.nWidth * t.nHeight);
+				for (UINT i = 0; i < t.nWidth * t.nHeight; ++i)
+				{
+					const DWORD c = ((const DWORD*)p)[i];
+					Turned[i] = (c & 0xff00ff00) | (c >> 16 & 255) | (c & 255) << 16;
+				}
+				glTexImage2D(Target, 0, GL_RGBA, t.nWidth, t.nHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, &Turned[0]);
+			}
+			else if (!n.Type)
 				glCompressedTexImage2D(Target, 0, n.Internal, t.nWidth, t.nHeight, 0, nSize, p);
 			else
 				glTexImage2D(Target, 0, n.Internal, t.nWidth, t.nHeight, 0, n.Format, n.Type, p);
@@ -460,11 +485,42 @@ namespace
 			glGenTextures(1, &t.pObject->nName);
 		BindTexture(0, t.bCube ? GL_TEXTURE_CUBE_MAP : GL_TEXTURE_2D, t.pObject->nName);
 		glActiveTexture(GL_TEXTURE0);
+		if (t.bTarget)
+		{
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, t.nWidth, t.nHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+			glGenFramebuffers(1, &t.pObject->nFramebuffer);
+			glNamedFramebufferTexture2D(t.pObject->nFramebuffer, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t.pObject->nName, 0);
+			CheckError("target");
+			fprintf(g_pLog, "%u target %ux%u format %x\n", g_nFrame, t.nWidth, t.nHeight, (unsigned)t.Format);
+			return;
+		}
 		if (t.bCube)
 			UploadCube(t, t.pHeap);
 		else
 			Upload(t, t.pHeap);
 		FreeHeap(t.pHeap, t.nBytes);
+	}
+
+	// A texture to draw to: its memory and its framebuffer. What Direct3D
+	// keeps in main memory for it is never read.
+	GLObject* SendTarget(IDirect3DTexture8* t)
+	{
+		if (!t->m_nGLName)
+		{
+			const D3DSURFACE_DESC& d = t->m_aLevels[0]->m_Desc;
+			t->m_nGLName = (DWORD)(uintptr_t)new GLObject();
+			CmdTexture* m = Push<CmdTexture>(CMD_TEXTURE);
+			m->pObject = (GLObject*)(uintptr_t)t->m_nGLName;
+			m->Format = d.Format;
+			m->nWidth = d.Width;
+			m->nHeight = d.Height;
+			m->nLevels = 1;
+			m->nBytes = 0;
+			m->bCube = false;
+			m->bTarget = true;
+			m->pHeap = NULL;
+		}
+		return (GLObject*)(uintptr_t)t->m_nGLName;
 	}
 
 	// The game's side: sends the bits if they are new; false: no memory
@@ -473,6 +529,8 @@ namespace
 		const bool bCube = p->m_Type == D3DRTYPE_CUBETEXTURE;
 		IDirect3DTexture8* t = (IDirect3DTexture8*)p;
 		IDirect3DCubeTexture8* c = (IDirect3DCubeTexture8*)p;
+		if (!bCube && (t->m_aLevels[0]->m_Desc.Usage & D3DUSAGE_RENDERTARGET))
+			return SendTarget(t) != NULL;
 		DWORD& nObject = bCube ? c->m_nGLName : t->m_nGLName;
 		const UINT nSurfaces = bCube ? 6 : t->m_nLevels;
 		bool bDirty = !nObject;
@@ -499,6 +557,7 @@ namespace
 		m->nLevels = bCube ? 1 : t->m_nLevels;
 		m->nBytes = nBytes;
 		m->bCube = bCube;
+		m->bTarget = false;
 		m->pHeap = pBits;
 		for (UINT i = 0; i < nSurfaces; ++i)
 		{
@@ -778,7 +837,12 @@ namespace
 		for (UINT i = 0; i < d.nLights; ++i, p += 1 + sizeof(D3DLIGHT8) / 4)
 			memcpy(&pState->m_aLights[p[0]], p + 1, sizeof(D3DLIGHT8));
 		if (d.bMaterial)
+		{
 			memcpy(&s.Material, p, sizeof(s.Material));
+			p += sizeof(s.Material) / 4;
+		}
+		if (d.nPixelShader)
+			memcpy(s.aPSConst, p, 4 * 16);
 		s.nVertexShader = d.nFVF;
 		s.nPixelShader = d.nPixelShader;
 		s.Viewport = d.Viewport;
@@ -794,7 +858,12 @@ namespace
 			++g_nStateErrors;
 
 		d.nBlend = BlendState(s.aRS);
-		Program* pProgram = bKey ? FindProgram(pState, d.nBlend) : s_pLast;
+		if (d.bOpaque)
+			d.nBlend &= ~(D3DCOLORWRITEENABLE_ALPHA << 16);
+		static bool s_bOpaque;
+		const bool bTarget = s_bOpaque != d.bOpaque;	// ... and so another program
+		s_bOpaque = d.bOpaque;
+		Program* pProgram = bKey || bTarget ? FindProgram(pState, d.nBlend) : s_pLast;
 		s_pLast = pProgram;
 		const Nolf2Shader& S = pProgram->pShader->Desc;
 		d.pProgram = NULL;
@@ -808,14 +877,15 @@ namespace
 			if (S.aStages[i].bSampled)
 				d.aStages[i].nSampler = SamplerKey(s.aTSS[i], d.aLevels[i]);
 
-		float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_FC][4];
+		float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_MAX_FC][4];
 		nolf2_shader_vertex_constants(pState, S, aVC);
-		nolf2_shader_fragment_constants(pState, aFC);
+		nolf2_shader_fragment_constants(pState, S, aFC);
+		const UINT nFC = S.nFC * 16;
 		const UINT nVC = S.nVC * 16;
 		d.bVC = nVC && (!pProgram->bSet || memcmp(&pProgram->aVC[0], aVC, nVC));
-		d.bFC = !pProgram->bSet || memcmp(pProgram->aFC, aFC, sizeof(aFC));
+		d.bFC = !pProgram->bSet || memcmp(pProgram->aFC, aFC, nFC);
 		pProgram->bSet = true;
-		const UINT nBytes = (d.bVC ? nVC : 0) + (d.bFC ? sizeof(aFC) : 0);
+		const UINT nBytes = (d.bVC ? nVC : 0) + (d.bFC ? nFC : 0);
 		if (!nBytes)
 			return;
 		float* pTo = AllocConst(nBytes, nAt);
@@ -829,8 +899,8 @@ namespace
 		}
 		if (d.bFC)
 		{
-			memcpy(pProgram->aFC, aFC, sizeof(aFC));
-			memcpy(pTo, aFC, sizeof(aFC));
+			memcpy(pProgram->aFC, aFC, nFC);
+			memcpy(pTo, aFC, nFC);
 		}
 	}
 
@@ -902,6 +972,9 @@ namespace
 		}
 	}
 
+	GLuint g_nScreen;	// the framebuffer that stands for the back buffer
+	bool g_bKeepDepth, g_bKept;	// nolf2_r_keep_depth; and as last set
+
 	void Enable(GLenum n, bool b) { if (b) glEnable(n); else glDisable(n); }
 
 	GLenum BlendFactor(DWORD n)
@@ -920,9 +993,9 @@ namespace
 	// Each state in a word, whole: the drawing thread has only these
 	void PackFixed(const DWORD* rs, CmdDraw& d)
 	{
-		d.nDepth = rs[D3DRS_ZENABLE] ? 1 | (rs[D3DRS_ZWRITEENABLE] ? 2 : 0) | rs[D3DRS_ZFUNC] << 4 : 0;
+		d.nDepth = rs[D3DRS_ZENABLE] && !d.bNoDepth ? 1 | (rs[D3DRS_ZWRITEENABLE] ? 2 : 0) | rs[D3DRS_ZFUNC] << 4 : 0;
 		d.nBias = rs[D3DRS_ZBIAS];
-		d.nStencil = rs[D3DRS_STENCILENABLE] ? 1 | rs[D3DRS_STENCILFUNC] << 4 | rs[D3DRS_STENCILFAIL] << 8
+		d.nStencil = rs[D3DRS_STENCILENABLE] && !d.bNoDepth ? 1 | rs[D3DRS_STENCILFUNC] << 4 | rs[D3DRS_STENCILFAIL] << 8
 			| rs[D3DRS_STENCILZFAIL] << 12 | rs[D3DRS_STENCILPASS] << 16 | (rs[D3DRS_STENCILREF] & 255) << 20 : 0;
 		d.nStencilMask = (rs[D3DRS_STENCILMASK] & 255) | (rs[D3DRS_STENCILWRITEMASK] & 255) << 8;
 		d.nCull = rs[D3DRS_CULLMODE];
@@ -1014,7 +1087,13 @@ namespace
 	// - the same at (500,100) wound the other way: it must not show;
 	// - a 2x2 texture (red, green / blue, half transparent white) from
 	//   (100,350) to (228,478);
-	// - a one pixel white frame around the screen's edge.
+	// - a one pixel white frame around the screen's edge;
+	// - from (500,350), 128x64, a texture drawn to: yellow, with a triangle in
+	//   its top left corner red at the top left, green at the top right and
+	//   blue at the bottom, and no trace of a cyan one wound the other way;
+	//   from (660,350) the same through the game's blurring pixel shader;
+	// - from (820,350), 64x64, the first texture moved by half its width by a
+	//   bump map: green, red / white, blue.
 	void TestCard(IDirect3DDevice8* d)
 	{
 		struct V { float x, y, z, w; DWORD c; float u, v; };
@@ -1057,7 +1136,83 @@ namespace
 			d->SetTexture(0, NULL);
 			t->Release();
 		}
+		IDirect3DTexture8* pDrawn = NULL;
+		IDirect3DSurface8 *pTo = NULL, *pBack = NULL, *pDepth = NULL;
+		d->GetRenderTarget(&pBack);
+		d->GetDepthStencilSurface(&pDepth);
+		if (d->CreateTexture(128, 64, 1, D3DUSAGE_RENDERTARGET, D3DFMT_X8R8G8B8, D3DPOOL_DEFAULT, &pDrawn) == D3D_OK
+			&& pDrawn->GetSurfaceLevel(0, &pTo) == D3D_OK)
+		{
+			d->SetRenderTarget(pTo, NULL);
+			d->Clear(0, NULL, D3DCLEAR_TARGET, 0x00ffff00, 1.0f, 0);
+			d->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+			d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+			V p[3] = { { 0, 0, z, 1, 0xffff0000, 0, 0 }, { 60, 0, z, 1, 0xff00ff00, 0, 0 }, { 0, 40, z, 1, 0xff0000ff, 0, 0 } };
+			d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, p, sizeof(V));
+			V m[3] = { { 120, 60, z, 1, 0xff00ffff, 0, 0 }, { 120, 30, z, 1, 0xff00ffff, 0, 0 }, { 80, 60, z, 1, 0xff00ffff, 0, 0 } };
+			V n[3] = { m[0], m[2], m[1] };
+			d->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, (m[1].y - m[0].y) * (m[2].x - m[0].x) < 0 ? m : n, sizeof(V));
+			d->SetRenderTarget(pBack, pDepth);
+			d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+			struct V4 { float x, y, z, w; float t[4][2]; };
+			for (int nPass = 0; nPass < 2; ++nPass)
+			{
+				const float x = 499.5f + nPass * 160, y = 349.5f;
+				V4 q[4] = { { x, y, z, 1, {} }, { x + 128, y, z, 1, {} }, { x + 128, y + 64, z, 1, {} }, { x, y + 64, z, 1, {} } };
+				for (int i = 0; i < 4; ++i)
+					for (int c = 0; c < 4; ++c)
+					{
+						q[i].t[c][0] = i == 1 || i == 2;
+						q[i].t[c][1] = i >= 2;
+					}
+				for (int c = 0; c < 4; ++c)
+					d->SetTexture(c, nPass || !c ? pDrawn : NULL);
+				d->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_TEX4);
+				d->SetPixelShader(nPass ? 0xc0644e77 : 0);
+				d->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, q, sizeof(V4));
+			}
+			d->SetPixelShader(0);
+			for (int c = 0; c < 4; ++c)
+				d->SetTexture(c, NULL);
+		}
+		IDirect3DTexture8 *pBump = NULL, *pBase = NULL;
+		if (d->CreateTexture(2, 2, 1, 0, D3DFMT_V8U8, D3DPOOL_MANAGED, &pBump) == D3D_OK && pBump->LockRect(0, &r, NULL, 0) == D3D_OK)
+		{
+			const WORD c[2] = { 0x0040, 0x0040 };	// u = 64 / 127
+			memcpy(r.pBits, c, 4);
+			memcpy((BYTE*)r.pBits + r.Pitch, c, 4);
+			pBump->UnlockRect(0);
+			if (d->CreateTexture(2, 2, 1, 0, D3DFMT_A4R4G4B4, D3DPOOL_MANAGED, &pBase) == D3D_OK && pBase->LockRect(0, &r, NULL, 0) == D3D_OK)
+			{
+				const WORD b[4] = { 0xff00, 0xf0f0, 0xf00f, 0xffff };
+				memcpy(r.pBits, b, 4);
+				memcpy((BYTE*)r.pBits + r.Pitch, b + 2, 4);
+				pBase->UnlockRect(0);
+				const float fOne = 1.0f;
+				DWORD nOne;
+				memcpy(&nOne, &fOne, 4);
+				d->SetTexture(0, pBump);
+				d->SetTexture(1, pBase);
+				d->SetVertexShader(FVF);
+				d->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_BUMPENVMAP);
+				d->SetTextureStageState(0, D3DTSS_BUMPENVMAT00, nOne);
+				d->SetTextureStageState(0, D3DTSS_BUMPENVMAT11, nOne);
+				d->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+				d->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+				d->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
+				V q[4] = { { 820, 350, z, 1, ~0u, 0, 0 }, { 884, 350, z, 1, ~0u, 1, 0 }, { 884, 414, z, 1, ~0u, 1, 1 }, { 820, 414, z, 1, ~0u, 0, 1 } };
+				d->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, q, sizeof(V));
+				d->SetTexture(0, NULL);
+				d->SetTexture(1, NULL);
+			}
+		}
 		Run([](void*) { Capture(0); vglSwapBuffers(GL_FALSE); }, NULL);
+		if (pBase) pBase->Release();
+		if (pBump) pBump->Release();
+		if (pTo) pTo->Release();
+		if (pDrawn) pDrawn->Release();
+		if (pBack) pBack->Release();
+		if (pDepth) pDepth->Release();
 		// As the device was made
 		D3DPRESENT_PARAMETERS PP = d->m_PP;
 		d->Reset(&PP);
@@ -1107,6 +1262,9 @@ namespace
 		vglSetShaderCachePath("ux0:data/nolf2/shader_cache");
 		// The core with nothing else to do; without a fourth, the preparing thread's
 		vglSetupGarbageCollector(0x10000100, TryFourthCore() ? SCE_KERNEL_CPU_MASK_SYSTEM : SCE_KERNEL_CPU_MASK_USER_2);
+		// The game draws to a texture more than once a frame, and comes back to
+		// the screen each time: scenes for each
+		vglSetupRenderTargetScenesNum(8, 8);
 		// 24 MB of main memory stay out of vitaGL's pools, for threads and the
 		// system's libraries
 		const GLboolean bOK = vglInitWithCustomThreshold(0, 960, 544, 24 * 1024 * 1024, 0, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
@@ -1146,7 +1304,7 @@ namespace
 				pConstants += S.nVC * 4;
 			}
 			if (d.bFC)
-				glUniform4fv(p->nFC, NOLF2_FC, pConstants);
+				glUniform4fv(p->nFC, S.nFC, pConstants);
 			for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
 				if (S.aStages[i].bSampled)
 				{
@@ -1232,15 +1390,122 @@ namespace
 		CheckError("clear");
 	}
 
+	void DoTarget(const CmdTarget& c)
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, c.pObject ? c.pObject->nFramebuffer : g_nScreen);
+		memset(&g_GL.Viewport, 0xff, sizeof(g_GL.Viewport));
+		memset(&g_GL.Scissor, 0xff, sizeof(g_GL.Scissor));
+		CheckError("set target");
+	}
+
+	// --- The gamma ramp ----------------------------------------------------
+
+	// The game's ramps are powers (d3d_SetGamma): the exponents, all 1 for none
+	float g_aGamma[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+	// The Vita's screen has no ramp of its own to set. With one, the frame is
+	// drawn to a texture instead (g_nScreen, what stands for the back buffer),
+	// and a last triangle takes it to the screen through the exponents.
+	GLuint g_nGammaTexture, g_nGammaFB, g_nGammaProgram;
+
+	void MakeGamma()
+	{
+		static const char k_aVS[] = "void main(float2 p, out float2 t : TEXCOORD0, out float4 o : POSITION)\n"
+			"{ o = float4(p, 0.5, 1.0); t = float2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); }";
+		static const char k_aFS[] = "uniform sampler2D s0;\nuniform float4 g;\n"
+			"float4 main(float2 t : TEXCOORD0) : COLOR { return float4(pow(tex2D(s0, t).rgb, g.rgb), 1.0); }";
+		static bool s_bTried;
+		if (s_bTried)
+			return;
+		s_bTried = true;
+		const GLuint nVS = Compile(GL_CG_VERTEX_SHADER_EXT, k_aVS), nFS = Compile(GL_CG_FRAGMENT_SHADER_EXT, k_aFS);
+		GLint bOK = GL_FALSE;
+		if (nVS && nFS)
+		{
+			g_nGammaProgram = glCreateProgram();
+			glAttachShader(g_nGammaProgram, nVS);
+			glAttachShader(g_nGammaProgram, nFS);
+			glBindAttribLocation(g_nGammaProgram, 0, "p");
+			glLinkProgram(g_nGammaProgram);
+			glGetProgramiv(g_nGammaProgram, GL_LINK_STATUS, &bOK);
+		}
+		if (bOK)
+		{
+			glUseProgram(g_nGammaProgram);
+			glUniform1i(glGetUniformLocation(g_nGammaProgram, "s0"), 0);
+			glGenTextures(1, &g_nGammaTexture);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, g_nGammaTexture);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 960, 544, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			glGenFramebuffers(1, &g_nGammaFB);
+			glNamedFramebufferTexture2D(g_nGammaFB, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, g_nGammaTexture, 0);
+		}
+		CheckError("making gamma");
+		fprintf(g_pLog, "%u gamma: exponents %.2f %.2f %.2f%s\n", g_nFrame, g_aGamma[0], g_aGamma[1], g_aGamma[2], bOK ? "" : ": FAILED");
+	}
+
+	void ApplyGamma()
+	{
+		static const float k_aAt[6] = { -1, -1, 3, -1, -1, 3 };
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		ForgetState();
+		glDisable(GL_BLEND);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glDisable(GL_DEPTH_TEST);
+		glDepthMask(GL_FALSE);
+		glDisable(GL_STENCIL_TEST);
+		glDisable(GL_POLYGON_OFFSET_FILL);
+		glDisable(GL_CULL_FACE);
+		glViewport(0, 0, 960, 544);
+		glDepthRangef(0.0f, 1.0f);
+		glScissor(0, 0, 960, 544);
+		glUseProgram(g_nGammaProgram);
+		glUniform4fv(glGetUniformLocation(g_nGammaProgram, "g"), 1, g_aGamma);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, g_nGammaTexture);
+		glBindSampler(0, 0);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glEnableVertexAttribArray(0);
+		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 8, k_aAt);
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+		ForgetState();
+		CheckError("gamma");
+	}
+
+	// Between two frames: where the next is drawn
+	void ChooseScreen()
+	{
+		const bool bGamma = g_aGamma[0] != 1.0f || g_aGamma[1] != 1.0f || g_aGamma[2] != 1.0f;
+		if (bGamma)
+			MakeGamma();
+		const GLuint n = bGamma ? g_nGammaFB : 0;
+		if (n != g_nScreen || g_bKeepDepth != g_bKept)
+			vglSetFramebufferStoreLoadMode(n, g_bKeepDepth, g_bKeepDepth);
+		g_bKept = g_bKeepDepth;
+		if (n || n != g_nScreen)
+		{
+			glBindFramebuffer(GL_FRAMEBUFFER, n);
+			ForgetState();
+		}
+		g_nScreen = n;
+	}
+
 	void DoPresent(const CmdPresent& c)
 	{
 		g_nFrame = c.nFrame;
+		if (g_nScreen)
+			ApplyGamma();
 		if (c.bCapture)
 			Capture(g_nFrame);
 		const uint64_t nStart = Now();
 		vglSwapBuffers(GL_FALSE);
+		ChooseScreen();
 		for (size_t i = 0; i < g_FreeTextures.size(); ++i)
 		{
+			if (g_FreeTextures[i]->nFramebuffer)
+				glDeleteFramebuffers(1, &g_FreeTextures[i]->nFramebuffer);
 			if (g_FreeTextures[i]->nName)
 				glDeleteTextures(1, &g_FreeTextures[i]->nName);
 			delete g_FreeTextures[i];
@@ -1261,10 +1526,10 @@ namespace
 		{
 			const float f = 1.0f / k_nReport;
 			const GameCounts& g = c.Game;
-			fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f); game: recording %.2f ms, waiting %.2f ms;"
+			fprintf(g_pLog, "%u per frame: draws %.0f (dropped %.0f, skipped %.0f, pixel shaders %.1f), targets %.1f; game: recording %.2f ms, waiting %.2f ms;"
 				" preparing %.2f ms; thread: draws %.2f ms, uploads %.2f ms, compiling %.2f ms, present %.2f ms; KB: tex %.1f buffers %.1f |"
 				" programs %u, samplers %u, free KB: video %u, main %u, contiguous %u\n",
-				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nRecord * f / 1000, g.nWait * f / 1000, c.nPrepare * f / 1000,
+				g_nFrame, g.nDraws * f, g.nDropped * f, (g.nSkipped + g_Sum.nSkipped) * f, g.nPS * f, g.nTargets * f, g.nRecord * f / 1000, g.nWait * f / 1000, c.nPrepare * f / 1000,
 				g_Sum.nDraw * f / 1000, g_Sum.nUpload * f / 1000, g_Sum.nCompile * f / 1000, g_Sum.nPresent * f / 1000,
 				g_Sum.nTexBytes * f / 1024, g_Sum.nBufBytes * f / 1024, c.nPrograms, (unsigned)g_Samplers.size(),
 				(unsigned)(vglMemFree(VGL_MEM_VRAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_RAM) >> 10), (unsigned)(vglMemFree(VGL_MEM_PHYCONT) >> 10));
@@ -1335,6 +1600,7 @@ namespace
 			}
 			case CMD_DRAW: DoDraw(*(const CmdDraw*)c); break;
 			case CMD_CLEAR: DoClear(*(const CmdClear*)c); break;
+			case CMD_TARGET: DoTarget(*(const CmdTarget*)c); break;
 			case CMD_PRESENT: DoPresent(*(const CmdPresent*)c); break;
 			case CMD_FREE_TEXTURE: g_FreeTextures.push_back(((const CmdFree*)c)->pObject); break;
 			case CMD_FREE_BUFFER: g_FreeBuffers.push_back(((const CmdFree*)c)->pObject); break;
@@ -1435,7 +1701,7 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	Lock l;
 	const uint64_t nStart = Now(), nWaited = g_Game.nWait;
 	++g_Game.nDraws;
-	if (g_bTarget)
+	if (g_bDrop)
 	{
 		++g_Game.nDropped;
 		return;
@@ -1448,8 +1714,10 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	}
 	// What the draw reads goes before it. The textures the shader may sample
 	bool bOK = true;
-	UINT nStages = 0;
-	if (!s.nPixelShader)
+	UINT nStages = s.nPixelShader ? NOLF2_PS_STAGES : 0;
+	if (s.nPixelShader)
+		++g_Game.nPS;
+	else
 		while (nStages < NOLF2_D3D_STAGES && s.aTSS[nStages][D3DTSS_COLOROP] != D3DTOP_DISABLE)
 			++nStages;
 	for (UINT i = 0; bOK && i < nStages; ++i)
@@ -1483,7 +1751,7 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 
 	static const GLenum k_aMode[7] = { GL_POINTS, GL_POINTS, GL_LINES, GL_LINE_STRIP, GL_TRIANGLES, GL_TRIANGLE_STRIP, GL_TRIANGLE_FAN };
 	CmdDraw* c = Push<CmdDraw>(CMD_DRAW, nState + (nRS + nTSS) * 8 + nMatrices * 68 + nLights * (4 + sizeof(D3DLIGHT8))
-		+ (bMaterial ? sizeof(D3DMATERIAL8) : 0));
+		+ (bMaterial ? sizeof(D3DMATERIAL8) : 0) + (s.nPixelShader ? 4 * 16 : 0));
 	c->nFVF = s.nVertexShader;
 	c->nPixelShader = s.nPixelShader;
 	c->nCheck = g_bCheckState ? StateCheck(pDevice) : 0;
@@ -1498,6 +1766,8 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	c->nMatrices = nMatrices;
 	c->nLights = nLights;
 	c->bMaterial = bMaterial;
+	c->bOpaque = pDevice->m_pTarget != pDevice->m_pBack && pDevice->m_pTarget->m_Desc.Format != D3DFMT_A8R8G8B8;
+	c->bNoDepth = !pDevice->m_pDepth;
 	DWORD* w = (DWORD*)((BYTE*)(c + 1) + nState);
 	EachBit(D.aRS, NOLF2_D3D_RS, [&](UINT i) { *w++ = i; *w++ = s.aRS[i]; });
 	for (UINT n = 0; n < NOLF2_D3D_STAGES; ++n)
@@ -1507,7 +1777,12 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 	EachBit(D.aWorld, NOLF2_D3D_WORLDS, [&](UINT i) { Matrix(256 + i); });
 	EachBit(D.aLights, NOLF2_D3D_LIGHTS, [&](UINT i) { *w++ = i; memcpy(w, &pDevice->m_aLights[i], sizeof(D3DLIGHT8)); w += sizeof(D3DLIGHT8) / 4; });
 	if (bMaterial)
+	{
 		memcpy(w, &s.Material, sizeof(D3DMATERIAL8));
+		w += sizeof(D3DMATERIAL8) / 4;
+	}
+	if (s.nPixelShader)
+		memcpy(w, s.aPSConst, 4 * 16);
 	memset(&D, 0, sizeof(D));
 	c->Viewport = s.Viewport;
 	c->nTargetHeight = pDevice->m_pTarget->m_Desc.Height;
@@ -1545,7 +1820,14 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& d)
 void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil)
 {
 	Lock l;
-	if (g_bTarget)
+	if (g_bDrop)
+		return;
+	const D3DSURFACE_DESC& Target = pDevice->m_pTarget->m_Desc;
+	if (pDevice->m_pTarget != pDevice->m_pBack && Target.Format != D3DFMT_A8R8G8B8)
+		Color |= 0xff000000;	// what reading a texture without alpha gives
+	if (!pDevice->m_pDepth)
+		Flags &= ~(D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL);
+	if (!Flags)
 		return;
 	if (!pRects)
 		nRects = 0;
@@ -1564,14 +1846,47 @@ void nolf2_r_clear(IDirect3DDevice8* pDevice, DWORD nRects, const D3DRECT* pRect
 void nolf2_r_set_target(IDirect3DDevice8* pDevice)
 {
 	Lock l;
-	g_bTarget = pDevice->m_pTarget != pDevice->m_pBack;
-	static bool s_bLogged;
-	if (g_bTarget && !s_bLogged)
-	{
-		s_bLogged = true;
-		fprintf(g_pLog, "%u render target %ux%u: its draws are dropped\n", g_nGameFrame,
-			pDevice->m_pTarget->m_Desc.Width, pDevice->m_pTarget->m_Desc.Height);
-	}
+	static bool s_bBack = true;	// where the commands so far leave it
+	const bool bBack = pDevice->m_pTarget == pDevice->m_pBack;
+	IDirect3DBaseTexture8* pOwner = pDevice->m_pTarget->m_pOwner;
+	g_bDrop = !bBack && (!pOwner || pOwner->m_Type != D3DRTYPE_TEXTURE);
+	if (g_bDrop || (bBack && s_bBack))
+		return;
+	GLObject* pObject = bBack ? NULL : SendTarget((IDirect3DTexture8*)pOwner);
+	Push<CmdTarget>(CMD_TARGET)->pObject = pObject;
+	s_bBack = bBack;
+	g_Game.nTargets += !bBack;
+}
+
+void nolf2_r_keep_depth(bool bKeep)
+{
+	static bool s_bKeep;
+	if (bKeep == s_bKeep || !g_bInit)
+		return;
+	Lock l;
+	s_bKeep = bKeep;
+	CmdCall* c = Push<CmdCall>(CMD_CALL);
+	c->pArg = (void*)(uintptr_t)bKeep;
+	c->pfn = [](void* p) { g_bKeepDepth = p != NULL; };	// from the next frame
+}
+
+void nolf2_r_gamma(const D3DGAMMARAMP* p)
+{
+	static float s_aGamma[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	if (!g_bInit)
+		return;
+	const WORD* aRamps[3] = { p->red, p->green, p->blue };
+	float a[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	for (int i = 0; i < 3; ++i)
+		if (const WORD n = aRamps[i][128])
+		{
+			a[i] = logf(n / 65535.0f) / logf(128.0f / 255.0f);
+			if (fabsf(a[i] - 1.0f) < 0.005f)
+				a[i] = 1.0f;
+		}
+	Lock l;
+	memcpy(s_aGamma, a, sizeof(a));
+	Run([](void* p) { memcpy(g_aGamma, p, sizeof(g_aGamma)); }, s_aGamma);
 }
 
 void nolf2_r_present(IDirect3DDevice8* pDevice)

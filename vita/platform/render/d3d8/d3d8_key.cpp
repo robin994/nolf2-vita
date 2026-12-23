@@ -60,8 +60,8 @@ std::string nolf2_shader_key(const IDirect3DDevice8* p)
 		const DWORD* t = s.aTSS[i];
 		if (!s.nPixelShader && t[D3DTSS_COLOROP] == D3DTOP_DISABLE)
 			break;
-		if (s.nPixelShader && !s.aTexKind[i])
-			continue;
+		if (s.nPixelShader && i >= NOLF2_PS_STAGES)
+			break;
 		const char cTex = "-b2c"[s.aTexKind[i]];
 		Add(k, " %u:%c", i, cTex);
 		if (!s.nPixelShader)
@@ -127,8 +127,8 @@ DWORD nolf2_shader_hash(const IDirect3DDevice8* p)
 		if (!s.nPixelShader && t[D3DTSS_COLOROP] == D3DTOP_DISABLE)
 			break;
 		const DWORD nTex = s.aTexKind[i];
-		if (s.nPixelShader && !nTex)
-			continue;
+		if (s.nPixelShader && i >= NOLF2_PS_STAGES)
+			break;
 		Mix(h, i | nTex << 4 | t[D3DTSS_TEXCOORDINDEX] << 8);
 		Mix(h, t[D3DTSS_TEXTURETRANSFORMFLAGS]);
 		if (!s.nPixelShader)

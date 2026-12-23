@@ -654,6 +654,11 @@ static void d3d_SyncBackBuffer()
 }
 #endif
 
+#ifdef NOLF2SRC_VITA
+#include "rendererconsolevars.h"
+// The port's backend (vita/platform/render/d3d8/d3d8_backend.h)
+void nolf2_r_keep_depth(bool bKeep);
+#endif
 void d3d_SwapBuffers(uint flags)
 {
 	CSAccess cLoadRenderCSLock(&g_Device.GetLoadRenderCS());
@@ -672,6 +677,11 @@ void d3d_SwapBuffers(uint flags)
 	}
 	else 
 	{
+#ifdef NOLF2SRC_VITA
+		// The models' shadows are drawn to textures between the world and the
+		// models: the next frame's depth has to last through that
+		nolf2_r_keep_depth(g_CV_ModelShadow_Proj_Enable.m_Val != 0);
+#endif
 		HRESULT hResult = PD3DDEVICE->Present(NULL,NULL,NULL,NULL); 
 	}
 
