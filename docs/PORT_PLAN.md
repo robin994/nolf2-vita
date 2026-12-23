@@ -1435,8 +1435,21 @@ Verificato su Vita3K: intestazioni uguali all'originale su 6.392 suoni dei
 6.398 (gli altri 6 stanno in un archivio non esaminato); 145 suoni letti dal
 thread uguali alla lettura originale, col precaricamento tolto e il lettore
 ritardato di 50 ms, con F6/F9 e cambio di livello. Non provati: l'annullamento
-di una lettura in corso (mai capitato) e l'ascolto. Sulla Vita non misurato.
+di una lettura in corso (mai capitato) e l'ascolto. Sulla Vita le due voci di
+`c03s01` fermano il gioco 6,0 e 4,5 ms (l'intestazione) invece di 22.
 
 `NOLF2_GPU_PROF` conta ora anche quanti refresh resta ogni fotogramma sullo
 schermo (`screen:` in log.txt): il tempo del gioco non dice se un ritardo si
 vede.
+Prima misura sulla Vita, con contatori per ogni disegno che rallentano il
+disegno stesso (10,7 ms contro 8,0): non è una misura delle prestazioni.
+
+- `c12s01`, primi secondi: 22-23 fotogrammi del gioco in ritardo su circa 300,
+  ma sullo schermo solo 2 e 0 restano per due refresh. La coda assorbe gli
+  scatti del gioco: il numero che conta è quello dello schermo.
+- `c03s01`: qui i ritardi si vedono, e vengono dal disegno (il backend aspetta
+  il thread di disegno), non dal gioco.
+- Un terzo pacchetto tra gioco e backend non migliora (in `c03s01` 173 ritardi
+  su 489 contro 79 su 461, un giro ciascuno): non adottato.
+- Nel server di `c12s01` una `RotatingDoor` costa 2-3 ms per aggiornamento e
+  un'animazione di `CAIHuman` ogni tanto 4,3 ms.
