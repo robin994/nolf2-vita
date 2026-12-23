@@ -1671,6 +1671,8 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 		return true;
 	}
 	g_pLog = fopen("d3d8.log", "w");
+	if (g_pLog)
+		setvbuf(g_pLog, NULL, _IOFBF, 64 * 1024);	// a write to the card can take a frame
 	g_pRing = (BYTE*)memalign(16, k_nRing);
 	if (!g_pLog || !g_pRing)
 		return false;
@@ -1784,6 +1786,30 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 		d.pIndices = (const WORD*)s.pIndices->m_pBits + d.nStart;
 		d.nStart = 0;
 	}
+	// ... and so do the particles with vertices, a few quads at a time: a draw
+	// that reaches a small part of a buffer written since takes that part
+	UINT nFirst = 0;	// what its indices count from
+	IDirect3DVertexBuffer8* pStream = s.aStreams[0].p;
+	if (!d.pVerts && pStream && pStream->m_pBits && (pStream->m_Desc.Usage & D3DUSAGE_DYNAMIC) && pStream->m_nDirtyLo < pStream->m_nDirtyHi
+		&& (!d.bIndexed || d.pIndices || (s.pIndices && s.pIndices->m_pBits)))
+	{
+		const UINT nIndices = nolf2_prim_verts(d.Type, d.nPrims);
+		const UINT nAt = (d.bIndexed ? s.nBaseVertex + d.nMin : d.nStart) * d.nStride;
+		const UINT nBytes = (d.bIndexed ? d.nVerts : nIndices) * d.nStride;
+		if (nBytes <= pStream->m_Desc.Size / 2 && nAt + nBytes <= pStream->m_Desc.Size
+			&& (!d.bIndexed || d.pIndices || (d.nStart + nIndices) * 2 <= s.pIndices->m_Desc.Size))
+		{
+			d.pVerts = pStream->m_pBits + nAt;
+			if (d.bIndexed)
+			{
+				if (!d.pIndices)
+					d.pIndices = (const WORD*)s.pIndices->m_pBits + d.nStart;
+				nFirst = d.nMin;
+				d.nMin = 0;
+			}
+			d.nStart = 0;
+		}
+	}
 	GLObject *pVB = NULL, *pIB = NULL;
 	if (bOK && !d.pVerts)
 		bOK = (pVB = SendBuffer(s.aStreams[0].p, false)) != NULL;
@@ -1879,8 +1905,11 @@ void nolf2_r_draw(IDirect3DDevice8* pDevice, const Nolf2D3DDraw& Draw)
 	BYTE* pTo = pHeap ? pHeap : (BYTE*)(c + 1);
 	if (d.pVerts)
 		memcpy(pTo, d.pVerts, (d.bIndexed ? d.nMin + d.nVerts : d.nStart + nCount) * d.nStride);
-	if (d.pIndices)
+	if (d.pIndices && !nFirst)
 		memcpy(pTo + nVertBytes, d.pIndices, nCount * 2);
+	else if (d.pIndices)
+		for (UINT i = 0; i < nCount; ++i)
+			((WORD*)(pTo + nVertBytes))[i] = (WORD)(((const WORD*)d.pIndices)[i] - nFirst);
 	if (++g_nUnpublished >= 32)
 		Publish();
 	if (bTime)

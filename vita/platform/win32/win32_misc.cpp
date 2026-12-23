@@ -12,6 +12,7 @@
 #include <strings.h>
 
 #include <psp2/kernel/rng.h>
+#include <psp2/kernel/threadmgr.h>
 
 #include "vita_path.h"
 #include "win32_internal.h"
@@ -51,27 +52,100 @@ void nolf2_set_last_error_errno(void)
 	}
 }
 
-// --- The log: stderr (the Vita's debug output) and log.txt in the data folder
+// --- The log: stderr (the Vita's debug output) and log.txt in the data folder.
+// A write to the memory card can hold its thread for more than a frame, so
+// lines wait in memory for a thread that writes them ten times a second;
+// nolf2_log_flush, before the process ends, writes them at once.
+
+namespace
+{
+	struct LogState
+	{
+		SceKernelLwMutexWork Text, File;	// taken in the order File, Text
+		FILE* pFile;
+		char* pText;
+		size_t nText;
+	};
+	const size_t LOG_SIZE = 64 * 1024;
+
+	void LogWrite(LogState* p)
+	{
+		static char s_aOut[LOG_SIZE];
+		sceKernelLockLwMutex(&p->File, 1, NULL);
+		sceKernelLockLwMutex(&p->Text, 1, NULL);
+		const size_t n = p->nText;
+		memcpy(s_aOut, p->pText, n);
+		p->nText = 0;
+		sceKernelUnlockLwMutex(&p->Text, 1);
+		if (n)
+		{
+			fwrite(s_aOut, 1, n, stderr);
+			if (p->pFile)
+			{
+				fwrite(s_aOut, 1, n, p->pFile);
+				fflush(p->pFile);
+			}
+		}
+		sceKernelUnlockLwMutex(&p->File, 1);
+	}
+
+	int LogThread(SceSize, void* pArg)
+	{
+		for (;;)
+		{
+			sceKernelDelayThread(100 * 1000);
+			if ((*(LogState**)pArg)->nText)
+				LogWrite(*(LogState**)pArg);
+		}
+		return 0;
+	}
+
+	LogState* Log()
+	{
+		static LogState* s_p = []
+		{
+			LogState* p = new LogState();
+			sceKernelCreateLwMutex(&p->Text, "nolf2_log_text", 0, 0, NULL);
+			sceKernelCreateLwMutex(&p->File, "nolf2_log_file", 0, 0, NULL);
+			p->pText = (char*)malloc(LOG_SIZE);
+			p->pFile = fopen("log.txt", "w");
+			const SceUID n = sceKernelCreateThread("nolf2_log", LogThread, 0xBF, 0x4000, 0, 0, NULL);
+			if (n >= 0)
+				sceKernelStartThread(n, sizeof(p), &p);
+			return p;
+		}();
+		return s_p;
+	}
+}
+
+void nolf2_log_flush(void)
+{
+	LogWrite(Log());
+}
 
 void nolf2_log(const char* fmt, ...)
 {
 	char line[1024];
 	va_list ap;
 	va_start(ap, fmt);
-	vsnprintf(line, sizeof(line), fmt, ap);
+	vsnprintf(line, sizeof(line) - 1, fmt, ap);
 	va_end(ap);
-	fprintf(stderr, "[nolf2] %s\n", line);
-	static FILE* s_log;
-	static bool s_tried;
-	if (!s_tried)
+	strcat(line, "\n");
+	const size_t n = strlen(line);
+	LogState* p = Log();
+	for (;;)
 	{
-		s_tried = true;
-		s_log = fopen("log.txt", "w");
-	}
-	if (s_log)
-	{
-		fprintf(s_log, "%s\n", line);
-		fflush(s_log);
+		sceKernelLockLwMutex(&p->Text, 1, NULL);
+		const bool bFits = p->nText + n <= LOG_SIZE;
+		if (bFits)
+		{
+			memcpy(p->pText + p->nText, line, n);
+			p->nText += n;
+		}
+		sceKernelUnlockLwMutex(&p->Text, 1);
+		if (bFits)
+			return;
+		LogWrite(p);
 	}
 }
 
@@ -89,6 +163,7 @@ void WINAPI DebugBreak(void)
 {
 	// No debugger: log it and go on (windows.h)
 	nolf2_log("DebugBreak");
+	nolf2_log_flush();
 }
 
 int WINAPI MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type)
@@ -96,6 +171,7 @@ int WINAPI MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type)
 	// The engine's message boxes report errors on the way out; the log
 	// keeps them. The answer is the box's default button.
 	nolf2_log("MessageBox [%s]: %s", caption ? caption : "", text ? text : "");
+	nolf2_log_flush();
 	switch (type & 0xF)
 	{
 	case MB_YESNO: return IDYES;

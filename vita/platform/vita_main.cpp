@@ -39,6 +39,7 @@ extern "C" int _newlib_heap_size_user;
 void nolf2_start_sampler(const char* pCommandLine);	// sampler.cpp
 #endif
 extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+extern "C" void nolf2_log_flush(void);
 
 namespace
 {
@@ -200,11 +201,13 @@ static int WatchdogThread(SceSize, void* pArg)
 	{
 		fflush(NULL);	// frametime.log is kept in memory until here
 		nolf2_log("watchdog: %d s, end of the measurement", nSeconds);
+		nolf2_log_flush();
 		if (g_pfnNolf2StopDrawing)
 			g_pfnNolf2StopDrawing();
 		sceKernelExitProcess(0);
 	}
 	nolf2_log("watchdog: %d s, stopping with a core dump", nSeconds);
+	nolf2_log_flush();
 	*(volatile int*)0 = 0;
 	return 0;
 }
@@ -232,6 +235,7 @@ static void StartWatchdog()
 static void LogExit()
 {
 	nolf2_log("main: exit()");
+	nolf2_log_flush();
 }
 
 bool g_bNolf2FourthCore;	// threads may ask for SCE_KERNEL_CPU_MASK_SYSTEM
