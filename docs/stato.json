@@ -13,7 +13,7 @@
     [
       "Quattro core e 444 MHz",
       "fatto",
-      "Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) onde dell'acqua, suono e raccolta di vitaGL. Provati sulla console."
+      "Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) neve, suono, letture dalla scheda e raccolta di vitaGL. L'acqua è tornata sul thread del gioco: ottimizzata, costa meno che aspettare un altro core. Provati sulla console."
     ],
     [
       "Comandi",
@@ -342,7 +342,7 @@
   ],
   "aperti": [
     "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
+    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7. Nei tratti giocati di c04s03, c07s01 e c01s01 restano da 1 a 5 scatti per giro, quasi tutti di un solo aggiornamento.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
     "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -367,7 +367,7 @@
     [
       "Scatti isolati di 20–55 ms durante il gioco",
       "aperto",
-      "Letture dei suoni ridotte a 4,5-6 ms. In c12s01, primi secondi, quasi nessuno scatto arriva sullo schermo. In c03s01 ne resta uno, di un solo aggiornamento, in 13-15 secondi (due giri; prima 3-5): ombre e shader si preparano al caricamento e la neve si calcola quattro fiocchi alla volta. Gli altri livelli vanno rimisurati."
+      "Le battute non fermano più il gioco per 0,1-0,15 s. Sulla Vita, nel gioco giocato: c04s03 e c01s01 un solo scatto per giro, di un aggiornamento; c07s01 quattro o cinque, tutti di un aggiornamento (prima 6-8, fino a 5 aggiornamenti). In c03s01 ne resta uno. Al primo avvio dopo l'installazione può essercene uno più lungo. Due correzioni per c07s01 (texture viste per la prima volta, ricerca di file mancanti) sono provate solo su Vita3K. c12s01 da rimisurare."
     ],
     [
       "Vita3K non può catturare l'immagine",
@@ -386,6 +386,14 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-23",
+      "Texture viste per la prima volta: preparazione circa 4 volte più veloce in una prova sul Mac, con gli stessi byte. Su Vita3K nessun errore; sulla Vita da misurare."
+    ],
+    [
+      "2026-12-23",
+      "Scatti all'inizio delle battute, misurati sulla Vita: in c04s03 sparito quello da 0,15 s, in c07s01 nessuno supera più un aggiornamento dello schermo. Ora voce e labbra usano la stessa decodifica, le intestazioni dei suoni stanno in un indice fatto al primo avvio e il gioco non cerca più file in cartelle che non ci sono."
+    ],
     [
       "2026-12-23",
       "Meno lavoro per ogni disegno: in c03s01 127 disegni su 871 diventano una sola chiamata alla GPU, e gli attributi dei vertici si reimpostano solo quando cambiano. Verificato su Vita3K in tre livelli, 0 differenze di stato. Sulla Vita il core che disegna passa da 9,3-9,9 a 7,3-8,0 ms a fotogramma; l'immagine è la stessa."

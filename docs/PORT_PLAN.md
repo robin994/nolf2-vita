@@ -1530,3 +1530,57 @@ Vita3K; quelli che mancano si aggiungono giocando. Su Vita3K, prima partita con
 l'elenco: nessuno shader nuovo nel gioco in `c01s01`, `c03s01`, `c12s01`. Sulla
 Vita l'elenco di serie, e gli altri livelli con queste modifiche, sono da
 provare.
+
+### Le voci, l'acqua, i lucchetti (2026-12-23)
+
+Regola: niente thread nuovi per lavori piccoli. Un lavoro passa a un altro core
+solo se una misura sulla Vita mostra un guadagno, e il gioco non aspetta mai
+nello stesso fotogramma un thread del core 3, che può restare fermo oltre 10 ms
+dietro a quelli più urgenti.
+
+- **Elenco di serie degli shader**: funziona sulla Vita (`c12s01` 122, `c01s01`
+  103, `c07s01` 97-109, `c04s03` 87-95 programmi). La prima visita a un livello
+  aggiunge 4-7 s al caricamento, le successive circa 0,5 s.
+- **Voci**: suono e movimento delle labbra decodificavano ognuno per sé, e il
+  gioco faceva il primo decimo di secondo da solo. Ora la decodifica è una
+  (`nolf2_late_share`), senza attese.
+- **Acqua** (`PolyGridFX`): il passo della griglia era sul core 3 e il gioco lo
+  aspettava fino a 13 ms. In NEON sul thread del gioco costa 1,45-1,73 ms per
+  150x70 (prima 4-5,5 sul core 3). Confronto sul Mac: 13,7 milioni di valori,
+  nessuno diverso.
+- **All'inizio di una battuta** restavano: la ricerca di file che non ci sono
+  (`custom\voice`, `.lip`), 2-12 ms; l'intestazione letta dalla scheda, 3-8 ms;
+  il lucchetto della decodifica, 2-5 ms. Ora le cartelle mancanti si ricordano
+  (`nolf2_dir_missing`); le intestazioni stanno in un indice (`CWaveIndex`,
+  5638 suoni in SOUND.REZ e 754 in GAME.REZ) fatto una volta da un thread che
+  lascia libera la scheda metà del tempo, salvato ogni 500 e ripreso all'avvio
+  dopo; la condivisione non prende il lucchetto. Su Vita3K 1600 confronti con la
+  lettura diretta, nessuno diverso; l'indice ripreso da un file tagliato è
+  uguale a quello intero.
+
+**Sulla Vita**, aggiornamenti in cui un fotogramma resta fermo nel gioco giocato
+(esclusa la transizione che segue la scena iniziale):
+
+| | prima | voci e acqua | e indice, cartelle, lucchetto |
+|---|---|---|---|
+| `c04s03` | uno da 9 | uno da 2 (`mb4`) | uno da 2 (`mc4`) |
+| `c07s01` | 6-8, fino a 5 | 3, uno da 3 (`mb3`) | 4 e 5, tutti da 2 (`mc3`, `md1`) |
+| `c01s01` | non confrontato | uno da 2 (`mb2`) | uno da 2 (`md2`) |
+
+Primo avvio, con l'indice da fare (`md3`, `c04s03`): un fotogramma da 3
+aggiornamenti subito dopo la transizione, poi nessuno fino a 110 s. L'indice di
+SOUND.REZ non era ancora finito.
+
+Restavano in `c07s01`, con la diagnostica (`md1`):
+
+- a 72,4 s, girando l'angolo: una ventina di texture mai viste, fino a 7,7 ms
+  l'una, attribuiti dal codice al riordino dei blocchi (`Swizzle`), non cronometrato a parte. Ora si scrivono in
+  sequenza con una tabella: sul Mac stessi byte in 200 dimensioni, 21,7 ms -> 5,6.
+- a 84,7 s: 25,7 ms per la prima domanda su `custom\chars\snd\player`. Ora una
+  cartella dentro una che manca manca anche lei.
+
+Queste due correzioni sono provate su Vita3K, **sulla Vita non ancora**.
+
+Altri ritardi aperti: `c01s01`, ogni 2 s, gioco 7 ms e attesa della GPU 4-9 ms
+(17,8 ms, visibile raramente); animazione di un `CAIHuman` sul server, 4 ms;
+`c12s01` da rimisurare nel gioco giocato.
