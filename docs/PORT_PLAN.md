@@ -1327,12 +1327,17 @@ Misurati anche i raggi verso il sole (diritti al modello principale del mondo,
 stesso punto e poligono in circa 8.400 raggi) e la lettura anticipata dei dati
 di rete: sono compresi nella colonna "dopo".
 
-**Fatto dopo, verificato su Vita3K, non ancora misurato sulla Vita:**
+**Porte e altri pezzi di mondo in movimento, misurato sulla Vita.** La porta di
+`c03s01` ha 353 punti, 264 piani e 296 poligoni, e a ogni passo la sua
+trasformazione era chiesta circa 13 volte. Ora si salta se il risultato c'è già
+(circa il 44% delle chiamate) e il resto è in NEON; uguale bit per bit in 10.000
+chiamate. Fotogrammi oltre 17,5 ms, due giri con la stessa build:
 
-- porte e altri pezzi di mondo in movimento: la porta di `c03s01` ha 353 punti,
-  264 piani e 296 poligoni, e a ogni passo la sua trasformazione era chiesta
-  circa 13 volte. Ora si salta se il risultato c'è già (circa il 44% delle
-  chiamate) e il resto è in NEON; uguale bit per bit in 10.000 chiamate.
+| | prima di tutto | senza la correzione | giro 1 | giro 2 |
+|---|---|---|---|---|
+| 52-61 s | 45% | 31% | 14% | 10% |
+| 61-70 s | 57% | 19% | 7% | 9% |
 
-Restano: circa il 6% di ritardi fuori dalla porta, il backend tra 15,4 e 16,3 ms
-in `c03s01` (vicino al limite), la parte dei raggi dentro il BSP (0,7 ms).
+Restano: nel secondo peggiore la porta costa ancora circa 2,5 ms (server da 4,5
+a 7,0 ms), da scomporre; il backend tra 15,3 e 16,0 ms, vicino al limite; la
+parte dei raggi dentro il BSP (0,7 ms).

@@ -95,7 +95,7 @@
   "c03s01": {
    "vita3k": "ok",
    "vita": "ok",
-   "nota": "Neve: mediana 16,7 ms, 95% entro 19,4, giocatore fermo (23/12)."
+   "nota": "Neve: mediana 16,7 ms, 95% entro 18,6, giocatore fermo (23/12)."
   },
   "c03s03": {
    "vita3k": "ok",
@@ -342,7 +342,7 @@
  ],
  "aperti": [
   "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra il 19% e il 31% di fotogrammi in ritardo, prima tra il 45% e il 57%, quasi tutti mentre una porta si muove; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
+  "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra il 7% e il 14% di fotogrammi in ritardo (due giri), prima tra il 45% e il 57%, soprattutto mentre una porta si muove; c12s01 ha tratti a 18-19 ms. Servono meno di 16,7.",
   "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
   "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
   "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -388,7 +388,7 @@
  "diario": [
   [
    "2026-12-23",
-   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45-57% al 19-31% (il 10% scritto prima veniva da un solo giro fortunato). I ritardi rimasti cadono quasi tutti mentre una porta si muove: la correzione è pronta, provata solo su Vita3K."
+   "c03s01 (neve), misurato sulla Vita: fotogrammi in ritardo dal 45-57% al 7-14%, confermato in due giri. Molti dei ritardi rimasti cadono mentre una porta si muove: ora costa meno, ma non ancora abbastanza."
   ],
   [
    "2026-12-23",
