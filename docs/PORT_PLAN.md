@@ -1274,3 +1274,32 @@ il backend insieme al thread del gioco, non la GPU (10-13 ms).
 
 Due ipotesi scartate dalle misure, non inserite: i modelli ad animazione di
 vertici e le luci che lampeggiano non c'entravano con i caricamenti.
+
+### Il thread del gioco in `c03s01` (2026-12-23)
+
+Dopo la neve, a limitare `c03s01` è il thread del gioco (circa 18 ms), non il
+backend: quasi non lo aspetta (0-0,4 ms nella maggior parte delle finestre).
+Misure sulla Vita, per fotogramma:
+
+| Voce | ms | Nota |
+|---|---|---|
+| visibilità degli oggetti | 2,9 | 350 oggetti, 210 con il test di occlusione completo (1,8 ms) |
+| aggiornamento server -> client | 2,0 | quasi tutti oggetti che non sono cambiati |
+| luci dei modelli | 0,8-2,3 | di cui raggi verso il sole 0-1,5 (solo per chi si muove) |
+| animazioni dei modelli, lato server | 0,7-1,2 | |
+| ricerca degli occlusori | 0,2 | da non toccare |
+
+Una porta girevole costa circa 3 ms per aggiornamento: un picco, non una media.
+
+**Fatto, verificato su Vita3K, non ancora misurato sulla Vita:**
+
+- occlusione: una risposta rapida dagli otto angoli proiettati, uguale a quella
+  del test completo in tutti i circa 300.000 casi confrontati; il 2-4% passa
+  ancora dal test completo;
+- server: nessun pacchetto per gli oggetti immutati, una passata sola;
+- preparazione dei draw (core 1, 6-7 ms più 8-9 di disegno): chiave dello
+  shader, costanti e campionatori ricalcolati solo se cambia uno stato da cui
+  dipendono; 0 differenze in 2.400 fotogrammi di `c01s01`, `c03s01`, `c12s01`.
+
+Il flag "livello cambiato" delle texture, misurato sulla Vita, toglie 0,6-0,7 ms
+alla registrazione. Un anello dei comandi da 1 MB invece di 4 non cambia nulla.
