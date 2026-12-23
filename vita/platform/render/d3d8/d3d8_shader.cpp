@@ -23,6 +23,7 @@
 
 #include "d3d8_shader.h"
 
+#include <arm_neon.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -685,9 +686,9 @@ namespace
 {
 	void Mul(const D3DMATRIX& a, const D3DMATRIX& b, D3DMATRIX& r)
 	{
+		const float32x4_t b0 = vld1q_f32(b.m[0]), b1 = vld1q_f32(b.m[1]), b2 = vld1q_f32(b.m[2]), b3 = vld1q_f32(b.m[3]);
 		for (int i = 0; i < 4; ++i)
-			for (int j = 0; j < 4; ++j)
-				r.m[i][j] = a.m[i][0] * b.m[0][j] + a.m[i][1] * b.m[1][j] + a.m[i][2] * b.m[2][j] + a.m[i][3] * b.m[3][j];
+			vst1q_f32(r.m[i], vmlaq_n_f32(vmlaq_n_f32(vmlaq_n_f32(vmulq_n_f32(b0, a.m[i][0]), b1, a.m[i][1]), b2, a.m[i][2]), b3, a.m[i][3]));
 	}
 
 	void Columns(const D3DMATRIX& m, UINT n, float (*pOut)[4])

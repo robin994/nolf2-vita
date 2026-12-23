@@ -84,6 +84,7 @@ namespace
 		GLShader* pShader;
 		// The preparing thread's: the constants last sent
 		bool bSet;
+		UINT nVCAge, nFCAge;	// the states' they come from
 		std::vector<float> aVC;
 		float aFC[NOLF2_MAX_FC][4];
 		// The drawing thread's
@@ -827,6 +828,52 @@ namespace
 
 	UINT g_nStateErrors;	// the preparing thread's
 
+	// For NOLF2_D3D_CHECK_STATE: whether what the ages say is still right is
+	bool AreConstants(const IDirect3DDevice8* pState, const Program* p, UINT nVCAge, UINT nFCAge)
+	{
+		const Nolf2Shader& S = p->pShader->Desc;
+		float a[NOLF2_MAX_VC > NOLF2_MAX_FC ? NOLF2_MAX_VC : NOLF2_MAX_FC][4];
+		if (p->nVCAge == nVCAge)
+		{
+			nolf2_shader_vertex_constants(pState, S, a);
+			if (S.nVC && memcmp(&p->aVC[0], a, S.nVC * 16))
+				return false;
+		}
+		if (p->nFCAge == nFCAge)
+		{
+			nolf2_shader_fragment_constants(pState, S, a);
+			if (memcmp(p->aFC, a, S.nFC * 16))
+				return false;
+		}
+		return true;
+	}
+
+	// What a state is part of: the shader's or the pipeline's key, the vertex
+	// constants, the fragment constants (d3d8_key.cpp, d3d8_shader.cpp)
+	enum { OF_KEY = 1, OF_VC = 2, OF_FC = 4 };
+	BYTE g_aRSOf[NOLF2_D3D_RS], g_aTSSOf[NOLF2_D3D_TSS];
+
+	void SortStates()
+	{
+		static const BYTE k_aKey[] = { D3DRS_LIGHTING, D3DRS_DIFFUSEMATERIALSOURCE, D3DRS_AMBIENTMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE,
+			D3DRS_EMISSIVEMATERIALSOURCE, D3DRS_COLORVERTEX, D3DRS_NORMALIZENORMALS, D3DRS_VERTEXBLEND, D3DRS_INDEXEDVERTEXBLENDENABLE,
+			D3DRS_SPECULARENABLE, D3DRS_ALPHATESTENABLE, D3DRS_ALPHAFUNC, D3DRS_FOGENABLE, D3DRS_FOGTABLEMODE, D3DRS_FOGVERTEXMODE,
+			D3DRS_RANGEFOGENABLE, D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND, D3DRS_DESTBLEND, D3DRS_BLENDOP, D3DRS_COLORWRITEENABLE };
+		static const BYTE k_aTSSKey[] = { D3DTSS_COLOROP, D3DTSS_COLORARG0, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG0,
+			D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2, D3DTSS_RESULTARG, D3DTSS_TEXCOORDINDEX, D3DTSS_TEXTURETRANSFORMFLAGS };
+		static const BYTE k_aBump[] = { D3DTSS_BUMPENVMAT00, D3DTSS_BUMPENVMAT01, D3DTSS_BUMPENVMAT10, D3DTSS_BUMPENVMAT11,
+			D3DTSS_BUMPENVLSCALE, D3DTSS_BUMPENVLOFFSET };
+		for (BYTE n : k_aKey)
+			g_aRSOf[n] = OF_KEY;
+		for (BYTE n : k_aTSSKey)
+			g_aTSSOf[n] = OF_KEY;
+		for (BYTE n : k_aBump)
+			g_aTSSOf[n] = OF_FC;
+		g_aRSOf[D3DRS_AMBIENT] = OF_VC;
+		g_aRSOf[D3DRS_FOGSTART] = g_aRSOf[D3DRS_FOGEND] = g_aRSOf[D3DRS_FOGDENSITY] = OF_VC | OF_FC;
+		g_aRSOf[D3DRS_TEXTUREFACTOR] = g_aRSOf[D3DRS_FOGCOLOR] = g_aRSOf[D3DRS_ALPHAREF] = OF_FC;
+	}
+
 	void Prepare(CmdDraw& d, UINT nAt)
 	{
 		IDirect3DDevice8* pState = g_pState;
@@ -834,14 +881,36 @@ namespace
 		static DWORD s_aLightOn[NOLF2_D3D_LIGHTS / 32];
 		static Program* s_pLast;
 		// Whether another program may be needed
-		const bool bKey = !s_pLast || d.nRS || d.nTSS || d.nLights || s.nVertexShader != d.nFVF || s.nPixelShader != d.nPixelShader
+		bool bKey = !s_pLast || d.nLights || s.nVertexShader != d.nFVF || s.nPixelShader != d.nPixelShader
 			|| memcmp(s.aTexKind, d.aTexKind, sizeof(s.aTexKind)) || memcmp(s_aLightOn, d.aLightOn, sizeof(s_aLightOn));
+
+		// The constants' ages: a program's are asked for again only if one of
+		// the states they come from has changed since
+		static UINT s_nVCAge = 1, s_nFCAge = 1;
+		static DWORD s_aSamplers[NOLF2_D3D_STAGES];
+		static BYTE s_aLevels[NOLF2_D3D_STAGES];
+		static UINT s_nSamplers;	// a bit a stage: s_aSamplers holds
+		UINT nOf = 0;
+		if (d.nMatrices || d.nLights || d.bMaterial || memcmp(&s.Viewport, &d.Viewport, sizeof(s.Viewport)) || memcmp(s_aLightOn, d.aLightOn, sizeof(s_aLightOn)))
+			nOf |= OF_VC;
+		if (d.nPixelShader || s.nPixelShader)
+			nOf |= OF_FC;
 
 		const DWORD* p = (const DWORD*)((const BYTE*)(&d + 1) + d.nState);
 		for (UINT i = 0; i < d.nRS; ++i, p += 2)
+		{
 			s.aRS[p[0]] = p[1];
+			nOf |= g_aRSOf[p[0]];
+		}
 		for (UINT i = 0; i < d.nTSS; ++i, p += 2)
+		{
 			s.aTSS[p[0] >> 8][p[0] & 255] = p[1];
+			nOf |= g_aTSSOf[p[0] & 255];
+			s_nSamplers &= ~(1u << (p[0] >> 8));
+		}
+		bKey |= (nOf & OF_KEY) != 0;
+		s_nVCAge += (nOf & OF_VC) != 0;
+		s_nFCAge += (nOf & OF_FC) != 0;
 		for (UINT i = 0; i < d.nMatrices; ++i, p += 17)
 			memcpy(&StateMatrix(pState, p[0]), p + 1, 64);
 		for (UINT i = 0; i < d.nLights; ++i, p += 1 + sizeof(D3DLIGHT8) / 4)
@@ -885,15 +954,33 @@ namespace
 		PackFixed(s.aRS, d);
 		for (UINT i = 0; i < NOLF2_D3D_STAGES; ++i)
 			if (S.aStages[i].bSampled)
-				d.aStages[i].nSampler = SamplerKey(s.aTSS[i], d.aLevels[i]);
+			{
+				if (!(s_nSamplers >> i & 1) || s_aLevels[i] != d.aLevels[i])
+				{
+					s_aSamplers[i] = SamplerKey(s.aTSS[i], d.aLevels[i]);
+					s_aLevels[i] = d.aLevels[i];
+					s_nSamplers |= 1u << i;
+				}
+				d.aStages[i].nSampler = s_aSamplers[i];
+			}
+
+		if (d.nCheck && (pProgram != FindProgram(pState, d.nBlend) || !AreConstants(pState, pProgram, s_nVCAge, s_nFCAge)))
+			++g_nStateErrors;
 
 		float aVC[NOLF2_MAX_VC][4], aFC[NOLF2_MAX_FC][4];
-		nolf2_shader_vertex_constants(pState, S, aVC);
-		nolf2_shader_fragment_constants(pState, S, aFC);
+		const bool bVC = pProgram->nVCAge != s_nVCAge, bFC = pProgram->nFCAge != s_nFCAge;
+		if (!bVC && !bFC)
+			return;
+		pProgram->nVCAge = s_nVCAge;
+		pProgram->nFCAge = s_nFCAge;
+		if (bVC)
+			nolf2_shader_vertex_constants(pState, S, aVC);
+		if (bFC)
+			nolf2_shader_fragment_constants(pState, S, aFC);
 		const UINT nFC = S.nFC * 16;
 		const UINT nVC = S.nVC * 16;
-		d.bVC = nVC && (!pProgram->bSet || memcmp(&pProgram->aVC[0], aVC, nVC));
-		d.bFC = !pProgram->bSet || memcmp(pProgram->aFC, aFC, nFC);
+		d.bVC = bVC && nVC && (!pProgram->bSet || memcmp(&pProgram->aVC[0], aVC, nVC));
+		d.bFC = bFC && (!pProgram->bSet || memcmp(pProgram->aFC, aFC, nFC));
 		pProgram->bSet = true;
 		const UINT nBytes = (d.bVC ? nVC : 0) + (d.bFC ? nFC : 0);
 		if (!nBytes)
@@ -1749,6 +1836,7 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 	// two are the lightest, and share core 1
 	const SceUID nThread = sceKernelCreateThread("nolf2_draw", RenderThread, 0x10000100, 1024 * 1024, 0,
 		SCE_KERNEL_CPU_MASK_USER_1, NULL);
+	SortStates();
 	const SceUID nPrepare = sceKernelCreateThread("nolf2_prepare", PrepareThread, 0x10000100, 256 * 1024, 0,
 		SCE_KERNEL_CPU_MASK_USER_1, NULL);
 	if (g_ToPrepare.Wake < 0 || g_ToDraw.Wake < 0 || g_Done < 0 || g_Frames < 0 || nThread < 0 || nPrepare < 0
