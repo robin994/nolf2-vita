@@ -383,10 +383,56 @@ namespace
 	}
 
 	// The compressed blocks in the order sceGxm wants a swizzled texture's
-	// (x in the odd bits, y in the even ones, a square tile after the other)
+	// (x in the odd bits, y in the even ones, a square tile after the other).
+	// Written from the first to the last: the GPU's memory isn't cached, and
+	// a texture seen for the first time can't take half a frame
+	template <typename T>
+	void SwizzleBlocks(T* pTo, const T* pFrom, UINT w, UINT h)
+	{
+		static const struct Even	// the even bits of a byte, together
+		{
+			BYTE a[256];
+			Even()
+			{
+				for (UINT i = 0; i < 256; ++i)
+					a[i] = (BYTE)((i & 1) | (i >> 1 & 2) | (i >> 2 & 4) | (i >> 3 & 8));
+			}
+		} s_Even;
+		const BYTE* a = s_Even.a;
+		const UINT t = w < h ? w : h;
+		for (UINT y0 = 0; y0 < h; y0 += t)
+			for (UINT x0 = 0; x0 < w; x0 += t)
+			{
+				const T* pTile = pFrom + y0 * w + x0;
+				if (t == 1)
+				{
+					*pTo++ = *pTile;
+					continue;
+				}
+				for (UINT n = 0; n < t * t; n += 4, pTo += 4)
+				{
+					const UINT x = a[n >> 1 & 255] | a[n >> 9 & 255] << 4, y = a[n & 255] | a[n >> 8 & 255] << 4;
+					const T* p = pTile + y * w + x;
+					pTo[0] = p[0];
+					pTo[1] = p[w];
+					pTo[2] = p[1];
+					pTo[3] = p[w + 1];
+				}
+			}
+	}
+
 	void Swizzle(BYTE* pTo, const BYTE* pFrom, UINT w, UINT h, UINT nBytes)
 	{
+		struct Block8 { DWORD a[2]; };
+		struct Block16 { DWORD a[4]; };
 		const UINT t = w < h ? w : h;
+		if (!((w & (w - 1)) | (h & (h - 1))) && t <= 256 && !(((uintptr_t)pTo | (uintptr_t)pFrom) & 3))
+		{
+			if (nBytes == 8)
+				return SwizzleBlocks((Block8*)pTo, (const Block8*)pFrom, w, h);
+			if (nBytes == 16)
+				return SwizzleBlocks((Block16*)pTo, (const Block16*)pFrom, w, h);
+		}
 		for (UINT y = 0; y < h; ++y)
 			for (UINT x = 0; x < w; ++x, pFrom += nBytes)
 			{

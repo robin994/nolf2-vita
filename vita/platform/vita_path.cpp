@@ -152,6 +152,23 @@ int nolf2_set_cwd(const char* path)
 static std::mutex g_DirMutex;
 static std::map<std::string, bool> g_DirMissing;
 
+// With the lock. A folder of one that is missing is missing too: only the
+// first of them is looked for
+static bool DirMissing(const std::string& dir)
+{
+	const std::map<std::string, bool>::iterator it = g_DirMissing.find(dir);
+	if (it != g_DirMissing.end())
+		return it->second;
+	const size_t slash = dir.rfind('/');
+	bool missing = slash != std::string::npos && slash > 0 && dir[slash - 1] != ':' && DirMissing(dir.substr(0, slash));
+	if (!missing)
+	{
+		struct stat st;
+		missing = __real_stat(dir.c_str(), &st) != 0 && errno == ENOENT;
+	}
+	return g_DirMissing[dir] = missing;
+}
+
 bool nolf2_dir_missing(const char* file)
 {
 	char t[1024];
@@ -165,14 +182,7 @@ bool nolf2_dir_missing(const char* file)
 		if (*p >= 'A' && *p <= 'Z')
 			*p += 'a' - 'A';
 	std::lock_guard<std::mutex> lock(g_DirMutex);
-	std::map<std::string, bool>::iterator it = g_DirMissing.find(t);
-	if (it == g_DirMissing.end())
-	{
-		struct stat st;
-		const bool missing = __real_stat(t, &st) != 0 && errno == ENOENT;
-		it = g_DirMissing.insert(std::make_pair(std::string(t), missing)).first;
-	}
-	return it->second;
+	return DirMissing(t);
 }
 
 // The C library's path functions, translating first (--wrap at the link)
