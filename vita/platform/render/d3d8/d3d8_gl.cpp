@@ -530,11 +530,14 @@ namespace
 	// The game's side: sends the bits if they are new; false: no memory
 	bool SendTexture(IDirect3DBaseTexture8* p)
 	{
+		if (!p->m_bNew)
+			return true;
 		const bool bCube = p->m_Type == D3DRTYPE_CUBETEXTURE;
 		IDirect3DTexture8* t = (IDirect3DTexture8*)p;
 		IDirect3DCubeTexture8* c = (IDirect3DCubeTexture8*)p;
 		if (!bCube && (t->m_aLevels[0]->m_Desc.Usage & D3DUSAGE_RENDERTARGET))
 			return SendTarget(t) != NULL;
+		p->m_bNew = false;	// first: another thread may write meanwhile
 		DWORD& nObject = bCube ? c->m_nGLName : t->m_nGLName;
 		const UINT nSurfaces = bCube ? 6 : t->m_nLevels;
 		bool bDirty = !nObject;
@@ -549,7 +552,10 @@ namespace
 			return true;
 		BYTE* pBits = AllocHeap(nBytes);
 		if (!pBits)
+		{
+			p->m_bNew = true;
 			return false;
+		}
 		if (!nObject)
 			nObject = (DWORD)(uintptr_t)new GLObject();
 		const D3DSURFACE_DESC& d = (bCube ? c->m_aFaces[0][0] : t->m_aLevels[0])->m_Desc;

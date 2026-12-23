@@ -160,6 +160,8 @@ HRESULT IDirect3DSurface8::UnlockRect()
 	if (!(m_nLockFlags & D3DLOCK_READONLY))
 	{
 		m_bDirty = true;
+		if (m_pOwner)
+			m_pOwner->m_bNew = true;
 		nolf2_r_locked(D3DRTYPE_TEXTURE, m_Desc.Size);
 	}
 	return D3D_OK;

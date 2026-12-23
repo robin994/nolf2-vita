@@ -79,6 +79,7 @@ struct IDirect3DBaseTexture8 : IDirect3DResource8 {
 	DWORD GetLOD() { return m_nLOD; }
 	DWORD GetLevelCount() { return m_nLevels; }
 	DWORD m_nLevels, m_nLOD;
+	bool m_bNew = true;  /* a level may be newer than the GPU's copy: asked before each draw */
 };
 
 /* A surface: a texture level (m_pOwner, whose reference count it shares), a
