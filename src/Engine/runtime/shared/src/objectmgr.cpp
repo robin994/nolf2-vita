@@ -342,6 +342,10 @@ void WorldModelInstance::InitWorldData(const WorldBsp *pOriginalBsp, const World
 	//if this is a moveable world model we will have two, the source and current, otherwise
 	//just the source, so we need a quick pointer to point to the valid one for using
     m_pValidBsp = m_pWorldBsp ? m_pWorldBsp : m_pOriginalBsp;
+#ifdef NOLF2SRC_VITA
+	if (m_pObjectMgr)
+		++m_pObjectMgr->m_nSendAge;
+#endif
 
 	//we also need to setup some flags based upon our world information
 	static const uint32 k_nWorldModelFlags = IFLAG_NOTMOVEABLE | IFLAG_MAINWORLDMODEL;
@@ -502,6 +506,10 @@ void ModelInstance::UnbindModelDB()
 		sb_Free(&m_pObjectMgr->m_TrackerBank, pTemp);
 	}
 
+#ifdef NOLF2SRC_VITA
+	// Also what BindModelDB calls first
+	++m_pObjectMgr->m_nSendAge;
+#endif
 	// Get the model
 	Model *pModel = GetModelDB();
 	// Stop pointing at it
@@ -1857,6 +1865,11 @@ LTRESULT om_Init(ObjectMgr *pMgr, LTBOOL bClient)
         dl_InitList(&pMgr->m_ObjectLists[i]);
     }
 
+#ifdef NOLF2SRC_VITA
+    // Each manager has its own ages: a later one may be at the same address
+    static uint32 s_nManagers = 0;
+    pMgr->m_nSendAge = ++s_nManagers << 24;
+#endif
     pMgr->m_InternalLink.m_pData = pMgr;
     dl_Insert(&g_ObjectMgrs, &pMgr->m_InternalLink);
     return LT_OK;
@@ -1919,6 +1932,9 @@ LTRESULT om_CreateObject(ObjectMgr *pMgr, ObjectCreateStruct *pStruct, LTObject 
 
     // Add to the appropriate list.
     dl_AddHead(&pMgr->m_ObjectLists[objectType], &pObject->m_Link, pObject);
+#ifdef NOLF2SRC_VITA
+    ++pMgr->m_nSendAge;
+#endif
 
     *ppObject = pObject;
     return LT_OK;
@@ -1928,6 +1944,9 @@ LTRESULT om_CreateObject(ObjectMgr *pMgr, ObjectCreateStruct *pStruct, LTObject 
 LTRESULT om_DestroyObject(ObjectMgr *pMgr, LTObject *pObject)
 {
     dl_RemoveAt(&pMgr->m_ObjectLists[pObject->m_ObjectType], &pObject->m_Link);
+#ifdef NOLF2SRC_VITA
+    ++pMgr->m_nSendAge;
+#endif
     if (pObject->m_ObjectType < NUM_OBJECTTYPES)
     {
         pMgr->m_ObjectBankPointers[pObject->m_ObjectType]->FreeVoid(pObject);
@@ -1964,6 +1983,9 @@ LTRESULT om_CreateAttachment(ObjectMgr *pMgr, LTObject *pParent, uint16 nChildID
 
 	//add it into our attachment list
     pParent->m_Attachments = pAttachment;
+#ifdef NOLF2SRC_VITA
+    ++pMgr->m_nSendAge;
+#endif
 
     if (pOffset)
     {
@@ -1999,6 +2021,9 @@ LTRESULT om_RemoveAttachment(ObjectMgr *pMgr, LTObject *pParent, uint16 nChildID
         {
             *ppPrev = pCur->m_pNext;
             sb_Free(&pMgr->m_AttachmentBank, pCur);
+#ifdef NOLF2SRC_VITA
+            ++pMgr->m_nSendAge;
+#endif
             return LT_OK;
         }
 

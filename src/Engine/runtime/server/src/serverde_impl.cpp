@@ -555,6 +555,10 @@ LTRESULT CLTServer::SetNetFlags(HOBJECT pObj, uint32 flags)
 	if (pObj->m_ObjectType != OT_MODEL)
 		flags &= ~NETFLAG_ANIMUNGUARANTEED;
 
+#ifdef NOLF2SRC_VITA
+	if (pObj->sd->m_NetFlags != (uint16)flags)
+		++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
 	pObj->sd->m_NetFlags = (uint16)flags;
 	return LT_OK;
 }

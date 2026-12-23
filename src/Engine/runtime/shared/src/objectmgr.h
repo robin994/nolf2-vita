@@ -57,6 +57,11 @@ public:
 
 public:
     uint32 m_CurFrameCode;
+#ifdef NOLF2SRC_VITA
+    // Vita: changes with whatever says which objects the server sends to its
+    // clients (s_client.cpp keeps their list for as long as it stays)
+    uint32 m_nSendAge = 0;
+#endif
 
     LTLink m_InternalLink; // Used by the ObjectMgr module.
 

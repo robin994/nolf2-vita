@@ -1170,28 +1170,64 @@ struct CGuaranteedObjTrack
 typedef std::priority_queue<CGuaranteedObjTrack> TGuaranteedObjQueue;
 
 #ifdef NOLF2SRC_VITA
-// Vita: walking the server's objects is mostly waiting for memory. They are
-// walked once for the local client, which notes those with unguaranteed data
-// for SendAllObjectsUnguaranteed; where each was in the last walk says what
-// to fetch ahead (the address only: it may be gone).
-static std::vector<LTObject*> s_aUnguaranteed;
-static struct { const void *pObject, *pServer, *pInfo; } s_aLastWalk[4096];
-
-static inline void FetchAhead(uint32& nObject, const LTObject* pObject, const ObjInfo* pInfos)
+// Vita: walking the server's objects is mostly waiting for memory, and a few
+// in a thousand have something to send. So those to send are kept, in the
+// order of the walk, with those that have unguaranteed data, until something
+// they were chosen by changes (ObjectMgr::m_nSendAge). What each frame can
+// change, CF_FLAGS on an object nothing can interact with, is asked each time.
+struct SendEntry
 {
-	const uint32 k_nAhead = 6, k_nSize = 4096;
-	const auto& Next = s_aLastWalk[(nObject + k_nAhead) & (k_nSize - 1)];
-	const char* p = (const char*)Next.pObject;
-	__builtin_prefetch(Next.pServer);
-	__builtin_prefetch(Next.pInfo);
-	__builtin_prefetch(p);
-	__builtin_prefetch(p + 32);
-	__builtin_prefetch(p + 64);
-	__builtin_prefetch(p + 96);
-	auto& Now = s_aLastWalk[nObject++ & (k_nSize - 1)];
-	Now.pObject = pObject;
-	Now.pServer = &pObject->sd->m_NetFlags;
-	Now.pInfo = &pInfos[pObject->m_ObjectID];
+	LTObject *m_pObject;
+	uint16 m_nID;
+	bool m_bOnlyFlags;		// sent only while CF_FLAGS is there
+	bool m_bAttachments;
+};
+static std::vector<SendEntry> s_aSend;
+static std::vector<LTObject*> s_aUnguaranteed;
+static const ObjectMgr *s_pSendMgr;
+static uint32 s_nSendAge;
+
+// ShouldSendToClient and the main world model's test, without CF_FLAGS
+static bool GetSendEntry(LTObject *pObject, SendEntry& Entry)
+{
+	Entry.m_bOnlyFlags = false;
+	if (!(pObject->m_Flags & FLAG_FORCECLIENTUPDATE))
+	{
+		if (pObject->m_ObjectType == OT_NORMAL && pObject->sd->m_cSpecialEffectMsg.Size() == 0)
+			return false;
+		Entry.m_bOnlyFlags = !(pObject->m_Flags & (FLAG_VISIBLE | FLAG_SOLID | FLAG_RAYHIT));
+	}
+	if (!(pObject->m_InternalFlags & IFLAG_INWORLD) || pObject->IsMainWorldModel())
+		return false;
+	if (pObject->m_ObjectType == OT_MODEL && !pObject->ToModel()->GetModelDB())
+		return false;
+	Entry.m_pObject = pObject;
+	Entry.m_nID = pObject->m_ObjectID;
+	Entry.m_bAttachments = pObject->m_Attachments != NULL;
+	return true;
+}
+
+static void UpdateSendList(ObjectMgr *pObjectMgr)
+{
+	if (s_pSendMgr == pObjectMgr && s_nSendAge == pObjectMgr->m_nSendAge)
+		return;
+	s_pSendMgr = pObjectMgr;
+	s_nSendAge = pObjectMgr->m_nSendAge;
+	s_aSend.clear();
+	s_aUnguaranteed.clear();
+	for (uint32 i = 0; i < NUM_OBJECTTYPES; i++)
+	{
+		LTLink *pListHead = &pObjectMgr->m_ObjectLists[i].m_Head;
+		for (LTLink *pCur = pListHead->m_pNext; pCur != pListHead; pCur = pCur->m_pNext)
+		{
+			LTObject *pObject = (LTObject*)pCur->m_pData;
+			SendEntry Entry;
+			if (pObject->sd->m_NetFlags & (NETFLAG_POSUNGUARANTEED|NETFLAG_ROTUNGUARANTEED|NETFLAG_ANIMUNGUARANTEED))
+				s_aUnguaranteed.push_back(pObject);
+			if (GetSendEntry(pObject, Entry))
+				s_aSend.push_back(Entry);
+		}
+	}
 }
 
 #endif
@@ -1209,20 +1245,34 @@ void SendAllObjectsGuaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 		//we have a local client, so we can bypass queueing up, sorting, bandwidth checking
 		//and other tasks and just send all objects
 #ifdef NOLF2SRC_VITA
-		uint32 nWalked = 0;
-		s_aUnguaranteed.clear();
-#endif
+		UpdateSendList(pObjectMgr);
+		ObjInfo *pInfos = pInfo->m_pClient->m_ObjInfos;
+		const uint32 nSend = s_aSend.size();
+		for (i=0; i < nSend; i++)
+		{
+			const SendEntry& Entry = s_aSend[i];
+			if (i + 8 < nSend)
+				__builtin_prefetch(&pInfos[s_aSend[i + 8].m_nID], 1);
+			ObjInfo& Info = pInfos[Entry.m_nID];
+			if (Entry.m_bOnlyFlags && !(Info.m_ChangeFlags & CF_FLAGS))
+				continue;
+			if (Entry.m_bAttachments || Info.m_ChangeFlags)
+			{
+				UpdateSendToClientState(Entry.m_pObject, pInfo);
+				continue;
+			}
+			// Nothing changed: sm_AddObjectChangeInfo, without its object
+			Info.m_nLastSentG = pInfo->m_nUpdateTime;
+			AddObjectIdToSentList(g_pCurSentList, Entry.m_nID);
+			Info.m_ChangeFlags = CF_SENTINFO;
+		}
+#else
 		for (i=0; i < NUM_OBJECTTYPES; i++)
 		{
 			pListHead = &pObjectMgr->m_ObjectLists[i].m_Head;
 			for (pCur=pListHead->m_pNext; pCur != pListHead; pCur=pCur->m_pNext)
 			{
 				pObject = (LTObject*)pCur->m_pData;
-#ifdef NOLF2SRC_VITA
-				FetchAhead(nWalked, pObject, pInfo->m_pClient->m_ObjInfos);
-				if (pObject->sd->m_NetFlags & (NETFLAG_POSUNGUARANTEED|NETFLAG_ROTUNGUARANTEED|NETFLAG_ANIMUNGUARANTEED))
-					s_aUnguaranteed.push_back(pObject);
-#endif
 
 				// Gotta check here too for objects not in the BSP.
 				if (!ShouldSendToClient(pInfo->m_pClient, pObject)) 
@@ -1235,6 +1285,7 @@ void SendAllObjectsGuaranteed(ObjectMgr *pObjectMgr, UpdateInfo *pInfo)
 				UpdateSendToClientState(pObject, pInfo);
 			}
 		}
+#endif
 	}
 	else
 	{

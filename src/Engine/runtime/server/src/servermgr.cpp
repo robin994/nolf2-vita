@@ -2429,6 +2429,9 @@ LTRESULT sm_AddObjectToWorld( LPBASECLASS pBaseClass, ClassDef *pClass,
 	// Assign the id...
 	pObject->sd->m_pIDLink = pIDLink;
 	pObject->m_ObjectID = (uint16)GetLinkID(pIDLink);
+#ifdef NOLF2SRC_VITA
+	++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
 	g_pServerMgr->m_ObjectMap[pObject->m_ObjectID].m_nRecordType = RECORDTYPE_LTOBJECT;
 	g_pServerMgr->m_ObjectMap[pObject->m_ObjectID].m_pRecordData = pObject;
 

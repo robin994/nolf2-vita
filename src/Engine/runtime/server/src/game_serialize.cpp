@@ -727,6 +727,9 @@ static LTRESULT sm_CreateNextObject(ILTStream *pStream,
 		CPacket_Write cTempMsg;
 		cTempMsg.WriteData(pTempBuffer, messageLen);
 		pObj->sd->m_cSpecialEffectMsg = CPacket_Read(cTempMsg);
+#ifdef NOLF2SRC_VITA
+		++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
     }
 
 	//read in the model animation trackers if applicable
@@ -808,6 +811,9 @@ static LTRESULT sm_CreateNextObject(ILTStream *pStream,
 	// This makes sure it gets in the correct active/inactive list.
 	sm_SetObjectStateFlags(pObj, tempInternalFlags & IFLAG_INACTIVE_MASK);
 	pObj->m_InternalFlags = tempInternalFlags;
+#ifdef NOLF2SRC_VITA
+	++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
 
 
 	// AddObjectToWorld ignores m_Pos for world models so really move it.

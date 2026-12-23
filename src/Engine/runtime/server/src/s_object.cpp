@@ -559,6 +559,9 @@ void AddObjectToRemoveList(LTObject *pObj)
 
         // Add this object to the list of objects to remove for each client.
         pObj->m_InternalFlags &= ~IFLAG_INWORLD;
+#ifdef NOLF2SRC_VITA
+        ++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
     }
 }
 
@@ -632,6 +635,9 @@ void sm_SetObjectSpecialEffectMessage(LTObject *pObj, const CPacket_Read &cPacke
 {
     // Point at the packet
 	pObj->sd->m_cSpecialEffectMsg = cPacket;
+#ifdef NOLF2SRC_VITA
+	++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
 
     sm_UpdateInBspStatus(pObj);
 }

@@ -1372,3 +1372,30 @@ Costo della porta ora, per passo: circa 1 ms (6 trasformazioni da 0,1 ms più i
 contatti); da 1,3 a 1,8 ms quando un personaggio la attraversa, quasi tutto in
 confronti con i poligoni. Restano anche fotogrammi isolati lenti: 46-48 ms a
 circa 54 s (gioco 32 ms) e scena a 9-14 ms, cause non ancora cercate.
+
+### Lista degli oggetti da mandare, voci decodificate mentre suonano (2026-12-23)
+
+**Server.** In `c03s01` il server visitava 1.113 oggetti a fotogramma per
+mandarne 416, di cui 5 cambiati. `s_client.cpp` tiene ora la lista già
+filtrata, nell'ordine del giro, e la rifà solo quando cambia
+`ObjectMgr::m_nSendAge`: creazione e distruzione, flag che contano
+(`FORCECLIENTUPDATE`, `VISIBLE`, `SOLID`, `RAYHIT`), `m_NetFlags`, messaggio
+dell'effetto speciale, modello, attacchi, ingresso e uscita dal mondo.
+`CF_FLAGS` è chiesto ogni volta. Vale solo per il client locale.
+Chi scrive uno di quei dati per una strada nuova deve cambiare l'età.
+Confronto con il giro originale a ogni fotogramma, su Vita3K: 0 differenze in
+`c01s01`, `c03s01`, `c12s01`, con spari, F6 e F9, cambio di livello. La lista è
+rifatta in circa l'1% dei fotogrammi, fino al 6% subito dopo il caricamento.
+
+**Voci.** Gli scatti da 46-55 ms verso il secondo 54 di `c03s01` hanno 32 ms
+nel gioco: è la decodifica MP3 di una frase intera, che il motore fa quando
+le labbra chiedono i campioni (`ci_GetSoundData`). Ora
+(`nolf2_late.h`) si decodifica subito solo il primo decimo di secondo; il resto lo
+fa un thread sul quarto core, sotto la priorità dei lavori del fotogramma. Il
+mixer aspetta ciò che non c'è ancora, e le labbra si fanno decodificare il
+tratto che leggono. Campioni identici alla decodifica intera: 5 suoni, 0
+differenze; nessuna attesa delle labbra.
+
+Verificato su Vita3K, non ancora misurato sulla Vita. Da cercare: i 4-14 ms di
+rete nello stesso fotogramma, e gli scatti della scena (9-14 ms), che vengono
+insieme all'attesa del backend.

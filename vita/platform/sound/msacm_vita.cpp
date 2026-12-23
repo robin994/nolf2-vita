@@ -15,7 +15,15 @@
 #define MINIMP3_ONLY_MP3
 #include "minimp3.h"
 
+#include "nolf2_job.h"
+#include "nolf2_late.h"
 #include "nolf2_prof.h"
+
+#include <psp2/kernel/threadmgr.h>
+
+#include <atomic>
+
+extern "C" void nolf2_log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 enum { DRIVER_PCM = 1, DRIVER_IMA, DRIVER_MP3, DRIVER_END };
 
@@ -63,7 +71,8 @@ namespace
 		return true;
 	}
 
-	// Decodes whole frames while they fit. Returns the input used
+	// Decodes whole frames while they fit, or with no pDst only counts them.
+	// Returns the input used
 	size_t DecodeMp3(HACMSTREAM h, const BYTE* p, size_t n, BYTE* pDst, size_t nDst, size_t& nOut)
 	{
 		size_t i = 0;
@@ -82,6 +91,12 @@ namespace
 			const size_t nBytes = f.nSamples * h->Src.nChannels * 2;
 			if (nDst - nOut < nBytes)
 				break;
+			if (!pDst)
+			{
+				i += f.nBytes;
+				nOut += nBytes;
+				continue;
+			}
 			mp3dec_frame_info_t Info;
 			const int nSamples = mp3dec_decode_frame(&h->Mp3, p + i, f.nBytes, aPcm, &Info);
 			i += f.nBytes;
@@ -301,4 +316,162 @@ MMRESULT acmStreamConvert(HACMSTREAM h, LPACMSTREAMHEADER p, DWORD)
 	return MMSYSERR_NOERROR;
 }
 
+}
+
+// --- Decoding late (nolf2_late.h)
+
+namespace
+{
+	struct Late
+	{
+		SceKernelLwMutexWork Mutex;		// one frame's decoding
+		std::atomic<const void*> pOwner;	// NULL: free
+		std::atomic<size_t> nReady;
+		nolf2_acm_stream* pStream;
+		std::vector<BYTE> aSrc;
+		size_t nUsed, nDst, nFrame;
+		BYTE* pDst;
+
+		// With the lock held
+		void Step()
+		{
+			Nolf2Prof cProf(NOLF2_PROF_DECODE);
+			const size_t nAt = nReady, nLeft = nDst - nAt;
+			size_t nOut = 0;
+			nUsed += DecodeMp3(pStream, aSrc.data() + nUsed, aSrc.size() - nUsed, pDst + nAt, nLeft < nFrame ? nLeft : nFrame, nOut);
+			nReady = nOut ? nAt + nOut : nDst;	// it can't end early: the count was the same loop's
+		}
+	};
+	enum { MAX_LATE = 32 };
+	Late g_aLate[MAX_LATE];
+	SceUID g_LateWake = -1;
+
+	struct LateLock
+	{
+		explicit LateLock(Late& l) : m_l(l) { sceKernelLockLwMutex(&m_l.Mutex, 1, NULL); }
+		~LateLock() { sceKernelUnlockLwMutex(&m_l.Mutex, 1); }
+		Late& m_l;
+	};
+
+	// A frame of each sound in turn
+	int LateThread(SceSize, void*)
+	{
+		for (;;)
+		{
+			sceKernelWaitSema(g_LateWake, 1, NULL);
+			for (bool bMore = true; bMore;)
+			{
+				bMore = false;
+				for (Late& l : g_aLate)
+					if (l.pOwner && l.nReady < l.nDst)
+					{
+						LateLock cLock(l);
+						if (l.pOwner && l.nReady < l.nDst)
+						{
+							l.Step();
+							bMore = true;
+						}
+					}
+			}
+		}
+		return 0;
+	}
+
+	bool g_bLate;
+}
+
+void nolf2_late_init()
+{
+	if (g_bLate)
+		return;
+	for (Late& l : g_aLate)
+		sceKernelCreateLwMutex(&l.Mutex, "nolf2 late", 0, 0, NULL);
+	g_LateWake = sceKernelCreateSema("nolf2 late", 0, 0, 0x7fff, NULL);
+	// Below the jobs a frame waits for
+	const SceUID n = sceKernelCreateThread("nolf2_late", LateThread, 0xA8, 64 * 1024, 0, nolf2_spare_core(), NULL);
+	g_bLate = g_LateWake >= 0 && n >= 0 && sceKernelStartThread(n, 0, NULL) >= 0;
+	if (!g_bLate)
+		nolf2_log("sound: no thread to decode with (0x%08x)", (unsigned)n);
+}
+
+size_t nolf2_mp3_size(const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nMost)
+{
+	nolf2_acm_stream s;
+	memcpy(&s.Src, pFormat, sizeof(WAVEFORMATEX));
+	size_t nOut = 0;
+	DecodeMp3(&s, (const BYTE*)pSrc, nSrc, NULL, nMost, nOut);
+	return nOut;
+}
+
+int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, void* pDst, size_t nDst)
+{
+	if (!nDst || !g_bLate)
+		return -1;
+	for (int i = 0; i < MAX_LATE; ++i)
+	{
+		Late& l = g_aLate[i];
+		if (l.pOwner)
+			continue;
+		LateLock cLock(l);
+		if (l.pOwner)
+			continue;
+		l.pStream = new nolf2_acm_stream;
+		l.pStream->nDriver = DRIVER_MP3;
+		memcpy(&l.pStream->Src, pFormat, sizeof(WAVEFORMATEX));
+		mp3dec_init(&l.pStream->Mp3);
+		l.aSrc.assign((const BYTE*)pSrc, (const BYTE*)pSrc + nSrc);
+		l.nUsed = 0;
+		l.pDst = (BYTE*)pDst;
+		l.nDst = nDst;
+		l.nFrame = (pFormat->nSamplesPerSec >= 32000 ? 1152 : 576) * pFormat->nChannels * 2;
+		l.nReady = 0;
+		// A tenth of a second now, for the time the thread takes to come
+		const size_t nFirst = pFormat->nSamplesPerSec / 10 * pFormat->nChannels * 2;
+		while (l.nReady < nFirst && l.nReady < nDst)
+			l.Step();
+		l.pOwner = pOwner;
+		if (l.nReady < nDst)
+			sceKernelSignalSema(g_LateWake, 1);
+		return i;
+	}
+	return -1;
+}
+
+size_t nolf2_late_ready(int n)
+{
+	return g_aLate[n].nReady;
+}
+
+void nolf2_late_need(const void* p, size_t nBytes)
+{
+	for (Late& l : g_aLate)
+	{
+		if (!l.pOwner || (const BYTE*)p < l.pDst || (const BYTE*)p >= l.pDst + l.nDst)
+			continue;
+		size_t n = (const BYTE*)p - l.pDst;
+		n = nBytes < l.nDst - n ? n + nBytes : l.nDst;
+		while (l.nReady < n)
+		{
+			LateLock cLock(l);
+			if (l.nReady < n)
+				l.Step();
+		}
+		return;
+	}
+}
+
+void nolf2_late_end(const void* pOwner)
+{
+	if (!pOwner)
+		return;
+	for (Late& l : g_aLate)
+		if (l.pOwner == pOwner)
+		{
+			LateLock cLock(l);
+			delete l.pStream;
+			l.pStream = NULL;
+			std::vector<BYTE>().swap(l.aSrc);
+			l.pOwner = NULL;
+			return;
+		}
 }

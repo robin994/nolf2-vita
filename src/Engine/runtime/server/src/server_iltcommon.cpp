@@ -118,6 +118,10 @@ LTRESULT CLTCommonServer::SetObjectFlags(HOBJECT hObj, const ObjFlagType nFlagTy
 
 	// Change the flags
 	*pFlags = (*pFlags & ~nMask) | (nFlags & nMask);
+#ifdef NOLF2SRC_VITA
+	if (nFlagType == OFT_Flags && (nChangingFlags & (FLAG_FORCECLIENTUPDATE | FLAG_VISIBLE | FLAG_SOLID | FLAG_RAYHIT)))
+		++g_pServerMgr->m_ObjectMgr.m_nSendAge;
+#endif
 
 	// Take care of anything that has to happen after the flags get modified...
 	switch (nFlagType)

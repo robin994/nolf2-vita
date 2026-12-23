@@ -15,6 +15,7 @@
 #include "counter.h"
 #ifdef NOLF2SRC_VITA
 #include "nolf2_job.h"
+#include "nolf2_late.h"
 #endif
 
 CDx8SoundSys* g_pSoundSys = NULL;
@@ -2756,6 +2757,9 @@ S32	CDx8SoundSys::GetPreference( U32 uiNumber )
 
 void CDx8SoundSys::MemFreeLock( void* ptr )
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_late_end( ptr );
+#endif
 	delete [] ptr;
 }
 
@@ -3425,6 +3429,10 @@ S32 CDx8SoundSys::Init3DSampleFromAddress( LH3DSAMPLE hS, void* pStart, U32 uiLe
 
 	if( hS == NULL || pStart == NULL || uiLen == 0 || pWaveFormat == NULL )
 		return LTFALSE;
+#ifdef NOLF2SRC_VITA
+	// It may be being decoded (DecompressASI), and all of it is copied
+	nolf2_late_need( pStart, uiLen );
+#endif
 
 	C3DSample* p3DSample = ( C3DSample* )hS;
 	CSample* pSample = &p3DSample->m_sample;
@@ -3510,6 +3518,23 @@ S32	CDx8SoundSys::Init3DSampleFromFile( LH3DSAMPLE hS, void* pFile_image, S32 si
 			uiNumSampleBytes = ( uiNumSamples * pcmWaveFormat.nBlockAlign ) + DECOMPRESSION_BUFFER_PAD;
 		}
 
+#ifdef NOLF2SRC_VITA
+		// Vita: an MP3 is decoded while it plays, straight into the buffer
+		// (nolf2_late.h); from here on only if that can't be done
+		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
+		{
+			const uint32 nBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+			WAVEFORMATEX waveFormat = pcmWaveFormat;
+			waveFormat.nSamplesPerSec = siPlaybackRate;
+			waveFormat.nAvgBytesPerSec = waveFormat.nBlockAlign * waveFormat.nSamplesPerSec;
+			if( nBytes && p3DSample->Init( m_hResult, m_pDirectSound, nBytes, &waveFormat, pFilterData ) &&
+				nolf2_late_sound( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pWaveFormatEx, pSampleData, uiSampleDataSize, nBytes ) )
+			{
+				pSample->m_uiSoundDataLen = pSample->m_dsbDesc.dwBufferBytes;
+				return SetSampleNotify( pSample, true ) ? LTTRUE : LTFALSE;
+			}
+		}
+#endif
 		uint8* pucUncompressedSampleData;
 		LT_MEM_TRACK_ALLOC(pucUncompressedSampleData = new uint8[ uiNumSampleBytes ],LT_MEM_TYPE_SOUND);
 		memset( pucUncompressedSampleData, 0, uiNumSampleBytes );
@@ -4017,6 +4042,10 @@ S32 CDx8SoundSys::InitSampleFromAddress( LHSAMPLE hS, void* pStart, U32 uiLen, W
 
 	if( hS == NULL || pStart == NULL || uiLen == 0 || !pWaveFormat )
 		return LTFALSE;
+#ifdef NOLF2SRC_VITA
+	// It may be being decoded (DecompressASI), and all of it is copied
+	nolf2_late_need( pStart, uiLen );
+#endif
 
 	WAVEFORMATEX waveFormat = *pWaveFormat;
 	waveFormat.nSamplesPerSec = siPlaybackRate;
@@ -4094,6 +4123,24 @@ S32	CDx8SoundSys::InitSampleFromFile( LHSAMPLE hS, void* pFile_image, S32 siBloc
 			uiNumSampleBytes = ( uiNumSamples * pcmWaveFormat.nBlockAlign ) + DECOMPRESSION_BUFFER_PAD;
 		}
 
+#ifdef NOLF2SRC_VITA
+		// Vita: an MP3 is decoded while it plays, straight into the buffer
+		// (nolf2_late.h); from here on only if that can't be done
+		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
+		{
+			const uint32 nBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+			WAVEFORMATEX waveFormat = pcmWaveFormat;
+			waveFormat.nSamplesPerSec = siPlaybackRate;
+			waveFormat.nAvgBytesPerSec = waveFormat.nBlockAlign * waveFormat.nSamplesPerSec;
+			if( nBytes && pSample->Init( m_hResult, m_pDirectSound, nBytes, false, &waveFormat, pFilterData ) &&
+				nolf2_late_sound( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pWaveFormatEx, pSampleData, uiSampleDataSize, nBytes ) )
+			{
+				pSample->m_uiSoundDataLen = pSample->m_dsbDesc.dwBufferBytes;
+				SetSampleNotify( pSample, true );
+				return LTTRUE;
+			}
+		}
+#endif
 		uint8* pucUncompressedSampleData;
 		LT_MEM_TRACK_ALLOC(pucUncompressedSampleData = new uint8[ uiNumSampleBytes ], LT_MEM_TYPE_SOUND);
 		memset( pucUncompressedSampleData, 0, uiNumSampleBytes );
@@ -4664,6 +4711,32 @@ S32	CDx8SoundSys::DecompressASI( void* pInData, U32 uiInSize, char* sFilename_ex
 		uint32 uiNumSamples = (uint32) (fDuration * pcmWaveFormat.nSamplesPerSec + 0.5f);
 		uiNumSampleBytes = ( uiNumSamples * pcmWaveFormat.nBlockAlign ) + DECOMPRESSION_BUFFER_PAD;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: the same file as below, its samples decoded while they are
+		// asked for (nolf2_late.h; MemFreeLock ends it)
+		const uint32 nLateBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+		if( nLateBytes )
+		{
+			const uint32 nFormat = sizeof( WAVEFORMATEX ) - sizeof( pcmWaveFormat.cbSize ), nHead = 28 + nFormat;
+			uint8* pFile;
+			LT_MEM_TRACK_ALLOC(pFile = new uint8[ nHead + nLateBytes ],LT_MEM_TYPE_SOUND);
+			const uint32 aSizes[3] = { nHead + nLateBytes - 8, nFormat, nLateBytes };
+			memcpy( pFile, "RIFF", 4 );
+			memcpy( pFile + 4, &aSizes[0], 4 );
+			memcpy( pFile + 8, "WAVEfmt ", 8 );
+			memcpy( pFile + 16, &aSizes[1], 4 );
+			memcpy( pFile + 20, &pcmWaveFormat, nFormat );
+			memcpy( pFile + 20 + nFormat, "data", 4 );
+			memcpy( pFile + 24 + nFormat, &aSizes[2], 4 );
+			if( nolf2_late_start( pFile, pWaveFormatEx, pSampleData, uiSampleDataSize, pFile + nHead, nLateBytes ) >= 0 )
+			{
+				*puiWavSize = nHead + nLateBytes;
+				*ppWav = pFile;
+				return LTTRUE;
+			}
+			delete[] pFile;
+		}
+#endif
 		uint8* pucUncompressedSampleData;
 		LT_MEM_TRACK_ALLOC(pucUncompressedSampleData = new uint8[ uiNumSampleBytes ],LT_MEM_TYPE_SOUND);
 		memset( pucUncompressedSampleData, 0, uiNumSampleBytes );

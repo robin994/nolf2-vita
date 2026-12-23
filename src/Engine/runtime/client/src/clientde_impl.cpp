@@ -149,6 +149,9 @@ static IWorldParticleBlockerData *world_particle_blocker_data;
 define_holder(IWorldParticleBlockerData, world_particle_blocker_data);
 
 #include "iltmath.h"
+#ifdef NOLF2SRC_VITA
+#include "nolf2_late.h"
+#endif
 static ILTMath *ilt_math;
 define_holder(ILTMath, ilt_math);
 
@@ -2051,6 +2054,11 @@ LTRESULT ci_GetSoundOffset(HLTSOUND hSound, uint32 *dwOffset, uint32 *dwSize)
 					 * pSoundInfo->rate
 					 * pSoundInfo->channels;
 		*dwOffset /= 1000;  // timer is in milliseconds, rate is in seconds.
+#ifdef NOLF2SRC_VITA
+		// Vita: the caller, the lips, reads a twentieth of a second from here
+		// (LipFlapFreq), and the sound may still be being decoded
+		nolf2_late_need(pSoundBuffer->GetSoundData(), (*dwOffset + pSoundInfo->rate / 10) * pSoundInfo->bits / 8);
+#endif
 	}
 
 	if (dwSize)
