@@ -342,7 +342,7 @@
   ],
   "aperti": [
     "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01, nella scena affollata, passa da 38 a 4 fotogrammi in ritardo in 10 secondi (un giro prima, uno dopo), ma resta vicino al limite. Servono meno di 16,7 ms. Nei tratti giocati di c04s03, c07s01 e c01s01 restano da 1 a 5 scatti per giro, quasi tutti di un solo aggiornamento.",
+    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01, nella scena affollata, passa da 38 a 4 fotogrammi in ritardo in 10 secondi (un giro prima, uno dopo), ma resta vicino al limite. Servono meno di 16,7 ms. Nei tratti giocati, di 10-15 secondi e dopo i primi 3: nessuno scatto in c01s01 (due giri) e c04s03 (un giro), al massimo uno in c07s01, 2-3 in c12s01.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
     "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -367,7 +367,7 @@
     [
       "Scatti isolati di 20–55 ms durante il gioco",
       "aperto",
-      "Le battute non fermano più il gioco per 0,1-0,15 s. Sulla Vita, nel gioco giocato: c04s03 e c01s01 un solo scatto per giro, di un aggiornamento; c07s01 quattro o cinque, tutti di un aggiornamento (prima 6-8, fino a 5 aggiornamenti). In c03s01 ne resta uno. Al primo avvio dopo l'installazione può essercene uno più lungo. Aggiornamento, sulla Vita: c07s01 ora ne ha uno solo. In c12s01 gli scatti da 3-7 aggiornamenti sono spariti: nell'ultimo giro ne restano due, da 2 aggiornamenti. Corretti texture mandate alla GPU durante il gioco, ricerca delle animazioni e ombre proiettate. Restano l'avvio di molti suoni insieme e le porte girevoli."
+      "Le battute non fermano più il gioco per 0,1-0,15 s. Sulla Vita, nel gioco giocato: c04s03 e c01s01 un solo scatto per giro, di un aggiornamento; c07s01 quattro o cinque, tutti di un aggiornamento (prima 6-8, fino a 5 aggiornamenti). In c03s01 ne resta uno. Al primo avvio dopo l'installazione può essercene uno più lungo. Aggiornamento, sulla Vita: c07s01 ora ne ha uno solo. In c12s01 gli scatti da 3-7 aggiornamenti sono spariti: nell'ultimo giro ne restano due, da 2 aggiornamenti. Corretti texture mandate alla GPU durante il gioco, ricerca delle animazioni e ombre proiettate. Corretti anche l'avvio dei suoni e la lettura degli stili grafici durante il gioco: ora c01s01 e c04s03 non hanno scatti nel tratto provato, c07s01 al massimo uno, c12s01 2-3 da 2 aggiornamenti. In c12s01 non c'è più un picco unico: è il costo di base del fotogramma a superare il limite."
     ],
     [
       "Vita3K non può catturare l'immagine",

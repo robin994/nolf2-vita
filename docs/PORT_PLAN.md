@@ -1647,7 +1647,36 @@ vertici vengono chiesti in anticipo alla memoria.
 `c01s01` (`mo3`) non cambia. Le immagini non sono state confrontate: Vita3K non le
 cattura.
 
-Aperti: in `c12s01` il backend resta vicino al limite e dopo i primi secondi due
-fotogrammi da 2 aggiornamenti (`mo2`); molti suoni avviati insieme (7-17 ms); porte
-girevoli (2,5 ms mentre si muovono); `c01s01`, ogni 2 s, gioco 7 ms e attesa della
-GPU 4-9 ms; `c07s01`, un fotogramma verso 76 s.
+### Suoni e stili grafici fuori dal thread del gioco
+
+Nessun thread nuovo: si usano quelli degli stream e della decodifica, già esistenti.
+
+- **Avvio di un suono**: ogni avvio allocava, azzerava e copiava tutti i campioni
+  (6-17 ms con cinque suoni insieme). Ora il buffer suona direttamente dalla memoria
+  del motore (`nolf2_sound_lend`).
+- **Stream**: apertura e primo riempimento fermavano il gioco 16-20 ms. Li fa il
+  thread degli stream, che decodifica senza tenere il blocco usato dal gioco; gli
+  archivi restano aperti. Su Vita3K 12 punti di controllo su 12 uguali a prima.
+- **IMA ADPCM**: 5,7 ms per 33 KB, sul thread del gioco. Ora si decodifica mentre
+  suona, come gli MP3. Sui 120 file del gioco i byte sono identici.
+- **Stili grafici** (`RS\*.ltb`): due letture dalla scheda quando ricompariva l'arma,
+  10 ms (`c12s01`, all'obiettivo 5151). Ora i 36 file si caricano con il livello.
+
+Fotogrammi fermi per 2 aggiornamenti nel gioco giocato, esclusi i primi 3 s circa
+(`mu1`, `mu2`, `mw1`-`mw5`, senza diagnostica del codice):
+
+| livello | per giro |
+|---|---|
+| `c01s01` | 0 e 0 in circa 10 s |
+| `c04s03` | 0 in circa 15 s (un giro) |
+| `c07s01` | 0 e 1 (a 80,1 s, alla fine della prova) |
+| `c12s01` | 2 e 3 in circa 15 s |
+
+In `c12s01` nessun fotogramma del gioco giocato supera più 20 ms, ma tra 62 e 72 s
+quelli in ritardo sono 13 e 16 (4 in `mo2`, 7 in `mp3`). L'inizio del gioco si è
+spostato di qualche secondo tra i giri e le scene non sono state allineate: non è
+chiaro se sia un peggioramento. Da ricontrollare.
+
+Aperti: in `c12s01` i fotogrammi in ritardo non hanno un picco unico (server 6-7 ms,
+gioco 5, disegno 6: 17-19 ms), va ridotto il costo di base; porte girevoli (2,5 ms
+mentre si muovono, nessuno scatto visto in `c01s01`); suono mai ascoltato.
