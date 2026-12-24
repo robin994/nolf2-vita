@@ -33,6 +33,23 @@ endforeach()
 set(NOLF2_EXTRA_FLAGS "" CACHE STRING "Compiler options after flags.txt's")
 target_compile_options(nolf2_flags INTERFACE ${NOLF2_EXTRA_FLAGS})
 
+# What the compiler knows of how the game runs (docs/PORT_PLAN.md, tools/profile.py):
+#   use       vita/profile/, counts of played levels; code never seen running
+#             there is built as without a profile, not for size
+#   generate  the build that counts (slow; writes profile.bin)
+#   off
+set(NOLF2_PROFILE use CACHE STRING "use, generate or off")
+set_property(CACHE NOLF2_PROFILE PROPERTY STRINGS use generate off)
+if(NOLF2_PROFILE STREQUAL "generate")
+  target_compile_options(nolf2_flags INTERFACE -fprofile-generate -fprofile-info-section=nolf2_gcov)
+elseif(NOLF2_PROFILE STREQUAL "use")
+  target_compile_options(nolf2_flags INTERFACE -fprofile-use=${NOLF2_VITA}/profile
+    -fprofile-prefix-path=${CMAKE_BINARY_DIR} -fprofile-partial-training -fprofile-correction
+    -Wno-missing-profile -Wno-coverage-mismatch)
+elseif(NOT NOLF2_PROFILE STREQUAL "off")
+  message(FATAL_ERROR "NOLF2_PROFILE: ${NOLF2_PROFILE}")
+endif()
+
 function(nolf2_library name dir)
   cmake_parse_arguments(A "" "" "SOURCES;INCLUDES;DEFINES" ${ARGN})
   list(TRANSFORM A_SOURCES PREPEND ${NOLF2_SRC}/${dir}/)
@@ -375,6 +392,12 @@ foreach(fn fopen freopen open stat remove rename mkdir rmdir unlink access opend
 endforeach()
 if(NOLF2_SAMPLER)
   target_link_libraries(nolf2 PRIVATE nolf2_sampler_stubs)
+endif()
+if(NOLF2_PROFILE STREQUAL "generate")
+  target_sources(nolf2 PRIVATE ${NOLF2_VITA}/platform/profile_dump.c)
+  set_source_files_properties(${NOLF2_VITA}/platform/profile_dump.c PROPERTIES COMPILE_OPTIONS "-fno-profile-generate;-fno-profile-arcs;-fno-test-coverage")
+  target_compile_definitions(nolf2_main PRIVATE NOLF2_PROFILE_GENERATE)
+  target_link_libraries(nolf2 PRIVATE gcov)
 endif()
 option(NOLF2_GPU_PROF "Diagnostics: the GPU's time by scene (platform/gpu_prof.c)" OFF)
 if(NOLF2_GPU_PROF)

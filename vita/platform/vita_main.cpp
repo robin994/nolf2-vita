@@ -193,12 +193,19 @@ static bool g_bWatchdogExit;
 // commands. Ending the process while it is inside sceGxm crashes there.
 void (*g_pfnNolf2StopDrawing)();
 
+#ifdef NOLF2_PROFILE_GENERATE
+extern "C" void nolf2_profile_dump(void);	// profile_dump.c
+#endif
+
 static int WatchdogThread(SceSize, void* pArg)
 {
 	int nSeconds = *(int*)pArg;
 	sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
 	if (g_bWatchdogExit)
 	{
+#ifdef NOLF2_PROFILE_GENERATE
+		nolf2_profile_dump();
+#endif
 		fflush(NULL);	// frametime.log is kept in memory until here
 		nolf2_log("watchdog: %d s, end of the measurement", nSeconds);
 		nolf2_log_flush();

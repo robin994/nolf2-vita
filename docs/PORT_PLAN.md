@@ -1672,11 +1672,58 @@ Fotogrammi fermi per 2 aggiornamenti nel gioco giocato, esclusi i primi 3 s circ
 | `c07s01` | 0 e 1 (a 80,1 s, alla fine della prova) |
 | `c12s01` | 2 e 3 in circa 15 s |
 
-In `c12s01` nessun fotogramma del gioco giocato supera più 20 ms, ma tra 62 e 72 s
-quelli in ritardo sono 13 e 16 (4 in `mo2`, 7 in `mp3`). L'inizio del gioco si è
-spostato di qualche secondo tra i giri e le scene non sono state allineate: non è
-chiaro se sia un peggioramento. Da ricontrollare.
+In `c12s01` nessun fotogramma del gioco giocato supera più 20 ms. I 13 e 16 ritardi
+letti tra 62 e 72 s non erano un peggioramento: l'inizio del gioco si era spostato di
+qualche secondo. Con i giri allineati sulla forma del tempo di lavoro, il tratto
+pesante (4 s) ha 5-9 ritardi in `mp3`, `mq1`, `mq2`, `mr1`, `mt1`, `mu1` e `mu2`.
 
 Aperti: in `c12s01` i fotogrammi in ritardo non hanno un picco unico (server 6-7 ms,
 gioco 5, disegno 6: 17-19 ms), va ridotto il costo di base; porte girevoli (2,5 ms
 mentre si muovono, nessuno scatto visto in `c01s01`); suono mai ascoltato.
+
+### Compilazione guidata da un profilo
+
+Nel tratto pesante di `c12s01` il fotogramma costa 16,1 ms, divisi tra server 4, gioco 5
+e disegno 6, senza un colpevole. Il compilatore riceve quindi i conteggi di come gira il
+gioco: stessa logica, nessun thread in più.
+
+- `-DNOLF2_PROFILE=generate`: la build che conta (`vita/platform/profile_dump.c`, scrive
+  `profile.bin` alla fine di un giro col watchdog). Sono conteggi, non tempi: vanno bene
+  quelli di Vita3K. La libgcov di VitaSDK non ha i contatori dei valori: sono lì.
+- `tools/profile.py BUILD profile.bin...` li unisce in `vita/profile/`. Ora vengono da
+  `c01s01`, `c03s01`, `c04s03`, `c07s01` e `c12s01`.
+- `-DNOLF2_PROFILE=use` è il valore di partenza. Il codice mai visto girare si compila
+  come senza profilo, non per occupare poco. Una funzione cambiata dopo la raccolta perde
+  solo i suoi conteggi: conviene rifarla ogni tanto, non a ogni modifica.
+
+Sulla Vita, `c12s01`, giri alternati e allineati, tratto pesante di 4 s:
+
+| | media | 95% entro | in ritardo su circa 240 |
+|---|---|---|---|
+| prima (`na1`, `na3`) | 16,10 e 15,97 ms | 17,3 ms | 6 e 6 |
+| ora (`na2`, `na4`) | 15,49 e 15,24 ms | 16,7 e 16,4 ms | 3 e 2 |
+
+`c03s01`, due giri alternati per parte: mediane 12,4-13,4 ms (prima 12,1-14,1). Gira
+senza crash anche in `c01s01`, `c04s03` e `c07s01`: Vita3K non segnala gli accessi non
+allineati, quindi una build nuova va provata sulla console in più livelli.
+
+Aperto: in `c03s01`, 2 s dopo l'inizio, un fotogramma resta 10-11 aggiornamenti (0,18 s),
+con e senza profilo (`nb1`-`nb4`); in `sn1` e `sn2` non c'era.
+
+Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
+
+### Il capitolo 1 dalle uscite vere (Vita3K)
+
+- `c01`, lasciato scorrere senza toccare nulla, passa da solo a `c01s01`.
+- `c01s01`: toccare l'uscita porta a `c01s02` (`tools/play/c01s01_exit.txt`). Il giocatore
+  ci arriva con un comando: il percorso a piedi non è provato.
+- `c01s02` per intero (`tools/play/c01s02.txt`): cassette rossa e blu, Hatori, la
+  conversazione dei ninja, ritorno, lettera, `c02s01`; tre obiettivi completati. Giocatore
+  invulnerabile e invisibile, spostato con `SetPos`: prova la catena, non la difficoltà.
+- Se i ninja vedono il giocatore interrompono la conversazione e possono uccidere Hatori:
+  missione fallita, come da script del livello.
+- `tools/play/c01s02_save.txt`: un documento raccolto; salvataggio rapido tra una cassetta
+  e l'altra, caricamento, e la seconda fa ancora scattare Hatori. Colpire un ninja lo
+  uccide, i ninja uccidono il giocatore.
+- **Corretto:** una domanda sopra il gioco (quella del caricamento rapido) non riceveva i
+  tasti, che andavano al personaggio: non si poteva chiudere.

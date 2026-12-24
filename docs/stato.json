@@ -18,7 +18,7 @@
     [
       "Comandi",
       "parziale",
-      "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu. Fuoco, armi e uso degli oggetti non ancora verificati."
+      "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu, sparare e uccidere, aprire oggetti, raccogliere un documento. Da provare: cambio arma, gadget, trasporto dei corpi."
     ],
     [
       "Suono e voci",
@@ -33,7 +33,7 @@
     [
       "Salvataggi e cambio di livello",
       "parziale",
-      "Su Vita3K: salvataggio rapido e dal menu, caricamento rapido alla posizione salvata, quattro livelli di seguito in una nuova partita (uscita forzata da comando). Da provare: salvataggi con nome, uscite vere, la console."
+      "Su Vita3K: salvataggio rapido e dal menu, caricamento rapido con posizione e variabili del livello conservate a metà obiettivo; uscite vere da c01 a c02s01. Da provare: salvataggi con nome, la console."
     ],
     [
       "Ombre, bagliori, acqua increspata, gamma",
@@ -60,17 +60,17 @@
     "c01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Il filmato iniziale passa da solo a c01s01."
     },
     "c01s01": {
       "vita3k": "ok",
       "vita": "ok",
-      "nota": ""
+      "nota": "L'uscita vera porta a c01s02; percorso a piedi non provato."
     },
     "c01s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Obiettivi completati e uscita vera, con giocatore invulnerabile e spostato con comandi."
     },
     "c02s01": {
       "vita3k": "ok",
@@ -119,7 +119,7 @@
     },
     "c04s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": ""
     },
     "c04s04": {
@@ -194,7 +194,7 @@
     },
     "c07s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": ""
     },
     "c07s03": {
@@ -341,8 +341,9 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: nessun livello è ancora stato completato.",
-    "60 fps non ancora fissi ovunque alla qualità massima. Sulla Vita, giocatore fermo: c01s01 ha circa l'1% di fotogrammi in ritardo; c03s01 (neve) ha tra l'1% e il 2,4% di fotogrammi in ritardo in tutti e due i tratti misurati (due giri), prima il 45% e il 57%; c12s01, nella scena affollata, passa da 38 a 4 fotogrammi in ritardo in 10 secondi (un giro prima, uno dopo), ma resta vicino al limite. Servono meno di 16,7 ms. Nei tratti giocati, di 10-15 secondi e dopo i primi 3: nessuno scatto in c01s01 (due giri) e c04s03 (un giro), al massimo uno in c07s01, 2-3 in c12s01.",
+    "Finire la partita dall'inizio alla fine: solo il capitolo 1 (c01, c01s01, c01s02) arriva alle sue uscite vere, su Vita3K e con aiuti di prova. Gli altri livelli non sono mai stati completati.",
+    "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
+    "c03s01: uno scatto da 0,18 s circa 2 s dopo l'inizio, ripetibile sulla Vita, comparso con una modifica recente. Causa da trovare.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
     "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -386,6 +387,14 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-24",
+      "Capitolo 1 percorso dalle sue uscite vere su Vita3K, fino a c02s01, con tutti gli obiettivi di c01s02. Corretta una finestra di conferma che non rispondeva ai tasti."
+    ],
+    [
+      "2026-12-24",
+      "Il compilatore usa un profilo di come gira il gioco: circa 0,6 ms in meno a fotogramma nel tratto pesante di c12s01, misurati sulla Vita in giri alternati."
+    ],
     [
       "2026-12-23",
       "Texture viste per la prima volta: preparazione circa 4 volte più veloce in una prova sul Mac, con gli stessi byte. Su Vita3K nessun errore; sulla Vita da misurare."
