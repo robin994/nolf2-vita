@@ -1567,6 +1567,10 @@ CStream::CStream( CStream* pPrev, CStream* pNext ) :
 	m_uiTotalPlayed = 0;
 	m_pWaveFile = NULL;
 	m_nEventNum = -1;
+#ifdef NOLF2SRC_VITA
+	m_nFirstSeek = -1;
+	m_bFirstFill = false;
+#endif
 }
 
 CStream::~CStream( )
@@ -1627,6 +1631,24 @@ void CStream::HandleUpdate( CDx8SoundSys* pSoundSys )
     DWORD   dwDSLockedBufferSize2;
 	uint32 uiBytesRead = 0;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: what SetCurrentPosition and FillBuffer left
+	if( m_bFirstFill )
+	{
+		if( m_nFirstSeek >= 0 )
+		{
+			if ( m_pWaveFile->m_pwfmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
+				m_pWaveFile->SeekFromStartCompressed( m_nFirstSeek );
+			else
+				m_pWaveFile->SeekFromStart( m_nFirstSeek );
+			m_nFirstSeek = -1;
+		}
+		FillBuffer( pSoundSys );
+		m_bFirstFill = false;
+		nolf2_sound_hold( static_cast< IDirectSoundBuffer* >( m_pDSBuffer ), false );
+		return;
+	}
+#endif
     if( FAILED( hr = m_pDSBuffer->GetCurrentPosition( &dwCurrentPlayPos, &dwCurrentWritePos ) ) )
 		return;
 
@@ -1667,8 +1689,8 @@ void CStream::HandleUpdate( CDx8SoundSys* pSoundSys )
 	}
 
 #ifdef NOLF2SRC_VITA
-	// Vita: at most 3/16 of a second a turn (every 10 ms): the lock held
-	// meanwhile is the one the game's thread takes to use a stream
+	// Vita: at most 3/16 of a second a turn (every 10 ms): the game's thread
+	// waits for it to close the stream
 	if( nBytesToWrite > m_uiBufferSize / 16 )
 		nBytesToWrite = m_uiBufferSize / 16;
 #endif
@@ -1720,9 +1742,18 @@ uint32 CStream::FillBuffer( CDx8SoundSys* pSoundSys )
 	uint32 uiBytesRead = 0;
 
 #ifdef NOLF2SRC_VITA
-	// Vita: the first 3/8 of a second. Decoding all of the 3 seconds here
-	// stopped the game's thread for up to 60 ms; the streams' thread does the
-	// rest (HandleUpdate), long before it is heard
+	// Vita: opening a stream stopped the game's thread for 10 ms, reading and
+	// decoding here. The streams' thread does it (HandleUpdate), and the stream
+	// is heard from then on
+	if( !m_bFirstFill )
+	{
+		m_bFirstFill = true;
+		m_uiNextWriteOffset = 0;
+		nolf2_sound_hold( static_cast< IDirectSoundBuffer* >( m_pDSBuffer ), true );
+		return m_uiBufferSize;
+	}
+	// The first 3/8 of a second; HandleUpdate does the rest, long before it is
+	// heard
     if( FAILED( hr = m_pDSBuffer->Lock( 0, m_uiBufferSize / 8,
                                  &pDSLockedBuffer, &dwDSLockedBufferSize,
                                  NULL, NULL, 0L ) ) )
@@ -1764,6 +1795,11 @@ BOOL CStream::SetCurrentPosition( DWORD dwStartOffset )
 	if( m_pDSBuffer == NULL )
 		return FALSE;
 
+#ifdef NOLF2SRC_VITA
+	// Vita: this too reads the file, for the streams' thread
+	m_nFirstSeek = dwStartOffset;
+	m_bFirstFill = false;
+#else
 	if ( m_pWaveFile->m_pwfmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
 	{
 		m_pWaveFile->SeekFromStartCompressed( dwStartOffset );
@@ -1772,6 +1808,7 @@ BOOL CStream::SetCurrentPosition( DWORD dwStartOffset )
 	{
 		m_pWaveFile->SeekFromStart( dwStartOffset );
 	}
+#endif
 
 	m_nLastPlayPos = 0;
 
@@ -1798,6 +1835,28 @@ unsigned long _stdcall CDx8SoundSys::ThreadBootstrap(void *pUserData)
 	return (unsigned long)pSoundSys->Thread_Func();
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: the lock of the game's thread on the streams, and this one not being
+// decoded: only who closes a stream or moves it needs that
+struct CDx8SoundSys::SStreamFree
+{
+	SStreamFree( CDx8SoundSys& cSys, CStream* pStream ) : m_cSys( cSys )
+	{
+		m_cSys.m_cCS_SoundThread.Enter( );
+		while( pStream && m_cSys.m_pDecoding == pStream )
+		{
+			m_cSys.m_cCS_SoundThread.Leave( );
+			{
+				CWinSync_CSAuto cDecoding( m_cSys.m_cCS_Decoding );
+			}
+			m_cSys.m_cCS_SoundThread.Enter( );
+		}
+	}
+	~SStreamFree( ) { m_cSys.m_cCS_SoundThread.Leave( ); }
+	CDx8SoundSys& m_cSys;
+};
+
+#endif
 uint32 CDx8SoundSys::Thread_Func()
 {
 	HANDLE aEvents[3];
@@ -1812,6 +1871,38 @@ uint32 CDx8SoundSys::Thread_Func()
 
 		if( WaitForSingleObject( m_cEvent_StreamingActive.GetEvent( ), 0 ) == WAIT_OBJECT_0 )
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: each stream that plays once, decoded without the lock of
+			// the game's thread
+			CStream* apDone[ MAX_WAVE_STREAMS ];
+			int nDone = 0;
+			for( ;; )
+			{
+				CWinSync_CSAuto cDecoding( m_cCS_Decoding );
+				{
+					CWinSync_CSAuto cStreamProtection( m_cCS_SoundThread );
+					CStream* pNext = m_pStreams;
+					for( ; pNext != NULL; pNext = pNext->m_pNext )
+					{
+						int i = 0;
+						while( i < nDone && apDone[ i ] != pNext )
+							++i;
+						if( i == nDone && pNext->IsPlaying( ) )
+							break;
+					}
+					if( !pNext || nDone == MAX_WAVE_STREAMS )
+					{
+						if( !nDone )
+							m_cEvent_StreamingActive.Clear( );
+						break;
+					}
+					apDone[ nDone++ ] = m_pDecoding = pNext;
+				}
+				m_pDecoding->HandleUpdate( this );
+				CWinSync_CSAuto cStreamProtection( m_cCS_SoundThread );
+				m_pDecoding = NULL;
+			}
+#else
 			CWinSync_CSAuto cStreamProtection(m_cCS_SoundThread);
 
 			CountAdder cntAdd(&nTheadedTickCounts);
@@ -1832,6 +1923,7 @@ uint32 CDx8SoundSys::Thread_Func()
 
 			if (bSleep)
 				m_cEvent_StreamingActive.Clear();
+#endif
 		}
 
 		if( WaitForSingleObject( m_cEvent_SampleLoopActive.GetEvent( ), 0 ) == WAIT_OBJECT_0 )
@@ -1931,6 +2023,9 @@ void CDx8SoundSys::Reset( )
 	memset( &m_waveFormat, 0, sizeof( WAVEFORMATEX ) );
 	memset( &m_userPrefs, 0, ( MAX_USER_PREF_INDEX + 1 ) * sizeof( S32 ) );
 	m_pStreams = NULL;
+#ifdef NOLF2SRC_VITA
+	m_pDecoding = NULL;
+#endif
 	m_hAcmPCMDriverId = NULL;
 	m_hAcmPCMDriver = NULL;
 	m_hAcmADPCMDriverId = NULL;
@@ -2758,6 +2853,7 @@ S32	CDx8SoundSys::GetPreference( U32 uiNumber )
 void CDx8SoundSys::MemFreeLock( void* ptr )
 {
 #ifdef NOLF2SRC_VITA
+	nolf2_sound_take_back( ptr );
 	nolf2_late_end( ptr );
 #endif
 	delete [] ptr;
@@ -3444,12 +3540,12 @@ S32 CDx8SoundSys::Init3DSampleFromAddress( LH3DSAMPLE hS, void* pStart, U32 uiLe
 	pSample->m_uiSoundDataLen = p3DSample->m_sample.m_dsbDesc.dwBufferBytes;
 
 #ifdef NOLF2SRC_VITA
-	// Vita: it may be being decoded (DecompressASI): then the buffer gets the
-	// rest as it comes (nolf2_late.h). If it can't, all of it is copied
-	bool bShared = nolf2_late_sound_share( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
-	if( !bShared )
+	// Vita: the buffer plays from there, without a copy; it waits by itself for
+	// what is still being decoded (nolf2_late.h). If it can't, all of it is copied
+	const bool bLent = nolf2_sound_lend( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
+	if( !bLent )
 		nolf2_late_need( pStart, uiLen );
-	if( !bShared )
+	if( !bLent )
 #endif
 	if( !pSample->Fill( ))
 	{
@@ -4058,12 +4154,12 @@ S32 CDx8SoundSys::InitSampleFromAddress( LHSAMPLE hS, void* pStart, U32 uiLen, W
 	pSample->m_uiSoundDataLen = pSample->m_dsbDesc.dwBufferBytes;
 
 #ifdef NOLF2SRC_VITA
-	// Vita: it may be being decoded (DecompressASI): then the buffer gets the
-	// rest as it comes (nolf2_late.h). If it can't, all of it is copied
-	bool bShared = nolf2_late_sound_share( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
-	if( !bShared )
+	// Vita: the buffer plays from there, without a copy; it waits by itself for
+	// what is still being decoded (nolf2_late.h). If it can't, all of it is copied
+	const bool bLent = nolf2_sound_lend( static_cast< IDirectSoundBuffer* >( pSample->m_pDSBuffer ), pStart, uiLen );
+	if( !bLent )
 		nolf2_late_need( pStart, uiLen );
-	if( !bShared )
+	if( !bLent )
 #endif
 	if( !pSample->Fill( ))
 	{
@@ -4420,6 +4516,9 @@ void CDx8SoundSys::SetStreamPlaybackRate( LHSTREAM hStream, S32 siRate )
 
 void CDx8SoundSys::SetStreamMsPosition( LHSTREAM hStream, S32 siMilliseconds )
 {
+#ifdef NOLF2SRC_VITA
+	SStreamFree cFree( *this, ( CStream* )hStream );
+#endif
 	CWinSync_CSAuto cProtection(m_cCS_SoundThread);
 
 	if( hStream == NULL )
@@ -4516,6 +4615,9 @@ end:
 
 void CDx8SoundSys::CloseStream( LHSTREAM hStream )
 {
+#ifdef NOLF2SRC_VITA
+	SStreamFree cFree( *this, ( CStream* )hStream );
+#endif
 	CWinSync_CSAuto cProtection(m_cCS_SoundThread);
 
 	PauseStream( hStream, 1 );

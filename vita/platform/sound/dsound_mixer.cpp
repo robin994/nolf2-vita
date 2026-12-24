@@ -28,6 +28,7 @@
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
 
+#include <malloc.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -131,6 +132,8 @@ namespace
 		{
 			if (dwOffset >= m_nBytes || dwBytes > m_nBytes)
 				return DSERR_INVALIDPARAM;
+			if (!Own())
+				return DSERR_OUTOFMEMORY;
 			const DWORD n1 = dwBytes < m_nBytes - dwOffset ? dwBytes : m_nBytes - dwOffset;
 			*pp1 = m_pData + dwOffset;
 			*pn1 = n1;
@@ -198,6 +201,33 @@ namespace
 		}
 		STDMETHOD(Restore)() { return DS_OK; }
 
+		// Memory of its own for the samples, once somebody writes some
+		bool Own()
+		{
+			if (m_pData && !m_bLent)
+				return true;
+			BYTE* const p = (BYTE*)malloc(m_nBytes);
+			if (!p)
+			{
+				nolf2_log("sound: no memory for a buffer of %u bytes", (unsigned)m_nBytes);
+				return false;
+			}
+			if (m_bLent)
+			{
+				if (m_nLate >= 0)
+					nolf2_late_need(m_pData, m_nBytes);
+				memcpy(p, m_pData, m_nBytes);
+			}
+			else
+				memset(p, m_nBits == 8 ? 0x80 : 0, m_nBytes);
+			::Lock cLock(g_Mutex);
+			m_pData = p;
+			if (m_bLent)
+				m_nLate = -1;
+			m_bLent = false;
+			return true;
+		}
+
 		// With the lock held. Adds one block to pMix; false if silent
 		bool Mix(float* pMix);
 
@@ -259,7 +289,8 @@ namespace
 		std::atomic<ULONG> m_nRefs;
 		Buffer3D m_3D;
 		Listener3D m_Listener;
-		BYTE* m_pData;
+		BYTE* m_pData;	// NULL until there is something to play
+		bool m_bLent;	// nolf2_sound_lend: the memory isn't its own
 		DWORD m_nBytes, m_nFrames, m_nAlign, m_nChannels, m_nBits, m_nOwnRate, m_nRate, m_dwFlags;
 		uint64_t m_nPos;	// frames, 32.32
 		bool m_bPrimary, m_bLoop, m_bFresh;
@@ -272,15 +303,17 @@ namespace
 		float m_aGain[2], m_aDelay[2], m_aLow[2], m_aHistory[EAR_DELAY];
 		int m_nSlot;
 		int m_nLate;	// nolf2_late.h; -1: all the sound is there
+		volatile bool m_bHeld;	// nolf2_sound_hold
 
 	private:
 		DWORD Resample(float* pOut, float fSpeed);
 	};
 
 	Buffer::Buffer(const DSBUFFERDESC& d)
-		: m_nRefs(1), m_pData(NULL), m_nBytes(d.dwBufferBytes), m_nFrames(0), m_nAlign(4), m_nChannels(2), m_nBits(16),
+		: m_nRefs(1), m_pData(NULL), m_bLent(false), m_nBytes(d.dwBufferBytes), m_nFrames(0), m_nAlign(4), m_nChannels(2), m_nBits(16),
 		m_nOwnRate(RATE), m_nRate(RATE), m_dwFlags(d.dwFlags), m_nPos(0), m_bPrimary((d.dwFlags & DSBCAPS_PRIMARYBUFFER) != 0),
-		m_bLoop(false), m_bFresh(true), m_bPlaying(false), m_lVolume(0), m_lPan(0), m_fVolume(1.0f), m_fMin(1.0f), m_fMax(1e9f), m_nSlot(-1), m_nLate(-1)
+		m_bLoop(false), m_bFresh(true), m_bPlaying(false), m_lVolume(0), m_lPan(0), m_fVolume(1.0f), m_fMin(1.0f), m_fMax(1e9f), m_nSlot(-1), m_nLate(-1),
+		m_bHeld(false)
 	{
 		m_3D.m_p = m_Listener.m_p = this;
 		m_aPan[0] = m_aPan[1] = 1.0f;
@@ -298,9 +331,6 @@ namespace
 		m_nOwnRate = m_nRate = d.lpwfxFormat->nSamplesPerSec;
 		m_nBytes -= m_nBytes % m_nAlign;
 		m_nFrames = m_nBytes / m_nAlign;
-		m_pData = (BYTE*)malloc(m_nBytes);
-		if (m_pData)
-			memset(m_pData, m_nBits == 8 ? 0x80 : 0, m_nBytes);
 		::Lock cLock(g_Mutex);
 		for (int i = 0; i < MAX_VOICES && m_nSlot < 0; ++i)
 			if (!g_apVoices[i])
@@ -317,6 +347,8 @@ namespace
 			::Lock cLock(g_Mutex);
 			g_apVoices[m_nSlot] = NULL;
 		}
+		if (m_bLent)
+			return;
 		if (m_nLate >= 0)
 			nolf2_late_end(this);
 		free(m_pData);
@@ -386,10 +418,17 @@ namespace
 		static float s_aIn[EAR_DELAY + BLOCK * 2];
 		float* const pIn = s_aIn + EAR_DELAY;
 		const bool b3D = (m_dwFlags & DSBCAPS_CTRL3D) && m_nChannels == 1;
+		if (m_bHeld)
+			return false;
+		if (!m_pData)
+		{
+			m_bPlaying = false;	// its memory was taken back
+			return false;
+		}
 		// Still being decoded: it waits for what this block may reach
 		if (m_nLate >= 0)
 		{
-			const DWORD nReady = nolf2_late_ready(m_nLate, this) / m_nAlign;
+			const DWORD nReady = nolf2_late_ready(m_nLate) / m_nAlign;
 			const DWORD nReach = (DWORD)(m_nPos >> 32) + BLOCK * 3 * (m_nRate / RATE + 1) + 1;	// 3: the most Doppler makes of it
 			if (nReady < m_nFrames && nReady < nReach)
 				return false;
@@ -635,9 +674,9 @@ namespace
 					return DSERR_BADFORMAT;
 			}
 			Buffer* p = new Buffer(*pDesc);
-			if (!p->m_bPrimary && (!p->m_pData || p->m_nSlot < 0))
+			if (!p->m_bPrimary && p->m_nSlot < 0)
 			{
-				nolf2_log("sound: no %s for a buffer of %u bytes", p->m_pData ? "voice" : "memory", (unsigned)pDesc->dwBufferBytes);
+				nolf2_log("sound: no voice for a buffer of %u bytes", (unsigned)pDesc->dwBufferBytes);
 				p->Release();
 				return DSERR_OUTOFMEMORY;
 			}
@@ -662,7 +701,7 @@ namespace
 bool nolf2_late_sound(void* pBuffer, const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nDst)
 {
 	Buffer* p = static_cast<Buffer*>(static_cast<IDirectSoundBuffer*>(pBuffer));
-	if (nDst > p->m_nBytes || p->m_nLate >= 0)
+	if (nDst > p->m_nBytes || p->m_nLate >= 0 || !p->Own())
 		return false;
 	const int n = nolf2_late_start(p, pFormat, pSrc, nSrc, p->m_pData, nDst);
 	Lock cLock(g_Mutex);
@@ -670,15 +709,40 @@ bool nolf2_late_sound(void* pBuffer, const WAVEFORMATEX* pFormat, const void* pS
 	return n >= 0;
 }
 
-bool nolf2_late_sound_share(void* pBuffer, const void* pSrc, size_t nBytes)
+bool nolf2_sound_lend(void* pBuffer, const void* pSrc, size_t nBytes)
 {
 	Buffer* p = static_cast<Buffer*>(static_cast<IDirectSoundBuffer*>(pBuffer));
-	if (nBytes > p->m_nBytes || p->m_nLate >= 0)
+	// (a buffer may be longer than its sound; 16-bit samples at an odd address
+	// can't be read in place)
+	if (p->m_bPrimary || p->m_pData || p->m_nLate >= 0 || nBytes < p->m_nBytes || (p->m_nBits == 16 && ((uintptr_t)pSrc & 1)))
 		return false;
-	const int n = nolf2_late_share(p, pSrc, nBytes, p->m_pData);
 	Lock cLock(g_Mutex);
-	p->m_nLate = n;
-	return n >= 0;
+	p->m_nLate = nolf2_late_find(pSrc);
+	p->m_pData = (BYTE*)pSrc;
+	p->m_bLent = true;
+	return true;
+}
+
+void nolf2_sound_hold(void* pBuffer, bool bHold)
+{
+	Lock cLock(g_Mutex);
+	static_cast<Buffer*>(static_cast<IDirectSoundBuffer*>(pBuffer))->m_bHeld = bHold;
+}
+
+void nolf2_sound_take_back(const void* pBlock)
+{
+	if (!pBlock)
+		return;
+	const size_t nBlock = malloc_usable_size(const_cast<void*>(pBlock));
+	Lock cLock(g_Mutex);
+	for (Buffer* p : g_apVoices)
+		if (p && p->m_bLent && p->m_pData >= (const BYTE*)pBlock && p->m_pData < (const BYTE*)pBlock + nBlock)
+		{
+			p->m_pData = NULL;
+			p->m_bLent = false;
+			p->m_nLate = -1;
+			p->m_bPlaying = false;
+		}
 }
 
 bool nolf2_mixer_start(void)

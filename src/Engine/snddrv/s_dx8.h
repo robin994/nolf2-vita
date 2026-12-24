@@ -251,6 +251,12 @@ public:
 	CStream*	m_pNext;
 	WaveFile*   m_pWaveFile;
 	int8		m_nEventNum;
+#ifdef NOLF2SRC_VITA
+	// Vita: what the streams' thread does before the stream is heard: a seek
+	// (-1: none) and the first samples
+	int32		m_nFirstSeek;
+	bool		m_bFirstFill;
+#endif
 };
 
 class CFileStream
@@ -452,6 +458,13 @@ private:
 	HANDLE				m_cThread_Handle;
 
 	CWinSync_CS			m_cCS_SoundThread;
+#ifdef NOLF2SRC_VITA
+	// Vita: held while a stream is decoded, instead of the one above, which the
+	// game's thread takes for any use of a stream. Taken before that one
+	CWinSync_CS			m_cCS_Decoding;
+	CStream*			m_pDecoding;
+	struct SStreamFree;
+#endif
 
 	CWinSync_Event		m_cEvent_SampleLoopActive;
 	CWinSync_Event		m_cEvent_StreamingActive;

@@ -1,26 +1,64 @@
-// winmm's RIFF reader (mmsystem.h) on the C library's files. One buffer per
-// file; the driver reads through it (mmioGetInfo, mmioAdvance).
+// winmm's RIFF reader (mmsystem.h). One buffer per file; the driver reads
+// through it (mmioGetInfo, mmioAdvance). The files are the game's archives,
+// opened by the game's thread for every sound that is streamed: they stay open,
+// and are read by position, since several sounds may play from one.
 
 #include <mmsystem.h>
 
-#include <stdio.h>
+#include "nolf2_read.h"
+
+#include <psp2/io/fcntl.h>
+
 #include <stdlib.h>
 #include <string.h>
 
 struct nolf2_mmio
 {
-	FILE* f;
+	struct Archive* p;
 	long nBufferPos;	// the file's position of aBuffer[0]
 	int nNext, nEnd;	// in aBuffer
 	char aBuffer[16 * 1024];
 };
 
+struct Archive
+{
+	char sName[260];
+	int fd, nUsers;
+};
+static Archive g_aArchives[4];
+
+static Archive* Open(const char* pszName)
+{
+	Archive* pFree = NULL;
+	if (strlen(pszName) >= sizeof(pFree->sName))
+		return NULL;
+	for (Archive& a : g_aArchives)
+	{
+		if (a.sName[0] && !strcmp(a.sName, pszName))
+		{
+			++a.nUsers;
+			return &a;
+		}
+		if (!a.nUsers && (!pFree || !a.sName[0]))
+			pFree = &a;
+	}
+	const int fd = pFree ? nolf2_read_open(pszName) : -1;
+	if (fd < 0)
+		return NULL;
+	if (pFree->sName[0])
+		nolf2_read_close(pFree->fd);
+	strcpy(pFree->sName, pszName);
+	pFree->fd = fd;
+	pFree->nUsers = 1;
+	return pFree;
+}
+
 static bool Fill(HMMIO h)
 {
 	h->nBufferPos += h->nEnd;
 	h->nNext = h->nEnd = 0;
-	const size_t n = fread(h->aBuffer, 1, sizeof(h->aBuffer), h->f);
-	h->nEnd = (int)n;
+	const int n = sceIoPread(h->p->fd, h->aBuffer, sizeof(h->aBuffer), h->nBufferPos);
+	h->nEnd = n > 0 ? n : 0;
 	return n > 0;
 }
 
@@ -28,17 +66,16 @@ extern "C" {
 
 HMMIO mmioOpen(LPSTR pszName, LPMMIOINFO, DWORD)
 {
-	FILE* f = fopen(pszName, "rb");
-	if (!f)
+	Archive* p = Open(pszName);
+	if (!p)
 		return NULL;
-	setvbuf(f, NULL, _IONBF, 0);
 	HMMIO h = (HMMIO)malloc(sizeof(nolf2_mmio));
 	if (!h)
 	{
-		fclose(f);
+		--p->nUsers;
 		return NULL;
 	}
-	h->f = f;
+	h->p = p;
 	h->nBufferPos = 0;
 	h->nNext = h->nEnd = 0;
 	return h;
@@ -46,7 +83,7 @@ HMMIO mmioOpen(LPSTR pszName, LPMMIOINFO, DWORD)
 
 MMRESULT mmioClose(HMMIO h, UINT)
 {
-	fclose(h->f);
+	--h->p->nUsers;
 	free(h);
 	return MMSYSERR_NOERROR;
 }
@@ -62,7 +99,7 @@ LONG mmioSeek(HMMIO h, LONG lOffset, int iOrigin)
 		h->nNext = (int)(lOffset - h->nBufferPos);
 		return lOffset;
 	}
-	if (fseek(h->f, lOffset, SEEK_SET) != 0)
+	if (lOffset < 0)
 		return -1;
 	h->nBufferPos = lOffset;
 	h->nNext = h->nEnd = 0;

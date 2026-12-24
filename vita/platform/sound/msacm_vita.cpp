@@ -331,13 +331,8 @@ namespace
 		std::vector<BYTE> aSrc;
 		size_t nUsed, nDst, nFrame;
 		BYTE* pDst;
-		// A second place for the same samples (nolf2_late_share), or NULL, and
-		// how many it has: whoever holds the lock brings it up to date
-		const void* pCopyOwner;
-		std::atomic<BYTE*> pCopy;
-		std::atomic<size_t> nCopied;
 
-		bool Left() { return nReady < nDst || (pCopy.load() && nCopied < nDst); }
+		bool Left() const { return nReady < nDst; }
 
 		// With the lock held
 		void Step()
@@ -347,16 +342,6 @@ namespace
 			size_t nOut = 0;
 			nUsed += DecodeMp3(pStream, aSrc.data() + nUsed, aSrc.size() - nUsed, pDst + nAt, nLeft < nFrame ? nLeft : nFrame, nOut);
 			nReady = nOut ? nAt + nOut : nDst;	// it can't end early: the count was the same loop's
-			Copy();
-		}
-		void Copy()
-		{
-			BYTE* const p = pCopy.load();
-			const size_t nFrom = nCopied, nTo = nReady;
-			if (!p || nFrom >= nTo)
-				return;
-			memcpy(p + nFrom, pDst + nFrom, nTo - nFrom);
-			nCopied = nTo;
 		}
 	};
 	enum { MAX_LATE = 32 };
@@ -385,10 +370,7 @@ namespace
 						LateLock cLock(l);
 						if (l.pOwner && l.Left())
 						{
-							if (l.nReady < l.nDst)
-								l.Step();
-							else
-								l.Copy();
+							l.Step();
 							bMore = true;
 						}
 					}
@@ -445,8 +427,6 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
 		l.nDst = nDst;
 		l.nFrame = (pFormat->nSamplesPerSec >= 32000 ? 1152 : 576) * pFormat->nChannels * 2;
 		l.nReady = 0;
-		l.pCopyOwner = NULL;
-		l.pCopy = NULL;
 		// Nothing here: who plays it waits for it, who reads it asks first
 		l.pOwner = pOwner;
 		sceKernelSignalSema(g_LateWake, 1);
@@ -455,30 +435,17 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
 	return -1;
 }
 
-int nolf2_late_share(const void* pOwner, const void* pSrc, size_t n, void* pDst)
+int nolf2_late_find(const void* p)
 {
 	for (int i = 0; i < MAX_LATE; ++i)
-	{
-		Late& l = g_aLate[i];
-		if (!l.pOwner || l.pDst != pSrc)
-			continue;
-		// Without the lock: its holder may have been put aside in the middle of
-		// a frame, on a core with more urgent things to do
-		if (l.nDst != n || l.nReady >= n || l.pCopy.load())
-			return -1;
-		l.pCopyOwner = pOwner;
-		l.nCopied = 0;
-		l.pCopy = (BYTE*)pDst;
-		sceKernelSignalSema(g_LateWake, 1);
-		return i;
-	}
+		if (g_aLate[i].pOwner && g_aLate[i].pDst == p && g_aLate[i].Left())
+			return i;
 	return -1;
 }
 
-size_t nolf2_late_ready(int n, const void* pOwner)
+size_t nolf2_late_ready(int n)
 {
-	Late& l = g_aLate[n];
-	return l.pCopy.load() && l.pCopyOwner == pOwner ? l.nCopied : l.nReady;
+	return g_aLate[n].nReady;
 }
 
 void nolf2_late_need(const void* p, size_t nBytes)
@@ -504,21 +471,7 @@ void nolf2_late_end(const void* pOwner)
 	if (!pOwner)
 		return;
 	for (Late& l : g_aLate)
-		if (l.pOwner && l.pCopy && (l.pOwner == pOwner || l.pCopyOwner == pOwner))
-		{
-			// The other goes on
-			LateLock cLock(l);
-			if (l.pOwner == pOwner)
-			{
-				l.Copy();
-				l.pDst = l.pCopy;
-				l.pOwner = l.pCopyOwner;
-			}
-			l.pCopy = NULL;
-			l.pCopyOwner = NULL;
-			return;
-		}
-		else if (l.pOwner == pOwner)
+		if (l.pOwner == pOwner)
 		{
 			LateLock cLock(l);
 			delete l.pStream;
