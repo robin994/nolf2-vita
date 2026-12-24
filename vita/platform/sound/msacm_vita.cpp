@@ -119,7 +119,7 @@ namespace
 	}
 
 	// --- IMA ADPCM, as in .wav files: blocks of a header and nibbles for each
-	// channel, 8 samples a turn
+	// channel, 8 samples a turn. With no pDst only counts them, as DecodeMp3
 
 	const short s_aStep[89] = {
 		7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
@@ -140,6 +140,12 @@ namespace
 			const size_t nSamples = 1 + nGroups * 8;
 			if (nDst - nOut < nSamples * nCh * 2)
 				break;
+			if (!pDst)
+			{
+				nOut += nSamples * nCh * 2;
+				i += nBlock;
+				continue;
+			}
 			short* pOut = (short*)(pDst + nOut);
 			for (size_t c = 0; c < nCh; ++c)
 			{
@@ -322,9 +328,14 @@ MMRESULT acmStreamConvert(HACMSTREAM h, LPACMSTREAMHEADER p, DWORD)
 
 namespace
 {
+	size_t Decode(HACMSTREAM h, const BYTE* p, size_t n, BYTE* pDst, size_t nDst, size_t& nOut)
+	{
+		return h->nDriver == DRIVER_MP3 ? DecodeMp3(h, p, n, pDst, nDst, nOut) : DecodeIma(h, p, n, pDst, nDst, nOut);
+	}
+
 	struct Late
 	{
-		SceKernelLwMutexWork Mutex;		// one frame's decoding
+		SceKernelLwMutexWork Mutex;		// one frame's (or IMA block's) decoding
 		std::atomic<const void*> pOwner;	// NULL: free
 		std::atomic<size_t> nReady;
 		nolf2_acm_stream* pStream;
@@ -340,7 +351,7 @@ namespace
 			Nolf2Prof cProf(NOLF2_PROF_DECODE);
 			const size_t nAt = nReady, nLeft = nDst - nAt;
 			size_t nOut = 0;
-			nUsed += DecodeMp3(pStream, aSrc.data() + nUsed, aSrc.size() - nUsed, pDst + nAt, nLeft < nFrame ? nLeft : nFrame, nOut);
+			nUsed += Decode(pStream, aSrc.data() + nUsed, aSrc.size() - nUsed, pDst + nAt, nLeft < nFrame ? nLeft : nFrame, nOut);
 			nReady = nOut ? nAt + nOut : nDst;	// it can't end early: the count was the same loop's
 		}
 	};
@@ -396,12 +407,15 @@ void nolf2_late_init()
 		nolf2_log("sound: no thread to decode with (0x%08x)", (unsigned)n);
 }
 
-size_t nolf2_mp3_size(const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nMost)
+size_t nolf2_late_size(const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nMost)
 {
 	nolf2_acm_stream s;
+	s.nDriver = DriverOf(pFormat->wFormatTag);
 	memcpy(&s.Src, pFormat, sizeof(WAVEFORMATEX));
+	if (s.nDriver != DRIVER_MP3 && (s.nDriver != DRIVER_IMA || pFormat->nBlockAlign <= 4 * pFormat->nChannels))
+		return 0;
 	size_t nOut = 0;
-	DecodeMp3(&s, (const BYTE*)pSrc, nSrc, NULL, nMost, nOut);
+	Decode(&s, (const BYTE*)pSrc, nSrc, NULL, nMost, nOut);
 	return nOut;
 }
 
@@ -418,7 +432,7 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
 		if (l.pOwner)
 			continue;
 		l.pStream = new nolf2_acm_stream;
-		l.pStream->nDriver = DRIVER_MP3;
+		l.pStream->nDriver = DriverOf(pFormat->wFormatTag);
 		memcpy(&l.pStream->Src, pFormat, sizeof(WAVEFORMATEX));
 		mp3dec_init(&l.pStream->Mp3);
 		l.aSrc.assign((const BYTE*)pSrc, (const BYTE*)pSrc + nSrc);
@@ -426,6 +440,8 @@ int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void
 		l.pDst = (BYTE*)pDst;
 		l.nDst = nDst;
 		l.nFrame = (pFormat->nSamplesPerSec >= 32000 ? 1152 : 576) * pFormat->nChannels * 2;
+		if (l.pStream->nDriver == DRIVER_IMA)
+			l.nFrame = (1 + (pFormat->nBlockAlign / (4 * pFormat->nChannels) - 1) * 8) * pFormat->nChannels * 2;
 		l.nReady = 0;
 		// Nothing here: who plays it waits for it, who reads it asks first
 		l.pOwner = pOwner;

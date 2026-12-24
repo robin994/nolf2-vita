@@ -1,5 +1,5 @@
 /*
- * nolf2_late.h: MP3 sounds decoded while they already play. A line of speech
+ * nolf2_late.h: MP3 and IMA ADPCM sounds decoded while they already play. A line of speech
  * takes tens of milliseconds to decode whole, so a thread on the core the game
  * leaves free does it, once for who plays it and for the lips that read it, many times faster than it is heard. The
  * samples are the same, by the same code (msacm_vita.cpp).
@@ -13,8 +13,8 @@
 /* Makes the thread, with the mixer's: it takes too long for a frame */
 void nolf2_late_init();
 /* The bytes the sound decodes to, no more than nMost; found without decoding */
-size_t nolf2_mp3_size(const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nMost);
-/* Decodes nDst bytes (nolf2_mp3_size) to pDst; the source is copied. pOwner is
+size_t nolf2_late_size(const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, size_t nMost);
+/* Decodes nDst bytes (nolf2_late_size) to pDst; the source is copied. pOwner is
  * what nolf2_late_end is called with, before the memory goes. Returns a
  * number from 0, or -1 if it can't: nothing is decoded then */
 int nolf2_late_start(const void* pOwner, const WAVEFORMATEX* pFormat, const void* pSrc, size_t nSrc, void* pDst, size_t nDst);

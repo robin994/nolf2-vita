@@ -3619,11 +3619,11 @@ S32	CDx8SoundSys::Init3DSampleFromFile( LH3DSAMPLE hS, void* pFile_image, S32 si
 		}
 
 #ifdef NOLF2SRC_VITA
-		// Vita: an MP3 is decoded while it plays, straight into the buffer
+		// Vita: the sound is decoded while it plays, straight into the buffer
 		// (nolf2_late.h); from here on only if that can't be done
-		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
+		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 || pWaveFormatEx->wFormatTag == WAVE_FORMAT_IMA_ADPCM )
 		{
-			const uint32 nBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+			const uint32 nBytes = nolf2_late_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
 			WAVEFORMATEX waveFormat = pcmWaveFormat;
 			waveFormat.nSamplesPerSec = siPlaybackRate;
 			waveFormat.nAvgBytesPerSec = waveFormat.nBlockAlign * waveFormat.nSamplesPerSec;
@@ -4228,11 +4228,11 @@ S32	CDx8SoundSys::InitSampleFromFile( LHSAMPLE hS, void* pFile_image, S32 siBloc
 		}
 
 #ifdef NOLF2SRC_VITA
-		// Vita: an MP3 is decoded while it plays, straight into the buffer
+		// Vita: the sound is decoded while it plays, straight into the buffer
 		// (nolf2_late.h); from here on only if that can't be done
-		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 )
+		if ( pWaveFormatEx->wFormatTag == WAVE_FORMAT_MPEGLAYER3 || pWaveFormatEx->wFormatTag == WAVE_FORMAT_IMA_ADPCM )
 		{
-			const uint32 nBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+			const uint32 nBytes = nolf2_late_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
 			WAVEFORMATEX waveFormat = pcmWaveFormat;
 			waveFormat.nSamplesPerSec = siPlaybackRate;
 			waveFormat.nAvgBytesPerSec = waveFormat.nBlockAlign * waveFormat.nSamplesPerSec;
@@ -4824,7 +4824,7 @@ S32	CDx8SoundSys::DecompressASI( void* pInData, U32 uiInSize, char* sFilename_ex
 #ifdef NOLF2SRC_VITA
 		// Vita: the same file as below, its samples decoded while they are
 		// asked for (nolf2_late.h; MemFreeLock ends it)
-		const uint32 nLateBytes = nolf2_mp3_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
+		const uint32 nLateBytes = nolf2_late_size( pWaveFormatEx, pSampleData, uiSampleDataSize, uiNumSampleBytes );
 		if( nLateBytes )
 		{
 			const uint32 nFormat = sizeof( WAVEFORMATEX ) - sizeof( pcmWaveFormat.cbSize ), nHead = 28 + nFormat;
