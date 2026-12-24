@@ -1,0 +1,29 @@
+# c02s01 from the start to its real exit (vita3k_run.py --input): into the estate,
+# the photograph (the action button held: the game takes the camera), the film, back
+# to the start and out, c02s02. God, poltergeist and SetPos: the level's chain only.
+0 900 state
+@level c02s01
+2 0.2 cross
+4 0.2 cross
+6 0 con cheat god
+6.5 0 con cheat poltergeist
+7 0 con ApplyWorldOffset 0
+10 0 con SetPos 1060 -590 720
+11 2.5 go=1200,720
+15 0 con SetPos -1236 -672 -466
+16 12 look=-1286,-672,-456
+18 9 square
+@after 32
+0 0.2 cross
+3 0.2 cross
+6 0.2 cross
+9 0.2 cross
+12 0.2 cross
+15 0.2 cross
+18 0 con SetPos 590 -628 -2458
+19 5 look=612,-628,-2484
+22 0.3 square
+24 0.3 square
+@level c02s02
+3 0.2 cross
+6 0 con GetPos

@@ -1727,8 +1727,9 @@ La copia della GPU è identica a quella del gioco in 103 controlli su 103 (Vita3
 della scena: è il primo disegno del mondo, che ricalcola i blocchi le cui luci sono
 cambiate all'inizio del livello. Ora i blocchi con le luci ferme da 10 fotogrammi si
 aggiornano prima, alla fine del fotogramma: uno alla volta, o fino a 4 ms se il mondo non
-è disegnato (`CD3D_RenderWorld::Nolf2FrameEnd`). **Provato su Vita3K, da misurare sulla
-Vita**: il log scrive quanti blocchi e quanti ms, se in un fotogramma superano 5 ms.
+è disegnato (`CD3D_RenderWorld::Nolf2FrameEnd`). Sulla Vita (`ne1`,
+`ne2`) il fotogramma passa da 140 a 116 e 113 ms: 84 e 79 di attesa della scena, 18 di
+invii (2 MB). Il log scrive quanti blocchi e quanti ms, se in un fotogramma superano 5 ms.
 
 Attenzione: `glMapNamedBuffer` di vitaGL scambia `GL_WRITE_ONLY` per la richiesta di
 memoria nuova; si usa `glMapNamedBufferRange`.
@@ -1748,10 +1749,18 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 - `tools/play/c01s02_save.txt`: un documento raccolto; salvataggio rapido tra una cassetta
   e l'altra, caricamento, e la seconda fa ancora scattare Hatori. Colpire un ninja lo
   uccide, i ninja uccidono il giocatore.
+- `c02s01` per intero (`tools/play/c02s01.txt`): ingresso nella tenuta, fotografia
+  dell'incontro, filmato, fuga, `c02s02` con i titoli di testa. Stessi aiuti di `c01s02`.
+  Il tasto azione va tenuto premuto: il gioco impugna la fotocamera e scatta.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»
   riporta all'inizio.
+- **Sulla Vita** (`sb1`, `sb2`, 24/12), `c01s02`: F6 ferma il gioco 0,8 s; F9 e la conferma
+  con il pad riportano a posizione, documento e ninja salvati in 21-23 s, anche in un
+  avvio nuovo del gioco. Il caricamento toglie `god`: il ninja uccide il giocatore fermo e
+  si apre il menu di caricamento, disegnato bene. Una foto (`shot`) ferma il gioco 3-4 s e
+  mangia i tasti che cadono lì.
 - `tools/play/c01s02_weapons.txt`: arma successiva e precedente, rinfodero.
   `tools/play/c01s02_body.txt`: un corpo perquisito (dà una munizione), sollevato,
   portato altrove e posato.
