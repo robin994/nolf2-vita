@@ -1,0 +1,119 @@
+# Chapter 4 in one game: c04s01 (package, two bombs), c04s02, c04s03 (bomb), c04s04, c04s05 (tape number, computer,
+# paper, the laundry chute), then c05s01 (262 s). Zhukov (5041) and the double agent (5033) are left out
+0 900 state
+@level c04s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 1264 178 -570
+11.2 3 look=1264,170,-628
+13 .3 square
+16 .2 cross
+18 .2 cross
+20 0 con SetPos 584 380 2370
+20.3 14 look=584,354,2438
+23 8 square
+35 0 con SetPos -160 110 -1130
+35.3 14 look=-160,114,-1188
+38 8 square
+50 0 con SetPos 1230 180 2880
+51 5 go=1330,2880
+@level c04s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -2138 -652 -2420
+12 5 go=-2138,-2320
+@level c04s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -1388 -930 -2570
+11.3 14 look=-1388,-928,-2628
+14 8 square
+26 0 con SetPos -3270 -1104 2470
+26.3 3 look=-3255,-1125,2532
+28.5 0.3 square
+30.5 6 go=-3270,2640
+@level c04s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -320 -400 -220
+12 4 go=-320,-90
+17 0 con SetPos -160 -96 -348
+18 5 go=-90,-348
+@level c04s05
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -61 310 590
+11.2 2.8 look=-61,300,639
+13.2 .3 square
+14 0 con SetPos 258 316 1005
+14.2 2.8 look=258,309,1057
+16.2 .3 square
+17 0 con SetPos 232 331 620
+17.2 2.8 look=232,323,667
+19.2 .3 square
+20 0 con SetPos 850 330 984
+20.2 4.5 look=787,328,984
+22.5 0.3 square
+27 0.2 cross
+42 0 con SetPos 762 330 925
+42.2 21 look=762,312,982
+54 .3 square
+56 .3 square
+58 .3 square
+60 .3 square
+62 .3 square
+66 .2 cross
+68 .2 cross
+74 0 con SetPos -145 20 -130
+75 5 go=-145,-30
+75.4 .3 cross
+76.6 .3 cross
+77.8 .3 cross
+92 .2 cross
+96 .2 cross
+100 .2 cross
+104 .2 cross
+@level c05s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+10 0 con ApplyWorldOffset 0

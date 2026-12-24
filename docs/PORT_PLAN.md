@@ -1775,6 +1775,13 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   si sposta se il pilota è sulla linea di tiro (`escort`, `@who`, `@gone`).
 - Il comando `god` si inverte: al cambio di livello passa il suo interruttore ma non
   l'invulnerabilità, quindi uno script deve contare quante volte lo dà.
+- **Capitolo 4 completo in una sola partita** (`tools/play/c04.txt`, 262 s, tre giri su tre),
+  fino al caricamento di `c05s01`: pacco nella baracca (scopre il secondo bersaglio, prima
+  nascosto), bombe (5036, 5037, 5038), base (5053), calcolatore di `c04s05` con la scelta a
+  menu fatta dal pad (freccia e croce, `clientpad.cpp`), stampa, allarme (5039) e fuga nello
+  scivolo della lavanderia, saltandoci dentro. Il numero del nastro è in uno a caso di tre
+  posti. Non provati: Zhukov (5041), l'agente doppio (5033), la cassaforte (5051). È partito
+  da `c04s01`, non dalla catena del capitolo 3.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»
