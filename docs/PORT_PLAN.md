@@ -1707,8 +1707,10 @@ Sulla Vita, `c12s01`, giri alternati e allineati, tratto pesante di 4 s:
 senza crash anche in `c01s01`, `c04s03` e `c07s01`: Vita3K non segnala gli accessi non
 allineati, quindi una build nuova va provata sulla console in più livelli.
 
-Aperto: in `c03s01`, 2 s dopo l'inizio, un fotogramma resta 10-11 aggiornamenti (0,18 s),
-con e senza profilo (`nb1`-`nb4`); in `sn1` e `sn2` non c'era.
+Aperto: in `c03s01`, 2 s dopo l'inizio, quando finisce la scena introduttiva, un
+fotogramma resta 10-11 aggiornamenti (0,18 s), con e senza profilo (`nb1`-`nb4`). Non è
+nuovo: in `mu3` e `mu4` lì c'erano 474 e 150 ms. Il contatore dello schermo scartava le
+attese da 20 aggiornamenti in su, quindi quello scatto non compariva; ora le segna.
 
 Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 

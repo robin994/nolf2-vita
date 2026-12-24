@@ -153,7 +153,7 @@ int __wrap_sceDisplaySetFrameBuf(const SceDisplayFrameBuf* p, SceDisplaySetBufSy
 	const int nNow = sceDisplayGetVcount(), n = nNow - s_nLast;
 	s_nLast = nNow;
 	++s_aStay[n < 1 ? 0 : n > 3 ? 3 : n];
-	if (n > 1 && n < 20)
+	if (n > 1 && n < 600)
 		nolf2_log("screen: a frame stayed %d refreshes, at %.3f s", n, sceKernelGetProcessTimeWide() / 1000000.0);
 	if (++s_nFlips == 600)
 	{

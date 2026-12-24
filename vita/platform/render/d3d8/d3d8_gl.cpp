@@ -2007,7 +2007,9 @@ namespace
 			Capture(g_nFrame);
 		const uint64_t nStart = Now();
 		vglSwapBuffers(GL_FALSE);
+		const uint64_t nSwapped = Now();
 		ChooseScreen();
+		const size_t nFreed = g_FreeTextures.size() + g_FreeBuffers.size();
 		for (size_t i = 0; i < g_FreeTextures.size(); ++i)
 		{
 			if (g_FreeTextures[i]->nFramebuffer)
@@ -2029,7 +2031,18 @@ namespace
 		g_FreeBuffers.clear();
 		DoBlocks();
 		CheckError("present");
-		g_Sum.nPresent += Now() - nStart;
+		const uint64_t nEnd = Now();
+		g_Sum.nPresent += nEnd - nStart;
+		// What a hitch is made of: this thread's last frame, from a present to the next
+		static uint64_t s_nLast;
+		static Counts s_Then;
+		if (s_nLast && nEnd - s_nLast > 40000)
+			nolf2_log("d3d8: frame %u took the drawing thread %.1f ms: uploads %.1f (%u KB), compiling %.1f, swap %.1f, after it %.1f (%u freed)",
+				g_nFrame, (nEnd - s_nLast) / 1000.0f, (g_Sum.nUpload - s_Then.nUpload) / 1000.0f,
+				(g_Sum.nTexBytes + g_Sum.nBufBytes - s_Then.nTexBytes - s_Then.nBufBytes) >> 10,
+				(g_Sum.nCompile - s_Then.nCompile) / 1000.0f, (nSwapped - nStart) / 1000.0f, (nEnd - nSwapped) / 1000.0f, (unsigned)nFreed);
+		s_nLast = nEnd;
+		s_Then = g_Sum;
 		if (c.bReport)
 		{
 			SaveStates();
@@ -2064,6 +2077,7 @@ namespace
 			if (g_bCheckState)
 				fprintf(g_pLog, "%u state check: %u draws differ since the start; pointers kept %u, wrong %u\n", g_nFrame, c.nStateErrors, g_nKept, g_nKeptWrong);
 			memset(&g_Sum, 0, sizeof(g_Sum));	// no flush: the card takes longer than a frame
+			s_Then = g_Sum;
 		}
 		sceKernelSignalSema(g_Frames, 1);
 	}
