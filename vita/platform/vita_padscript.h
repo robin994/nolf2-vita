@@ -46,6 +46,7 @@
 #include <string.h>
 #ifdef __PLAYER_MGR_H__
 #include "TargetMgr.h"
+#include "GadgetTargetFX.h"
 #endif
 
 // The renderer takes a picture when this changes

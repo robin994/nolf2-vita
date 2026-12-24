@@ -95,7 +95,7 @@
     "c03s01": {
       "vita3k": "ok",
       "vita": "ok",
-      "nota": "Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12). Obiettivi: completato il primo su Vita3K; bomba e uscita verso c03s04 provate; mancano capanno e due bombe."
+      "nota": "Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12). Su Vita3K completati tutti gli obiettivi del livello, uscita vera verso c03s04."
     },
     "c03s03": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a c03 arrivano alle loro uscite vere. c03s01 è provato in parte. Dagli altri in poi nessun livello è mai stato completato.",
+    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a c03s01 sono completi fino alle loro uscite vere. Dai successivi in poi nessun livello è mai stato completato.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
@@ -388,6 +388,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-24",
+      "c03s01 completato su Vita3K: radio, capanno, le tre bombe del ponte, uscita verso c03s04. Le bombe che non rispondevano erano una posizione sbagliata della prova, non un difetto del port."
+    ],
     [
       "2026-12-24",
       "c02s01 completato su Vita3K fino all'uscita vera, con fotografia e filmato. Salvataggi con nome e caricamento dal menu di pausa, con i soli tasti della Vita. Sulla Vita, scatto di c03s01 da 140 a 113-116 ms. Salvataggio e caricamento rapido verificati sulla Vita, anche dopo un riavvio."

@@ -87,6 +87,56 @@
 		return (unsigned char)(128 + 127 * (f > 1.0f ? 1.0f : f < -1.0f ? -1.0f : f));
 	}
 
+	// The gadget targets near the player, and what the eye's ray meets first
+	void PadBot_Gadgets(const LTVector& vMe)
+	{
+		CSpecialFXList* pList = g_pGameClientShell->GetSFXMgr()->GetFXList(SFX_GADGETTARGET_ID);
+		bool bAny = false;
+		for (int i = 0; pList && i < pList->GetSize(); i++)
+		{
+			CGadgetTargetFX* p = (CGadgetTargetFX*)(*pList)[i];
+			if (!p || !p->GetServerObj())
+				continue;
+			LTVector v, vDims;
+			g_pLTClient->GetObjectPos(p->GetServerObj(), &v);
+			if ((v - vMe).Mag() > 300.0f)
+				continue;
+			uint32 nFlags = 0, nUser = 0;
+			g_pPhysicsLT->GetObjectDims(p->GetServerObj(), &vDims);
+			g_pCommonLT->GetObjectFlags(p->GetServerObj(), OFT_Flags, nFlags);
+			g_pCommonLT->GetObjectFlags(p->GetServerObj(), OFT_User, nUser);
+			nolf2_log("gadget: type %d at %.0f %.0f %.0f dims %.0f %.0f %.0f, on %d, flags %x user %x", (int)p->GetType(),
+				v.x, v.y, v.z, vDims.x, vDims.y, vDims.z, p->IsPowerOn() ? 1 : 0, (unsigned)nFlags, (unsigned)nUser);
+			bAny = true;
+		}
+		if (!bAny)
+			return;
+		LTRotation r;
+		IntersectQuery q;
+		IntersectInfo i;
+		g_pLTClient->GetObjectPos(g_pPlayerMgr->GetCamera(), &q.m_From);
+		g_pLTClient->GetObjectRotation(g_pPlayerMgr->GetCamera(), &r);
+		q.m_To = q.m_From + r.Forward() * 1000.0f;
+		q.m_Flags = INTERSECT_OBJECTS | IGNORE_NONSOLID;
+		// Not the player's own body
+		CCharacterFX* pMe = g_pGameClientShell->GetSFXMgr()->GetCharacterFX(g_pLTClient->GetClientObject());
+		HOBJECT aMine[] = { g_pLTClient->GetClientObject(), g_pPlayerMgr->GetMoveMgr()->GetObject(), pMe ? pMe->GetHitBox() : NULL, NULL };
+		q.m_FilterFn = ObjListFilterFn;
+		q.m_pUserData = aMine;
+		if (g_pLTClient->IntersectSegment(&q, &i))
+		{
+			LTVector v(0.0f, 0.0f, 0.0f), vDims(0.0f, 0.0f, 0.0f);
+			uint32 nType = 0, nUser = 0;
+			g_pLTClient->GetObjectPos(i.m_hObject, &v);
+			g_pPhysicsLT->GetObjectDims(i.m_hObject, &vDims);
+			g_pCommonLT->GetObjectType(i.m_hObject, &nType);
+			g_pCommonLT->GetObjectFlags(i.m_hObject, OFT_User, nUser);
+			nolf2_log("eye: %.0f %.0f %.0f meets %.0f %.0f %.0f: object type %u at %.0f %.0f %.0f dims %.0f %.0f %.0f user %x",
+				q.m_From.x, q.m_From.y, q.m_From.z, i.m_Point.x, i.m_Point.y, i.m_Point.z, (unsigned)nType,
+				v.x, v.y, v.z, vDims.x, vDims.y, vDims.z, (unsigned)nUser);
+		}
+	}
+
 	int PadBot_Count(IDList* p) { return p ? (int)p->m_IDArray.size() : -1; }
 
 	void PadBot_Line(const PadScriptLine& l, SceCtrlData* pCtrl, float fTotal)
@@ -116,6 +166,7 @@
 				PadBot_Count(s->GetObjectives()), PadBot_Count(s->GetCompletedObjectives()), PadBot_Count(s->GetOptionalObjectives()),
 				s->GetIntelList() ? (int)s->GetIntelList()->GetCount() : -1, pTarget ? pTarget->GetTargetString() : "",
 				pEnemy ? fEnemy : -1.0f, vEnemy.x, vEnemy.y, vEnemy.z, pEnemy && pEnemy->IsUnconscious() ? " asleep" : "");
+			PadBot_Gadgets(v);
 			return;
 		}
 		LTVector v;

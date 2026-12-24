@@ -1755,11 +1755,11 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 - `c02s02` (`tools/play/c02s02.txt`): il filmato dei titoli dura 160 s, poi il riepilogo di
   missione aspetta un tasto; il filmato di `c03` (circa 5 minuti, si salta) porta a
   `c03s01`. La storia è quindi continua da `c01` all'inizio di `c03s01`.
-- `c03s01` **in parte** (`tools/play/c03s01.txt`): generatore, radio (primo obiettivo
-  completato), saldatore nel capanno, una bomba piazzata, uscita verso `c03s04`. Mancano:
-  la busta nel capanno (`Intelligence Map`), che fa comparire chiavi e nota (il secondo
-  obiettivo vuole tre oggetti), e le bombe sugli altri due piloni (`Bombable02`, `03`: il
-  gioco non propone «plant bomb» da nessuna delle posizioni provate; causa da trovare).
+- `c03s01` completo (`tools/play/c03s01.txt`): generatore e radio, nel capanno la busta
+  (che attiva da sola nota e chiavi) e il saldatore, le tre bombe del ponte, uscita verso
+  `c03s04`. Le bombe che non rispondevano non erano un difetto del port: stanno sotto una
+  trave che finisce a quota 640 e il punto di vista era sopra. Lo strumento di prova ora
+  scrive gli oggetti da gadget vicini (`gadget:`) e che cosa incontra lo sguardo (`eye:`).
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

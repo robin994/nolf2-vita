@@ -1,5 +1,6 @@
-# c03s01, in part: generator, radio, the welder in the shed, one bomb of three, the
-# exit to c03s04. Missing: the envelope, keys and note, two bombs (docs/PORT_PLAN.md)
+# c03s01 to its real exit (c03s04): generator, radio; in the shed the envelope (which
+# also gives the note and the keys) and the welder; the bridge's three bombs. The bombs
+# sit under a beam that ends at 640: aim at them from below it.
 0 900 state
 @level c03s01
 2 0.2 cross
@@ -17,16 +18,29 @@
 25 4 look=-2258,971,940
 27 0.3 square
 @after 42
-0 0 con SetPos -3250 950 1490
-1 3 look=-3250,919,1544
-3 0.4 square
-6 0.3 cross
-8 0.3 cross
-10 0 con SetPos -15444 620 870
-11 9 look=-15444,584,912
-12 8 square
-24 0 con SetPos -22200 1950 -1850
-26 4 go=-22200,-2150
+0 0 con SetPos -3340 950 1400
+0.5 4 look=-3374,954,1424
+2.5 0.3 square
+3.2 0.3 square
+5 0.3 cross
+7 0.3 cross
+9 0.3 cross
+11 0 con SetPos -3250 950 1490
+12 3 look=-3250,919,1544
+14 0.4 square
+17 0.3 cross
+19 0.3 cross
+21 0 con SetPos -15444 620 870
+21.5 9 look=-15444,584,912
+22.5 7 square
+31 0 con SetPos -15956 580 865
+31.5 9 look=-15956,584,912
+32.5 7 square
+41 0 con SetPos -14732 580 912
+41.5 9 look=-14676,584,912
+42.5 7 square
+51 0 con SetPos -22200 1950 -1850
+53 4 go=-22200,-2150
 @level c03s04
 3 0.2 cross
 6 0 con GetPos
