@@ -1,0 +1,8 @@
+# c02s02, the titles' film, to the end; the mission's summary (cross), c03's film (cross skips it), c03s01
+0 900 state
+@level c02s02
+178 0.3 cross
+184 0.3 cross
+190 0.3 cross
+196 0.3 cross
+202 0.3 cross

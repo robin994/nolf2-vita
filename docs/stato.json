@@ -80,12 +80,12 @@
     "c02s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Filmato dei titoli e riepilogo di missione: si prosegue verso c03."
     },
     "c03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Filmato di circa 5 minuti, che si può saltare: porta a c03s01."
     },
     "c03s02": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: il capitolo 1 e c02s01 arrivano alle loro uscite vere, su Vita3K e con aiuti di prova. Gli altri livelli non sono mai stati completati.",
+    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a c03 arrivano alle loro uscite vere, fino all'inizio di c03s01. Da lì in poi nessun livello è mai stato completato.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",

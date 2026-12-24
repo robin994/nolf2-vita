@@ -1752,6 +1752,9 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 - `c02s01` per intero (`tools/play/c02s01.txt`): ingresso nella tenuta, fotografia
   dell'incontro, filmato, fuga, `c02s02` con i titoli di testa. Stessi aiuti di `c01s02`.
   Il tasto azione va tenuto premuto: il gioco impugna la fotocamera e scatta.
+- `c02s02` (`tools/play/c02s02.txt`): il filmato dei titoli dura 160 s, poi il riepilogo di
+  missione aspetta un tasto; il filmato di `c03` (circa 5 minuti, si salta) porta a
+  `c03s01`. La storia è quindi continua da `c01` all'inizio di `c03s01`.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»
