@@ -151,6 +151,7 @@ private:
 	float					m_aSides[11][4];
 	float					m_aClip[4][4];
 	RECT					m_Area;
+	float					m_aAreaAt[4];	// the same from -1 to 1: left, bottom, right, top
 	float					m_fX0, m_fY0, m_fX1, m_fY1;
 #endif
 	//the position of the projector for culling

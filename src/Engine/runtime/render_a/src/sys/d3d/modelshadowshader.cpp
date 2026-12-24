@@ -486,6 +486,13 @@ void CModelShadowShader::SetScreenArea(const RECT& Area)
 	nolf2_r_region(&m_Area);
 	m_fX0 = m_fY0 = 1e9f;
 	m_fX1 = m_fY1 = -1e9f;
+	D3DVIEWPORT8 View;
+	PD3DDEVICE->GetViewport(&View);
+	const float fWide = 2.0f / View.Width, fHigh = 2.0f / View.Height;
+	m_aAreaAt[0] = (Area.left - (LONG)View.X) * fWide - 1.0f;
+	m_aAreaAt[1] = 1.0f - (Area.bottom - (LONG)View.Y) * fHigh;
+	m_aAreaAt[2] = (Area.right - (LONG)View.X) * fWide - 1.0f;
+	m_aAreaAt[3] = 1.0f - (Area.top - (LONG)View.Y) * fHigh;
 
 	D3DXMATRIX mView, mProj;
 	PD3DDEVICE->GetTransform(D3DTS_VIEW, &mView);
@@ -542,8 +549,16 @@ bool CModelShadowShader::GatherShown(const uint16* pIndices, const SRBVertex* pV
 			pIndices = pEnd;
 			continue;
 		}
+		int nSmall = -1;	// whether the box is small on the screen: not known yet
 		for (; pIndices < pEnd; pIndices += 3)
 		{
+			// (three triangles on: the vertices are seldom in the cache)
+			if (pAll - pIndices >= 12)
+			{
+				__builtin_prefetch(&pVertices[pIndices[9]].m_vPos);
+				__builtin_prefetch(&pVertices[pIndices[10]].m_vPos);
+				__builtin_prefetch(&pVertices[pIndices[11]].m_vPos);
+			}
 			const LTVector* v[3] = { &pVertices[pIndices[0]].m_vPos, &pVertices[pIndices[1]].m_vPos, &pVertices[pIndices[2]].m_vPos };
 			// Wholly past one of the sides: most are
 			uint32 nCut = 0;
@@ -568,6 +583,44 @@ bool CModelShadowShader::GatherShown(const uint16* pIndices, const SRBVertex* pV
 				const LTVector vNormal = (*v[2] - *v[0]).Cross(*v[1] - *v[0]);
 				if (fabsf(vNormal.Dot(m_vTransBSphereCenter - *v[0])) > m_fBSphereRad * vNormal.Mag() || m_ProjectorPlane.Normal().Dot(vNormal) > 0.01f)
 					continue;
+			}
+			// Cutting the triangle only tells how much of the screen to draw on. For
+			// a box that is small there, the box tells it well enough: past the
+			// shadow's sides the GPU multiplies by one
+			if (nSmall < 0)
+			{
+				nSmall = 0;
+				float aAt[4], aHalf[4];
+				for (int n = 0; n < 4; ++n)
+				{
+					aAt[n] = m_aClip[n][0] * vAt.x + m_aClip[n][1] * vAt.y + m_aClip[n][2] * vAt.z + m_aClip[n][3];
+					aHalf[n] = fabsf(m_aClip[n][0]) * vHalf.x + fabsf(m_aClip[n][1]) * vHalf.y + fabsf(m_aClip[n][2]) * vHalf.z;
+				}
+				const float w0 = aAt[3] - aHalf[3], w1 = aAt[3] + aHalf[3];
+				if (w0 > 1e-3f * w1)
+				{
+					const float d0 = 1.0f / w0, d1 = 1.0f / w1;
+					float x0 = aAt[0] - aHalf[0], x1 = aAt[0] + aHalf[0], y0 = aAt[1] - aHalf[1], y1 = aAt[1] + aHalf[1];
+					x0 = LTMAX(x0 * (x0 < 0.0f ? d0 : d1), m_aAreaAt[0]);
+					y0 = LTMAX(y0 * (y0 < 0.0f ? d0 : d1), m_aAreaAt[1]);
+					x1 = LTMIN(x1 * (x1 > 0.0f ? d0 : d1), m_aAreaAt[2]);
+					y1 = LTMIN(y1 * (y1 > 0.0f ? d0 : d1), m_aAreaAt[3]);
+					// (off the shadow's area altogether: the cutting sees to it)
+					if (x0 < x1 && y0 < y1 && (x1 - x0) * (y1 - y0) <= 0.08f)
+					{
+						nSmall = 1;
+						m_fX0 = LTMIN(m_fX0, x0);
+						m_fX1 = LTMAX(m_fX1, x1);
+						m_fY0 = LTMIN(m_fY0, y0);
+						m_fY1 = LTMAX(m_fY1, y1);
+					}
+				}
+			}
+			if (nSmall)
+			{
+				Gather.Add(pIndices, 3, nOffset, nStartVert, nVerts);
+				++nKept;
+				continue;
 			}
 			// The part inside
 			LTVector aPoly[2][16];
