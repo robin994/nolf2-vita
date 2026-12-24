@@ -1579,8 +1579,75 @@ Restavano in `c07s01`, con la diagnostica (`md1`):
 - a 84,7 s: 25,7 ms per la prima domanda su `custom\chars\snd\player`. Ora una
   cartella dentro una che manca manca anche lei.
 
-Queste due correzioni sono provate su Vita3K, **sulla Vita non ancora**.
+Sulla Vita (`me2`, `mf2`, `mh3`) il gruppo dell'angolo non c'è più: in `c07s01`
+resta un solo fotogramma da 2 aggiornamenti per giro, verso 76 s.
 
-Altri ritardi aperti: `c01s01`, ogni 2 s, gioco 7 ms e attesa della GPU 4-9 ms
-(17,8 ms, visibile raramente); animazione di un `CAIHuman` sul server, 4 ms;
-`c12s01` da rimisurare nel gioco giocato.
+### Texture e lightmap mandate alla GPU al caricamento
+
+`c12s01`, gioco giocato: un fotogramma fermo da 3 a 7 aggiornamenti verso 81-83 s.
+Causa: le lightmap nascono al primo disegno del mondo, dopo il precaricamento, e
+ogni texture andava alla GPU quando si vedeva la prima volta.
+
+Ora, a fine precaricamento, `nolf2_level_ready` lega il mondo e
+`nolf2_r_textures` manda tutte le texture in attesa, lasciando liberi 16 MB. La
+superficie delle dissolvenze si crea una volta sola.
+
+| | scatti più lunghi prima | ora (`mh1`-`mh4`) |
+|---|---|---|
+| `c12s01` | 7, 3, 4, 5, 3 aggiornamenti (cinque giri) | nessuno oltre 2 (8 e 3 da 2 nei due giri) |
+| `c07s01` | uno da 2 | uno da 2 |
+| `c01s01` | nessuno | nessuno |
+
+Texture spedite durante il gioco: 0 KB (2,8 KB per fotogramma in un tratto di
+`c07s01`). Costo: circa 1 s in più al caricamento di `c12s01`; restano 42,6 MB di
+memoria della GPU in `c12s01`, 60 in `c07s01`, 55 in `c01s01`. La VRAM in `c12s01`
+finisce: se questo rallenti la GPU non è misurato.
+
+### Animazioni cercate per nome
+
+`c12s01`: 4,2 ms sul server ogni volta che un personaggio arriva a un oggetto da
+usare. `ResetAnimationContext` cerca per nome tutte le animazioni, anche quelle
+che il modello non ha, confrontando le stringhe una a una. Ora `Model::FindAnim`
+usa una tabella. Confronto con la ricerca di prima su Vita3K: 35.000 ricerche,
+nessuna diversa. Sulla Vita i fotogrammi con il server oltre 8 ms passano da 9 a 0
+(`mi4`, `mi5`; massimo 7,1 ms).
+
+Attenzione nei confronti: il livello si carica prima e la scena si sposta di circa
+0,6 s, quindi alla stessa ora si vedono personaggi diversi. Confrontare le
+posizioni nelle righe `state:`, non solo i tempi.
+
+Provata e scartata una coda diversa per la ricerca dei percorsi: stessi risultati,
+nessun guadagno (costa al massimo 0,3 ms).
+
+### Ombre proiettate
+
+Nella scena affollata di `c12s01` il thread del backend superava 16,7 ms. Nei
+fotogrammi in ritardo (`ml2`): 17,4 ms, di cui mondo 5,7, ombre 4,1, modelli 3,3,
+trasparenze 2,6. Le ombre tagliavano ogni triangolo solo per sapere su quanto
+schermo disegnare. Ora, se la scatola dei 16 triangoli è piccola sullo schermo,
+basta la scatola; fuori dai lati dell'ombra la GPU moltiplica per uno. In più i
+vertici vengono chiesti in anticipo alla memoria.
+
+- Tempo della raccolta sulla Vita, prova isolata: da 231 a 169 ms ogni 20.000
+  sezioni in `c12s01`, da 288 a 220 ogni 60.000 in `c01s01`. L'area data alla GPU
+  cresce del 17% e del 33%.
+- Vita3K, 520.000 sezioni: nessun triangolo perso, il rettangolo contiene sempre
+  quello di prima.
+- Provata e scartata una versione NEON: stessi risultati, più lenta sulla Vita.
+
+`c12s01`, 62-72 s, scene uguali, un giro per riga:
+
+| | fotogrammi in ritardo | attese del backend oltre 1 ms |
+|---|---|---|
+| prima (`mi4`) | 38 | 25 |
+| ora (`mo2`) | 4 | 0 |
+| prima, con diagnostica (`ml2`) | 46 | 25 |
+| ora, con diagnostica (`mo1`) | 15 | 1 |
+
+`c01s01` (`mo3`) non cambia. Le immagini non sono state confrontate: Vita3K non le
+cattura.
+
+Aperti: in `c12s01` il backend resta vicino al limite e dopo i primi secondi due
+fotogrammi da 2 aggiornamenti (`mo2`); molti suoni avviati insieme (7-17 ms); porte
+girevoli (2,5 ms mentre si muovono); `c01s01`, ogni 2 s, gioco 7 ms e attesa della
+GPU 4-9 ms; `c07s01`, un fotogramma verso 76 s.
