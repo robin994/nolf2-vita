@@ -1,0 +1,19 @@
+# c01s02: a ninja shot, its body searched, lifted, carried and put down
+0 900 state
+@level c01s02
+2 0.2 cross
+4 0.2 cross
+6 0 con cheat god
+6.5 0 con cheat poltergeist
+7 0 con ApplyWorldOffset 0
+9 0 con SetPos -760 530 1184
+12 0.2 r
+13 0.2 r
+14 0.2 r
+10 5 enemy
+18 0 con SetPos -860 520 1130
+18.5 5 look=-904,470,1112
+20 3 square
+26 0.3 right
+30 1.5 ly=0
+34 0.3 right

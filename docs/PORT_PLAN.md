@@ -1712,6 +1712,21 @@ fotogramma resta 10-11 aggiornamenti (0,18 s), con e senza profilo (`nb1`-`nb4`)
 nuovo: in `mu3` e `mu4` lì c'erano 474 e 150 ms. Il contatore dello schermo scartava le
 attese da 20 aggiornamenti in su, quindi quello scatto non compariva; ora le segna.
 
+Il log ora dice di che cosa è fatto un fotogramma lungo del thread di disegno: in quello
+(`nc1`, `nc2`: 167-169 ms) partono 5,5 MB verso la GPU, 40 ms. Due cause, corrette:
+
+- i vertici del mondo e dei modelli partivano al primo disegno, tutti insieme al cambio
+  di inquadratura. Ora partono durante il caricamento, come le texture;
+- quando cambia una luce del livello il gioco riscrive i vertici di pochi blocchi, ma
+  bloccava tutto il buffer e ripartivano 2,2 MB. Ora partono solo i pezzi scritti
+  (`D3DLOCK_NOOVERWRITE`). Vale per ogni luce che si accende, si spegne o lampeggia.
+
+Su Vita3K quel fotogramma invia 2,0 MB invece di 5,5, e la copia della GPU è identica a
+quella del gioco in 103 controlli su 103 (`c03s01`, `c04s03`, `c07s01`). Gli altri 130 ms
+non sono ancora spiegati. **Da misurare sulla Vita.** Attenzione: `glMapNamedBuffer` di
+vitaGL scambia `GL_WRITE_ONLY` per la richiesta di memoria nuova; si usa
+`glMapNamedBufferRange`.
+
 Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 
 ### Il capitolo 1 dalle uscite vere (Vita3K)
@@ -1727,5 +1742,8 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 - `tools/play/c01s02_save.txt`: un documento raccolto; salvataggio rapido tra una cassetta
   e l'altra, caricamento, e la seconda fa ancora scattare Hatori. Colpire un ninja lo
   uccide, i ninja uccidono il giocatore.
+- `tools/play/c01s02_weapons.txt`: arma successiva e precedente, rinfodero.
+  `tools/play/c01s02_body.txt`: un corpo perquisito (dà una munizione), sollevato,
+  portato altrove e posato.
 - **Corretto:** una domanda sopra il gioco (quella del caricamento rapido) non riceveva i
   tasti, che andavano al personaggio: non si poteva chiudere.

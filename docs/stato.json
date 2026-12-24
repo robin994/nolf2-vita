@@ -18,7 +18,7 @@
     [
       "Comandi",
       "parziale",
-      "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu, sparare e uccidere, aprire oggetti, raccogliere un documento. Da provare: cambio arma, gadget, trasporto dei corpi."
+      "Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu, sparare e uccidere, cambiare arma, aprire oggetti, raccogliere un documento, perquisire e spostare un corpo. Da provare: i gadget."
     ],
     [
       "Suono e voci",
@@ -343,7 +343,7 @@
   "aperti": [
     "Finire la partita dall'inizio alla fine: solo il capitolo 1 (c01, c01s01, c01s02) arriva alle sue uscite vere, su Vita3K e con aiuti di prova. Gli altri livelli non sono mai stati completati.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
-    "c03s01: uno scatto da 0,18 s circa 2 s dopo l'inizio, quando finisce la scena introduttiva. C'era già, e prima durava circa 0,6 s. Causa da trovare.",
+    "c03s01: uno scatto da 0,17 s quando finisce la scena introduttiva. C'era già, e prima durava circa 0,6 s. Trovata una parte della causa (5,5 MB inviati alla GPU in un colpo) e ridotta a 2,0 MB: da misurare sulla Vita.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
     "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",
@@ -387,6 +387,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-24",
+      "I vertici partono verso la GPU durante il caricamento, e una luce che cambia non rimanda più tutto il mondo. Provato su Vita3K, non ancora sulla console. Provati anche cambio arma, perquisizione e trasporto dei corpi."
+    ],
     [
       "2026-12-24",
       "Capitolo 1 percorso dalle sue uscite vere su Vita3K, fino a c02s01, con tutti gli obiettivi di c01s02. Corretta una finestra di conferma che non rispondeva ai tasti."
