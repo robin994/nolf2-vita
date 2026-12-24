@@ -24,6 +24,13 @@
 //     look=X,Y,Z   the right stick aims there
 //     enemy        the right stick aims at the nearest living character;
 //                  enemy=N: only one within N units
+//     follow       walks to that character, stops beside it, looks at its
+//                  face; follow=N: only within N units. Both take a model's
+//                  name after N: enemy=400,Pilot
+//     defend=N,NAME  shoots whoever is in sight within N units but NAME;
+//                  with nobody in sight, follows NAME
+//     escort=N,NAME  the same, talks to NAME when it can be talked to, and
+//                  is put beside it when it cannot be reached on foot
 //     state        logs the player's state once a second, and the level's
 //                  commands as they run (CommandMgr.cpp)
 // A line starting with @ begins a section: the lines after it count their
@@ -34,6 +41,8 @@
 //     @near X Z R   the player is within R units
 //     @after N      N seconds have passed in the section before
 //     @clear R      nobody living is within R units
+//     @who NAME X Z R  that model's character is within R units of there
+//     @gone NAME    there is no such character
 //
 // ------------------------------------------------------------------------- //
 
@@ -57,6 +66,7 @@ extern "C" unsigned char g_aNolf2Script[512];
 // engine's reader follows
 extern "C" float g_aNolf2Section[64];
 extern "C" int g_nNolf2Section;
+extern "C" int g_nNolf2Fire;		// vita_padbot.h holds: 1 the right trigger, 2 square
 extern "C" int g_nNolf2Trace;
 extern "C" void nolf2_log(const char* fmt, ...);
 
@@ -71,9 +81,10 @@ namespace
 		bool bShot;
 		int nKey;
 		int nSection;
-		char nLook;				// vita_padbot.h: 1 a point, 2 a character
+		char nLook;				// vita_padbot.h: 1 a point, 2 a character, 3 following it, 4 defending it, 5 escorting it
 		bool bGo, bState;
 		float aGo[2], aLook[3], fEnemy;
+		char aWho[24];
 		char aConsole[100];
 	};
 
@@ -151,8 +162,18 @@ namespace
 				{
 					l.nLook = 2;
 					l.fEnemy = 1e9f;
-					sscanf(p + 5, "=%f", &l.fEnemy);
+					sscanf(p + 5, "=%f,%23s", &l.fEnemy, l.aWho);
 				}
+				if (!strncmp(p, "follow", 6))
+				{
+					l.nLook = 3;
+					l.fEnemy = 1e9f;
+					sscanf(p + 6, "=%f,%23s", &l.fEnemy, l.aWho);
+				}
+				if (sscanf(p, "defend=%f,%23s", &l.fEnemy, l.aWho) == 2)
+					l.nLook = 4;
+				if (sscanf(p, "escort=%f,%23s", &l.fEnemy, l.aWho) == 2)
+					l.nLook = 5;
 				if (!strcmp(p, "state"))
 					g_nNolf2Trace = l.bState = true;
 				if (!strcmp(p, "shot"))
@@ -217,6 +238,10 @@ namespace
 			PadBot_Line(l, pCtrl, fTotal);
 #endif
 		}
+		if (g_nNolf2Fire & 1)
+			pCtrl->buttons |= SCE_CTRL_RTRIGGER;
+		if (g_nNolf2Fire & 2)
+			pCtrl->buttons |= SCE_CTRL_SQUARE;
 		return nRear;
 	}
 }

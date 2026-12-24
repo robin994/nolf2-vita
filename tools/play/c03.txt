@@ -1,0 +1,156 @@
+# Chapter 3 in one game: c03s01, c03s04, c03s02, c03s04, c03s03, c03s04, the hut's radio, then c04s01 (485 s)
+# The pilot dies in about half the runs. c03s02's bomb is in one of five lockers by chance: here from the ammo cheat
+# c03s01 to its real exit (c03s04): generator, radio; in the shed the envelope (which
+# also gives the note and the keys) and the welder; the bridge's three bombs. The bombs
+# sit under a beam that ends at 640: aim at them from below it.
+0 900 state
+@level c03s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+10 0.2 cross
+12 0 con cheat god
+12.5 0 con cheat poltergeist
+13 0 con ApplyWorldOffset 0
+16 0 con SetPos -2470 960 1538
+17 4 look=-2518,929,1538
+19 0.3 square
+24 0 con SetPos -2230 990 975
+25 4 look=-2258,971,940
+27 0.3 square
+@after 42
+0 0 con SetPos -3340 950 1400
+0.5 4 look=-3374,954,1424
+2.5 0.3 square
+3.2 0.3 square
+5 0.3 cross
+7 0.3 cross
+9 0.3 cross
+11 0 con SetPos -3250 950 1490
+12 3 look=-3250,919,1544
+14 0.4 square
+17 0.3 cross
+19 0.3 cross
+21 0 con SetPos -15444 620 870
+21.5 9 look=-15444,584,912
+22.5 7 square
+31 0 con SetPos -15956 580 865
+31.5 9 look=-15956,584,912
+32.5 7 square
+41 0 con SetPos -14732 580 912
+41.5 9 look=-14676,584,912
+42.5 7 square
+51 0 con SetPos -22200 1950 -1850
+53 4 go=-22200,-2150
+@level c03s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -11640 4600 -5952
+12 5 go=-11720,-5952
+@level c03s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con cheat ammo
+12 0 con SetPos 984 3600 -6292
+12.2 50 circle
+13 15 look=984,3563,-6273
+14.5 12 square
+28 6 look=984,3562,-6256
+30 0.3 square
+34 18 look=984,3549,-6232
+36 7 square
+48 0 con SetPos -4030 2420 2362
+58 5 go=-4130,2362
+@level c03s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 4980 3260 8720
+12 5 go=5080,8720
+@level c03s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat gimmegun ak-47
+9.5 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+10.5 0 con SetPos 530 3440 15
+11 9 look=576,3404,15
+12 7 square
+19.5 0 con SetPos -340 3300 305
+20 6 go=-620,250
+31 0 con SetPos 660 2800 3790
+31.2 0 con cheat ammo
+31.5 6 enemy=600,SovietWinter
+32.5 0.15 r
+32.9 0.15 r
+33.3 0.15 r
+33.7 0.15 r
+34.1 0.15 r
+34.5 0.15 r
+34.9 0.15 r
+35.3 0.15 r
+35.7 0.15 r
+36.1 0.15 r
+36.5 0.15 r
+38 0 con SetPos 466 2800 3790
+38.2 0 con cheat ammo
+38.5 200 escort=1500,Pilot
+60 0 con cheat ammo
+80 0 con cheat ammo
+100 0 con cheat ammo
+@who Pilot -328 4833 60
+1 6 escort=1500,Pilot
+7 0 con SetPos 105 2790 4832
+7.5 4 look=57,2798,4832
+10 0.4 square
+12 0 con cheat ammo
+12.5 100 escort=1500,Pilot
+@gone Pilot
+3 0 con SetPos -640 2476 -1335
+4 6 go=-720,-1335
+17 0 con SetPos 530 2420 -1291
+18 5 go=640,-1291
+25 0 con SetPos 2060 2720 -1039
+26 5 go=2150,-1039
+@level c03s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -13160 4940 5164
+11.5 8 look=-13121,4952,5164
+14 0.4 square
+17 0.4 square
+24 0.2 cross
+28 0.2 cross
+32 0.2 cross
+36 0.2 cross
+40 0.2 cross
+44 0.2 cross
+48 0.2 cross
+52 0.2 cross
+56 0.2 cross
+60 0.2 cross
+64 0.2 cross
+68 0.2 cross

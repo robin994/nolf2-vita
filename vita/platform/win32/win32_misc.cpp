@@ -457,6 +457,7 @@ extern "C" { bool (*g_pfnNolf2WantedObject)(struct LTObject* hObject); }
 
 // A test's request for a picture (vita_padscript.h, d3d8_gl.cpp)
 extern "C" { int g_nNolf2Shot; unsigned char g_aNolf2Script[512]; float g_aNolf2Section[64]; int g_nNolf2Section; int g_nNolf2Trace; }
+extern "C" int g_nNolf2Fire; int g_nNolf2Fire;		// the script shoots (vita_padbot.h)
 
 // The level being loaded, as its file is called: "c01s01"
 extern "C" char g_aNolf2World[64];

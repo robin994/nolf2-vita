@@ -1,0 +1,74 @@
+# c03s03 alone: the towers' bomb, the bird's talk, the pilot's escort to the gate, the falling tower, the way out
+# The pilot dies in about half the runs (the game's own mission failure 6515): run it again
+0 900 state
+@level c03s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat gimmegun ak-47
+10 0 con ApplyWorldOffset 0
+10.5 0 con SetPos 530 3440 15
+11 9 look=576,3404,15
+12 7 square
+19.5 0 con SetPos -340 3300 305
+20 6 go=-620,250
+31 0 con SetPos 660 2800 3790
+31.2 0 con cheat ammo
+31.5 6 enemy=600,SovietWinter
+32.5 0.15 r
+32.9 0.15 r
+33.3 0.15 r
+33.7 0.15 r
+34.1 0.15 r
+34.5 0.15 r
+34.9 0.15 r
+35.3 0.15 r
+35.7 0.15 r
+36.1 0.15 r
+36.5 0.15 r
+38 0 con SetPos 466 2800 3790
+38.2 0 con cheat ammo
+38.5 200 escort=1500,Pilot
+60 0 con cheat ammo
+80 0 con cheat ammo
+100 0 con cheat ammo
+@who Pilot -328 4833 60
+1 6 escort=1500,Pilot
+7 0 con SetPos 105 2790 4832
+7.5 4 look=57,2798,4832
+10 0.4 square
+12 0 con cheat ammo
+12.5 100 escort=1500,Pilot
+@gone Pilot
+3 0 con SetPos -640 2476 -1335
+4 6 go=-720,-1335
+17 0 con SetPos 530 2420 -1291
+18 5 go=640,-1291
+25 0 con SetPos 2060 2720 -1039
+26 5 go=2150,-1039
+@level c03s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -13160 4940 5164
+11.5 8 look=-13121,4952,5164
+14 0.4 square
+17 0.4 square
+24 0.2 cross
+28 0.2 cross
+32 0.2 cross
+36 0.2 cross
+40 0.2 cross
+44 0.2 cross
+48 0.2 cross
+52 0.2 cross
+56 0.2 cross
+60 0.2 cross
+64 0.2 cross
+68 0.2 cross

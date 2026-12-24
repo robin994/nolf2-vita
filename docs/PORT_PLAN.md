@@ -1760,6 +1760,21 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   `c03s04`. Le bombe che non rispondevano non erano un difetto del port: stanno sotto una
   trave che finisce a quota 640 e il punto di vista era sopra. Lo strumento di prova ora
   scrive gli oggetti da gadget vicini (`gadget:`) e che cosa incontra lo sguardo (`eye:`).
+- **Capitolo 3 completo in una sola partita** (`tools/play/c03.txt`, 485 s), fino al
+  caricamento di `c04s01`. `c03s04` fa da snodo: `c03s01` → `c03s04` → `c03s02` (bomba ai
+  generatori, 5030) → `c03s04` → `c03s03` (bomba, uccello, scorta del pilota, 5029 e 5031) →
+  `c03s04`, dove quattro condizioni raccolte in tre livelli diversi (`obj_5032VAR`) sbloccano
+  la radio della baita (5032). Le variabili dei comandi passano quindi bene i cambi di
+  livello, anche tornando in un livello già visto.
+- La bomba di `c03s02` è in uno a caso di cinque armadietti: all'avvio `BombRemover`
+  (un `ObjectRemover` del livello) ne toglie quattro. Raccolta da `Bomb02`; gli altri
+  quattro posti, tre dei quali sotto lucchetto, non sono provati, e la catena usa il
+  comando di prova per le munizioni.
+- La scorta del pilota (`tools/play/c03s03.txt`) riesce circa una volta su due: se muore la
+  missione fallisce, come vuole il livello. Il giocatore di prova spara a chi è in vista e
+  si sposta se il pilota è sulla linea di tiro (`escort`, `@who`, `@gone`).
+- Il comando `god` si inverte: al cambio di livello passa il suo interruttore ma non
+  l'invulnerabilità, quindi uno script deve contare quante volte lo dà.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»
