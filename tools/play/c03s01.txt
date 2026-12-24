@@ -1,0 +1,32 @@
+# c03s01, in part: generator, radio, the welder in the shed, one bomb of three, the
+# exit to c03s04. Missing: the envelope, keys and note, two bombs (docs/PORT_PLAN.md)
+0 900 state
+@level c03s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+10 0.2 cross
+12 0 con cheat god
+12.5 0 con cheat poltergeist
+13 0 con ApplyWorldOffset 0
+16 0 con SetPos -2470 960 1538
+17 4 look=-2518,929,1538
+19 0.3 square
+24 0 con SetPos -2230 990 975
+25 4 look=-2258,971,940
+27 0.3 square
+@after 42
+0 0 con SetPos -3250 950 1490
+1 3 look=-3250,919,1544
+3 0.4 square
+6 0.3 cross
+8 0.3 cross
+10 0 con SetPos -15444 620 870
+11 9 look=-15444,584,912
+12 8 square
+24 0 con SetPos -22200 1950 -1850
+26 4 go=-22200,-2150
+@level c03s04
+3 0.2 cross
+6 0 con GetPos
