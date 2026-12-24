@@ -1,0 +1,25 @@
+# c01s02: a named save from the pause menu (the name is filled in: cross takes it), away,
+# and its load from the pause menu. One down less in the load page: the level's start
+0 900 state
+@level c01s02
+2 0.2 cross
+4 0.2 cross
+6 0 con cheat god
+6.5 0 con cheat poltergeist
+7 0 con ApplyWorldOffset 0
+8 0 con SetPos -989 530 1471
+8.5 3 look=-1034,538,1426
+11 0.2 square
+14 0.3 start
+16 0.3 down
+17.5 0.3 cross
+19.5 0.3 down
+21 0.3 down
+22.5 0.3 cross
+24.5 0.3 cross
+31 0 con SetPos 100 548 3064
+34 0.3 start
+36 0.3 cross
+38 0.3 down
+40 0.3 down
+42 0.3 cross

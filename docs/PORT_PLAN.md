@@ -1748,6 +1748,10 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 - `tools/play/c01s02_save.txt`: un documento raccolto; salvataggio rapido tra una cassetta
   e l'altra, caricamento, e la seconda fa ancora scattare Hatori. Colpire un ninja lo
   uccide, i ninja uccidono il giocatore.
+- `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
+  con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
+  tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»
+  riporta all'inizio.
 - `tools/play/c01s02_weapons.txt`: arma successiva e precedente, rinfodero.
   `tools/play/c01s02_body.txt`: un corpo perquisito (dà una munizione), sollevato,
   portato altrove e posato.
