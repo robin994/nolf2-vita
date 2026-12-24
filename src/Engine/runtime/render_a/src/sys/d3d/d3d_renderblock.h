@@ -351,6 +351,18 @@ private:
 	bool m_bShadersBound;
 	// Are the shaders dirty?
 	bool m_bShadersDirty;
+#ifdef NOLF2SRC_VITA
+public:
+	// Vita: a light changed; what it lit is made again when the block is seen,
+	// and a view that changes saw many at once, a tenth of a second. A block
+	// whose lights have been still for a while is brought up to date before:
+	// true if this one was
+	bool Nolf2Settle();
+	static bool s_bNolf2Unsettled;	// some block may be waiting
+	static uint32 s_nNolf2Updates, s_nNolf2UpdateTime;	// blocks and us, since last read
+private:
+	uint8 m_nNolf2Still;
+#endif
 };
 
 #endif //__D3D_RENDERBLOCK_H__

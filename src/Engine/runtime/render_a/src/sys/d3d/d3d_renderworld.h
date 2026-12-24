@@ -83,6 +83,11 @@ public:
 
 	// Lightgroup control
 	void SetLightGroupColor(uint32 nID, const LTVector &vColor);
+#ifdef NOLF2SRC_VITA
+	// Vita: the first block that waits for it and may (d3d_renderblock.h)
+	bool Nolf2Settle();
+	void Nolf2FrameEnd();
+#endif
 
 	// Occluder control
 	bool SetOccluderEnabled(uint32 nID, bool bEnabled);

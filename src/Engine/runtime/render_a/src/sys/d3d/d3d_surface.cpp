@@ -657,6 +657,7 @@ static void d3d_SyncBackBuffer()
 #ifdef NOLF2SRC_VITA
 #include "rendererconsolevars.h"
 #include "rendershadowlist.h"
+#include "d3d_renderworld.h"
 // The port's backend (vita/platform/render/d3d8/d3d8_backend.h)
 void nolf2_r_keep_depth(bool bKeep);
 #endif
@@ -685,6 +686,10 @@ void d3d_SwapBuffers(uint flags)
 		nolf2_r_keep_depth(g_CV_ModelShadow_Proj_Enable.m_Val != 0 && CRenderShadowList::MayNotFit());
 #endif
 		HRESULT hResult = PD3DDEVICE->Present(NULL,NULL,NULL,NULL); 
+#ifdef NOLF2SRC_VITA
+		if (g_Device.m_pRenderWorld)
+			g_Device.m_pRenderWorld->Nolf2FrameEnd();
+#endif
 	}
 
 	ClearDirtyRects();

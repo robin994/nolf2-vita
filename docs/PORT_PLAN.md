@@ -1721,11 +1721,17 @@ Il log ora dice di che cosa è fatto un fotogramma lungo del thread di disegno: 
   bloccava tutto il buffer e ripartivano 2,2 MB. Ora partono solo i pezzi scritti
   (`D3DLOCK_NOOVERWRITE`). Vale per ogni luce che si accende, si spegne o lampeggia.
 
-Su Vita3K quel fotogramma invia 2,0 MB invece di 5,5, e la copia della GPU è identica a
-quella del gioco in 103 controlli su 103 (`c03s01`, `c04s03`, `c07s01`). Gli altri 130 ms
-non sono ancora spiegati. **Da misurare sulla Vita.** Attenzione: `glMapNamedBuffer` di
-vitaGL scambia `GL_WRITE_ONLY` per la richiesta di memoria nuova; si usa
-`glMapNamedBufferRange`.
+La copia della GPU è identica a quella del gioco in 103 controlli su 103 (Vita3K,
+`c03s01`, `c04s03`, `c07s01`). Sulla Vita (`nd1`, `nd2`) quel fotogramma passa da 167-169 a
+140 ms e gli invii da 40 a 15 ms. Gli altri 112 ms il thread di disegno aspetta quello
+della scena: è il primo disegno del mondo, che ricalcola i blocchi le cui luci sono
+cambiate all'inizio del livello. Ora i blocchi con le luci ferme da 10 fotogrammi si
+aggiornano prima, alla fine del fotogramma: uno alla volta, o fino a 4 ms se il mondo non
+è disegnato (`CD3D_RenderWorld::Nolf2FrameEnd`). **Provato su Vita3K, da misurare sulla
+Vita**: il log scrive quanti blocchi e quanti ms, se in un fotogramma superano 5 ms.
+
+Attenzione: `glMapNamedBuffer` di vitaGL scambia `GL_WRITE_ONLY` per la richiesta di
+memoria nuova; si usa `glMapNamedBufferRange`.
 
 Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
 

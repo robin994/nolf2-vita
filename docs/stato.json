@@ -343,7 +343,7 @@
   "aperti": [
     "Finire la partita dall'inizio alla fine: solo il capitolo 1 (c01, c01s01, c01s02) arriva alle sue uscite vere, su Vita3K e con aiuti di prova. Gli altri livelli non sono mai stati completati.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
-    "c03s01: uno scatto da 0,17 s quando finisce la scena introduttiva. C'era già, e prima durava circa 0,6 s. Trovata una parte della causa (5,5 MB inviati alla GPU in un colpo) e ridotta a 2,0 MB: da misurare sulla Vita.",
+    "c03s01: uno scatto di 0,14 s sulla Vita quando finisce la scena introduttiva (era 0,17 s, e in origine circa 0,6 s). Il resto sembra il ricalcolo delle luci del livello: ora è distribuito nei fotogrammi prima, da misurare sulla Vita.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
     "Filmati: avviare un livello dopo aver visto i loghi nella stessa sessione, sulla Vita.",

@@ -627,6 +627,46 @@ bool CD3D_RenderWorld::DrawAggregateShader(uint32 nNumFrustumPlanes, const LTPla
 }
 
 
+#ifdef NOLF2SRC_VITA
+extern "C" void nolf2_log(const char* fmt, ...);
+extern "C" unsigned long long sceKernelGetProcessTimeWide(void);
+
+static bool s_bNolf2Drawn = false;	// since the last frame's end
+
+bool CD3D_RenderWorld::Nolf2Settle()
+{
+	for (uint32 nCurRB = 0; nCurRB < m_nRenderBlockCount; ++nCurRB)
+		if (m_pRenderBlocks[nCurRB].Nolf2Settle())
+			return true;
+	TWorldModelMap::iterator iCurWorldModel = m_aWorldModels.begin();
+	for (; iCurWorldModel != m_aWorldModels.end(); ++iCurWorldModel)
+		if (iCurWorldModel->second->Nolf2Settle())
+			return true;
+	return false;
+}
+
+void CD3D_RenderWorld::Nolf2FrameEnd()
+{
+	if (CD3D_RenderBlock::s_nNolf2UpdateTime > 5000)
+		nolf2_log("render: a light changed: %u blocks made again in a frame, %.1f ms",
+			CD3D_RenderBlock::s_nNolf2Updates, CD3D_RenderBlock::s_nNolf2UpdateTime / 1000.0f);
+	CD3D_RenderBlock::s_nNolf2Updates = CD3D_RenderBlock::s_nNolf2UpdateTime = 0;
+	// One block; as a level begins it isn't drawn for a while, and all its
+	// lights have just been lit: then as many as fit in a few ms
+	const unsigned long long nStart = sceKernelGetProcessTimeWide();
+	while (CD3D_RenderBlock::s_bNolf2Unsettled)
+	{
+		CD3D_RenderBlock::s_bNolf2Unsettled = false;
+		if (!Nolf2Settle())
+			break;
+		CD3D_RenderBlock::s_bNolf2Unsettled = true;	// there may be more
+		if (s_bNolf2Drawn || sceKernelGetProcessTimeWide() - nStart > 4000)
+			break;
+	}
+	s_bNolf2Drawn = false;
+}
+
+#endif
 void CD3D_RenderWorld::Draw(const ViewParams& Params, bool bTransformed)
 {
 	if (!m_pRenderBlocks)
@@ -787,6 +827,9 @@ void CD3D_RenderWorld::Draw(const ViewParams& Params, bool bTransformed)
 		}
 	}
 
+#ifdef NOLF2SRC_VITA
+	s_bNolf2Drawn = true;
+#endif
 	if (g_CV_DebugRBDrawOccluders.m_Val)
 	{
 		COccludee::TOutlineList::iterator iCurOccluder = m_aOccluderOutlines.begin();

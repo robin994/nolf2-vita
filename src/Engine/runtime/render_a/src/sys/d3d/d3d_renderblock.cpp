@@ -297,6 +297,9 @@ CD3D_RenderBlock::CD3D_RenderBlock() :
 	m_nVertexCount(0),
 	m_bShadersBound(false),
 	m_bShadersDirty(true)
+#ifdef NOLF2SRC_VITA
+	, m_nNolf2Still(0)
+#endif
 {
 	for (uint32 nChildLoop = 0; nChildLoop < k_NumChildren; ++nChildLoop)
 		m_aChildren[nChildLoop] = reinterpret_cast<CD3D_RenderBlock*>(k_InvalidChild);
@@ -1316,8 +1319,33 @@ LTRGB CD3D_RenderBlock::GetLMTexel(const CRBSection &cSection, float fU, float f
 	return nResult;
 }
 
+#ifdef NOLF2SRC_VITA
+extern "C" unsigned long long sceKernelGetProcessTimeWide(void);
+
+bool CD3D_RenderBlock::s_bNolf2Unsettled = false;
+uint32 CD3D_RenderBlock::s_nNolf2Updates = 0;
+uint32 CD3D_RenderBlock::s_nNolf2UpdateTime = 0;
+
+bool CD3D_RenderBlock::Nolf2Settle()
+{
+	if (!m_bShadersDirty || !m_bShadersBound || !m_aVertices || !m_aIndices)
+		return false;
+	s_bNolf2Unsettled = true;
+	if (m_nNolf2Still < 10)
+	{
+		++m_nNolf2Still;
+		return false;
+	}
+	UpdateShaderData();
+	return true;
+}
+
+#endif
 void CD3D_RenderBlock::UpdateShaderData(bool bFullUpdate)
 {
+#ifdef NOLF2SRC_VITA
+	const unsigned long long nNolf2Start = sceKernelGetProcessTimeWide();
+#endif
 	UpdateShaderLightmaps(bFullUpdate);
 
 	SRBVertex *pFinalVertices;
@@ -1374,6 +1402,13 @@ void CD3D_RenderBlock::UpdateShaderData(bool bFullUpdate)
 		ReleaseLitVertexData(pFinalVertices);
 
 	m_bShadersDirty = false;
+#ifdef NOLF2SRC_VITA
+	if (!bFullUpdate)
+	{
+		++s_nNolf2Updates;
+		s_nNolf2UpdateTime += (uint32)(sceKernelGetProcessTimeWide() - nNolf2Start);
+	}
+#endif
 }
 
 void CD3D_RenderBlock::PreBind()
@@ -1684,6 +1719,13 @@ void CD3D_RenderBlock::SetLightGroupColor(uint32 nID, const LTVector &vColor)
 	{
 		if (iCurLG->m_nID == nID)
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: the same color lights the same
+			if (iCurLG->m_vColor == vColor)
+				break;
+			m_nNolf2Still = 0;
+			s_bNolf2Unsettled = true;
+#endif
 			iCurLG->m_vColor = vColor;
 			m_bShadersDirty = true;
 			break;
