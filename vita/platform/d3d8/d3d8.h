@@ -125,6 +125,16 @@ struct IDirect3DCubeTexture8 : IDirect3DBaseTexture8 {
 	DWORD m_nGLName;
 };
 
+/* Of a buffer that the GPU has, what D3DLOCK_NOOVERWRITE has written since: it
+ * goes alone, in its place. bWhole: something else has too, or it is too many */
+struct Nolf2D3DPieces {
+	enum { MAX = 64 };
+	Nolf2D3DPieces() : n(0), bWhole(false) {}
+	struct { UINT nLo, nHi; } a[MAX];
+	UINT n;
+	bool bWhole;
+};
+
 struct IDirect3DVertexBuffer8 : IDirect3DResource8 {
 	IDirect3DVertexBuffer8(UINT nLength, DWORD Usage, DWORD FVF, D3DPOOL Pool);
 	~IDirect3DVertexBuffer8();
@@ -136,6 +146,7 @@ struct IDirect3DVertexBuffer8 : IDirect3DResource8 {
 	DWORD m_nGLName;
 	UINT m_nDirtyLo, m_nDirtyHi;
 	bool m_bDiscard;
+	Nolf2D3DPieces m_Pieces;
 };
 
 struct IDirect3DIndexBuffer8 : IDirect3DResource8 {
@@ -149,6 +160,7 @@ struct IDirect3DIndexBuffer8 : IDirect3DResource8 {
 	DWORD m_nGLName;
 	UINT m_nDirtyLo, m_nDirtyHi;
 	bool m_bDiscard;
+	Nolf2D3DPieces m_Pieces;
 };
 
 /* Not used by render_a beyond the wrapper's forwarding declarations */

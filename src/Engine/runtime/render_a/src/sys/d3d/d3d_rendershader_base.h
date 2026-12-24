@@ -604,7 +604,13 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Lock(uint32 nRenderBlock
 #else
 			m_aLockedVertices.push_back();
 #endif
+#ifdef NOLF2SRC_VITA
+			// Vita: AddSection says which vertices it writes. A light that changes
+			// writes a few blocks' here, and all of the world's went to the GPU again
+			if (!SUCCEEDED((*iCurVB)->Lock(0, 0, (BYTE**)&m_aLockedVertices.back(), D3DLOCK_READONLY)))
+#else
 			if (!SUCCEEDED((*iCurVB)->Lock(0, 0, (BYTE**)&m_aLockedVertices.back(), 0)))
+#endif
 			{
 				ASSERT(!"Unable to lock vertex buffer!");
 				return;
@@ -612,7 +618,11 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::Lock(uint32 nRenderBlock
 		}
 
 		// Lock the IB
+#ifdef NOLF2SRC_VITA
+		if (!SUCCEEDED(m_pIB->Lock(0, 0, (BYTE**)&m_pLockedIndices, D3DLOCK_READONLY)))
+#else
 		if (!SUCCEEDED(m_pIB->Lock(0, 0, (BYTE**)&m_pLockedIndices, 0)))
+#endif
 		{
 			ASSERT(!"Unable to lock index buffer!");
 			return;
@@ -666,6 +676,12 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::AddSection(const CRBSect
 
 	// Fill the VB
 	ASSERT(cSection.m_nVertexCount == cISection.m_nVertexCount);
+#ifdef NOLF2SRC_VITA
+	// Vita: the same places and other colors: the GPU may be reading them
+	BYTE *pWritten;
+	if (cSection.m_nVertexCount)
+		m_aVBs[cISection.m_nVBIndex]->Lock(cISection.m_nStartVertex * sizeof(SVertex), cSection.m_nVertexCount * sizeof(SVertex), &pWritten, D3DLOCK_NOOVERWRITE);
+#endif
 	TranslateVertices((SVertex*)m_aLockedVertices[cISection.m_nVBIndex] + cISection.m_nStartVertex, &aVertices[cSection.m_nStartVertex], cSection.m_nVertexCount);
 
 #ifdef NOLF2SRC_VITA
@@ -698,12 +714,26 @@ void CRenderShader_Base<SVertex, CShaderSection, nFVF>::AddSection(const CRBSect
 	const uint16 *pCurIn = &aIndices[cSection.m_nStartIndex];
 	const uint16 *pEndIn = &pCurIn[cSection.m_nTriCount * 3];
 	uint16 nOffset = cSection.m_nStartVertex - cISection.m_nStartVertex;
+#ifdef NOLF2SRC_VITA
+	bool bNewIndices = false;
+	while (pCurOut != pEndOut)
+	{
+		const uint16 nIndex = *pCurIn - nOffset;
+		bNewIndices |= *pCurOut != nIndex;
+		*pCurOut = nIndex;
+		++pCurIn;
+		++pCurOut;
+	}
+	if (bNewIndices)
+		m_pIB->Lock(cISection.m_nStartIndex * sizeof(uint16), cISection.m_nTriCount * 3 * sizeof(uint16), &pWritten, 0);
+#else
 	while (pCurOut != pEndOut)
 	{
 		*pCurOut = *pCurIn - nOffset;
 		++pCurIn;
 		++pCurOut;
 	}
+#endif
 
 	// Copy over the texture effect
 	if (cSection.m_pTextureEffect)

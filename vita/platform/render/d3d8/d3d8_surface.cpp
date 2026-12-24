@@ -8,6 +8,7 @@
 #include "d3dx8.h"
 
 #include <mutex>
+#include <set>
 #include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
@@ -334,11 +335,47 @@ namespace
 				p->m_bDiscard = true;
 			if (nOffset < p->m_nDirtyLo) p->m_nDirtyLo = nOffset;
 			if (nEnd > p->m_nDirtyHi) p->m_nDirtyHi = nEnd;
+			Nolf2D3DPieces& P = p->m_Pieces;
+			if (!(Flags & D3DLOCK_NOOVERWRITE))
+				P.bWhole = true;
+			else if (P.n && P.a[P.n - 1].nHi == nOffset)
+				P.a[P.n - 1].nHi = nEnd;
+			else if (P.n < Nolf2D3DPieces::MAX)
+			{
+				P.a[P.n].nLo = nOffset;
+				P.a[P.n++].nHi = nEnd;
+			}
+			else
+				P.bWhole = true;
 			nolf2_r_locked(p->m_Type, nEnd - nOffset);
 		}
 		*ppData = p->m_pBits + nOffset;
 		return D3D_OK;
 	}
+}
+
+// The buffers there are: made and freed by several threads
+static std::mutex g_BuffersMutex;
+static std::set<IDirect3DResource8*> g_Buffers;
+
+static void AddBuffer(IDirect3DResource8* p)
+{
+	std::lock_guard<std::mutex> l(g_BuffersMutex);
+	g_Buffers.insert(p);
+}
+
+static void RemoveBuffer(IDirect3DResource8* p)
+{
+	std::lock_guard<std::mutex> l(g_BuffersMutex);
+	g_Buffers.erase(p);
+}
+
+void nolf2_each_buffer(bool (*pfn)(IDirect3DResource8*, void*), void* pArg)
+{
+	std::lock_guard<std::mutex> l(g_BuffersMutex);
+	for (IDirect3DResource8* p : g_Buffers)
+		if (!pfn(p, pArg))
+			break;
 }
 
 IDirect3DVertexBuffer8::IDirect3DVertexBuffer8(UINT nLength, DWORD Usage, DWORD FVF, D3DPOOL Pool)
@@ -352,10 +389,12 @@ IDirect3DVertexBuffer8::IDirect3DVertexBuffer8(UINT nLength, DWORD Usage, DWORD 
 	m_Desc.Size = nLength;
 	m_Desc.FVF = FVF;
 	g_Nolf2D3DMem.nVBBytes += nLength;
+	AddBuffer(this);
 }
 
 IDirect3DVertexBuffer8::~IDirect3DVertexBuffer8()
 {
+	RemoveBuffer(this);
 	nolf2_r_free_buffer(m_Type, m_nGLName);
 	g_Nolf2D3DMem.nVBBytes -= m_Desc.Size;
 	free(m_pBits);
@@ -378,10 +417,12 @@ IDirect3DIndexBuffer8::IDirect3DIndexBuffer8(UINT nLength, DWORD Usage, D3DFORMA
 	m_Desc.Pool = Pool;
 	m_Desc.Size = nLength;
 	g_Nolf2D3DMem.nIBBytes += nLength;
+	AddBuffer(this);
 }
 
 IDirect3DIndexBuffer8::~IDirect3DIndexBuffer8()
 {
+	RemoveBuffer(this);
 	nolf2_r_free_buffer(m_Type, m_nGLName);
 	g_Nolf2D3DMem.nIBBytes -= m_Desc.Size;
 	free(m_pBits);

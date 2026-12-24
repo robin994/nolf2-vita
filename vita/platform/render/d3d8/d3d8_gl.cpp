@@ -112,7 +112,7 @@ namespace
 
 	// Means for the log: the game's side and the drawing thread's
 	struct GameCounts { UINT nMore, nDraws, nDropped, nSkipped, nTargets, nPS; uint64_t nRecord, nWait; } g_Game;
-	struct Counts { UINT nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nUpload, nPresent, nCompile; } g_Sum;
+	struct Counts { UINT nSkipped, nTexBytes, nBufBytes; uint64_t nDraw, nUpload, nPresent, nCompile, nIdle; } g_Sum;
 	const UINT k_nReport = 120;
 
 	// The GL state as last set, so as not to set it again; ~0 is unknown
@@ -172,7 +172,7 @@ namespace
 	// Every level's bits, or the six faces', one after the other
 	struct CmdTexture : Cmd { GLObject* pObject; D3DFORMAT Format; UINT nWidth, nHeight, nLevels, nBytes; bool bCube, bTarget; BYTE* pHeap; };
 	struct CmdTarget : Cmd { GLObject* pObject; };	// NULL: the back buffer
-	struct CmdBuffer : Cmd { GLObject* pObject; UINT nBytes; bool bIndices, bDynamic; BYTE* pHeap; };
+	struct CmdBuffer : Cmd { GLObject* pObject; UINT nOffset, nBytes; bool bPiece, bIndices, bDynamic; BYTE* pHeap; };
 	// Then the vertices and indices given, and the state that has changed:
 	// nRS, nTSS, nMatrices and nLights times a word that says which and the
 	// value, the material and the pixel shader's first four constants
@@ -692,39 +692,69 @@ namespace
 
 	// --- Buffers -----------------------------------------------------------
 
-	// Sent whole when it has changed: vitaGL gives the draws already made
-	// their old copy
+	template <class T> bool SendBytes(T* p, UINT nOffset, UINT nBytes, bool bPiece, bool bIndices)
+	{
+		BYTE* pHeap = nBytes > k_nInline ? AllocHeap(nBytes) : NULL;
+		if (nBytes > k_nInline && !pHeap)
+			return false;
+		if (!p->m_nGLName)
+			p->m_nGLName = (DWORD)(uintptr_t)new GLObject();
+		CmdBuffer* m = Push<CmdBuffer>(CMD_BUFFER, pHeap ? 0 : nBytes);
+		m->pObject = (GLObject*)(uintptr_t)p->m_nGLName;
+		m->nOffset = nOffset;
+		m->nBytes = nBytes;
+		m->bPiece = bPiece;
+		m->bIndices = bIndices;
+		m->bDynamic = (p->m_Desc.Usage & D3DUSAGE_DYNAMIC) != 0;
+		m->pHeap = pHeap;
+		memcpy(pHeap ? pHeap : (BYTE*)(m + 1), p->m_pBits + nOffset, nBytes);
+		return true;
+	}
+
+	// Sent whole when it has changed, but for the pieces that were written with
+	// D3DLOCK_NOOVERWRITE: vitaGL gives the draws already made their old copy
 	template <class T> GLObject* SendBuffer(T* p, bool bIndices)
 	{
 		const bool bNew = !p->m_nGLName;
 		if (!bNew && p->m_nDirtyLo >= p->m_nDirtyHi)
 			return (GLObject*)(uintptr_t)p->m_nGLName;
-		const UINT nBytes = p->m_Desc.Size;
-		BYTE* pHeap = nBytes > k_nInline ? AllocHeap(nBytes) : NULL;
-		if (nBytes > k_nInline && !pHeap)
-			return NULL;
-		if (bNew)
-			p->m_nGLName = (DWORD)(uintptr_t)new GLObject();
-		CmdBuffer* m = Push<CmdBuffer>(CMD_BUFFER, pHeap ? 0 : nBytes);
-		m->pObject = (GLObject*)(uintptr_t)p->m_nGLName;
-		m->nBytes = nBytes;
-		m->bIndices = bIndices;
-		m->bDynamic = (p->m_Desc.Usage & D3DUSAGE_DYNAMIC) != 0;
-		m->pHeap = pHeap;
-		memcpy(pHeap ? pHeap : (BYTE*)(m + 1), p->m_pBits, nBytes);
-		p->m_nDirtyLo = nBytes;
+		Nolf2D3DPieces& P = p->m_Pieces;
+		if (bNew || P.bWhole || (p->m_Desc.Usage & D3DUSAGE_DYNAMIC))
+		{
+			if (!SendBytes(p, 0, p->m_Desc.Size, false, bIndices))
+				return NULL;
+		}
+		else
+			for (UINT i = 0; i < P.n; ++i)
+				if (!SendBytes(p, P.a[i].nLo, P.a[i].nHi - P.a[i].nLo, true, bIndices))
+					return NULL;
+		P.n = 0;
+		P.bWhole = false;
+		p->m_nDirtyLo = p->m_Desc.Size;
 		p->m_nDirtyHi = 0;
 		p->m_bDiscard = false;
-		return m->pObject;
+		return (GLObject*)(uintptr_t)p->m_nGLName;
 	}
 
 	void DoBuffer(const CmdBuffer& m)
 	{
-		if (!m.pObject->nName)
-			glGenBuffers(1, &m.pObject->nName);
-		const GLenum Target = m.bIndices ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER;
-		glBindBuffer(Target, m.pObject->nName);
-		glBufferData(Target, m.nBytes, m.pHeap ? m.pHeap : (const BYTE*)(&m + 1), m.bDynamic ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
+		const BYTE* pBits = m.pHeap ? m.pHeap : (const BYTE*)(&m + 1);
+		if (m.bPiece)	// where it is, even if the GPU reads it: D3DLOCK_NOOVERWRITE
+		{
+			// Not glMapNamedBuffer: vitaGL takes its GL_WRITE_ONLY for the bit that
+			// asks for new memory
+			if (BYTE* pTo = (BYTE*)glMapNamedBufferRange(m.pObject->nName, m.nOffset, m.nBytes, GL_MAP_WRITE_BIT))
+				memcpy(pTo, pBits, m.nBytes);
+			glUnmapNamedBuffer(m.pObject->nName);
+		}
+		else
+		{
+			if (!m.pObject->nName)
+				glGenBuffers(1, &m.pObject->nName);
+			const GLenum Target = m.bIndices ? GL_ELEMENT_ARRAY_BUFFER : GL_ARRAY_BUFFER;
+			glBindBuffer(Target, m.pObject->nName);
+			glBufferData(Target, m.nBytes, pBits, m.bDynamic ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
+		}
 		g_Sum.nBufBytes += m.nBytes;
 		FreeHeap(m.pHeap, m.nBytes);
 		CheckError("buffer upload");
@@ -2037,8 +2067,8 @@ namespace
 		static uint64_t s_nLast;
 		static Counts s_Then;
 		if (s_nLast && nEnd - s_nLast > 40000)
-			nolf2_log("d3d8: frame %u took the drawing thread %.1f ms: uploads %.1f (%u KB), compiling %.1f, swap %.1f, after it %.1f (%u freed)",
-				g_nFrame, (nEnd - s_nLast) / 1000.0f, (g_Sum.nUpload - s_Then.nUpload) / 1000.0f,
+			nolf2_log("d3d8: frame %u took the drawing thread %.1f ms: waiting for the game %.1f, uploads %.1f (%u KB), compiling %.1f, swap %.1f, after it %.1f (%u freed)",
+				g_nFrame, (nEnd - s_nLast) / 1000.0f, (g_Sum.nIdle - s_Then.nIdle) / 1000.0f, (g_Sum.nUpload - s_Then.nUpload) / 1000.0f,
 				(g_Sum.nTexBytes + g_Sum.nBufBytes - s_Then.nTexBytes - s_Then.nBufBytes) >> 10,
 				(g_Sum.nCompile - s_Then.nCompile) / 1000.0f, (nSwapped - nStart) / 1000.0f, (nEnd - nSwapped) / 1000.0f, (unsigned)nFreed);
 		s_nLast = nEnd;
@@ -2114,8 +2144,10 @@ namespace
 			if (nRead == g_ToDraw.nTo.load())
 			{
 				g_Sum.nDraw += Now() - nStart - (Others() - nOthers);
+				const uint64_t nIdle = Now();
 				g_ToDraw.Wait(nRead);
 				nStart = Now();
+				g_Sum.nIdle += nStart - nIdle;
 				nOthers = Others();
 				continue;
 			}
@@ -2553,23 +2585,59 @@ void nolf2_r_level(const char* pName)
 	MakeKnown();
 }
 
+namespace
+{
+	// What the game may still ask for. The video memory alone isn't enough for
+	// some levels: vitaGL goes on in the others, there as at the first draw
+	const UINT k_nLeave = 16 * 1024 * 1024, k_nStep = 2 * 1024 * 1024;
+
+	struct Sent
+	{
+		UINT nTextures, nBytes, nStep, nBuffers, nBufBytes;
+		size_t nFree;
+		static void Free(void* p) { ((Sent*)p)->nFree = vglMemFree(VGL_MEM_VRAM) + vglMemFree(VGL_MEM_RAM) + vglMemFree(VGL_MEM_PHYCONT); }
+		bool Room(UINT n) const { return nFree >= nStep + n + k_nLeave; }
+		void Add(UINT n)
+		{
+			if ((nStep += n) >= k_nStep)
+			{
+				Run(Free, this);
+				nStep = 0;
+			}
+		}
+	};
+
+	template <class T> bool SendFixed(T* p, bool bIndices, Sent& s)
+	{
+		if ((p->m_Desc.Usage & D3DUSAGE_DYNAMIC) || p->m_nDirtyLo >= p->m_nDirtyHi)
+			return true;
+		if (!s.Room(p->m_Desc.Size) || !SendBuffer(p, bIndices))
+			return false;
+		++s.nBuffers;
+		s.nBufBytes += p->m_Desc.Size;
+		s.Add(p->m_Desc.Size);
+		return true;
+	}
+}
+
 void nolf2_r_textures()
 {
 	if (!g_bInit)
 		return;
 	Lock l;
 	const uint64_t nStart = Now();
-	// What the game may still ask for. The video memory alone isn't enough for
-	// some levels: vitaGL goes on in the others, there as at the first draw.
-	// The last made go first: the lightmaps, then the level's, then the menu's
-	static const UINT k_nLeave = 16 * 1024 * 1024, k_nStep = 2 * 1024 * 1024;
-	struct Sent
-	{
-		UINT nTextures, nBytes, nStep;
-		size_t nFree;
-		static void Free(void* p) { ((Sent*)p)->nFree = vglMemFree(VGL_MEM_VRAM) + vglMemFree(VGL_MEM_RAM) + vglMemFree(VGL_MEM_PHYCONT); }
-	} s = {};
+	Sent s = {};
 	Run(Sent::Free, &s);
+	// The world's and the models' vertices first: few bytes, but where the view
+	// changes all that it shows would go at once
+	nolf2_each_buffer([](IDirect3DResource8* p, void* pArg)
+	{
+		return p->m_Type == D3DRTYPE_VERTEXBUFFER ? SendFixed((IDirect3DVertexBuffer8*)p, false, *(Sent*)pArg)
+			: SendFixed((IDirect3DIndexBuffer8*)p, true, *(Sent*)pArg);
+	}, &s);
+	// The last made go first: the lightmaps, then the level's, then the menu's
+	Run(Sent::Free, &s);
+	s.nStep = 0;
 	nolf2_each_texture([](IDirect3DBaseTexture8* p, void* pArg)
 	{
 		Sent& s = *(Sent*)pArg;
@@ -2588,20 +2656,16 @@ void nolf2_r_textures()
 		}
 		if (!bBits)
 			return true;
-		if (s.nFree < s.nStep + nBytes + k_nLeave || !SendTexture(p))
+		if (!s.Room(nBytes) || !SendTexture(p))
 			return false;
 		++s.nTextures;
 		s.nBytes += nBytes;
-		if ((s.nStep += nBytes) >= k_nStep)
-		{
-			Run(Sent::Free, &s);
-			s.nStep = 0;
-		}
+		s.Add(nBytes);
 		return true;
 	}, &s);
 	Run(Sent::Free, &s);
-	nolf2_log("d3d8: %u textures of the level sent, %u KB in %.0f ms; %u KB of the GPU's memory left",
-		s.nTextures, s.nBytes >> 10, (Now() - nStart) / 1000.0f, (unsigned)(s.nFree >> 10));
+	nolf2_log("d3d8: %u textures of the level sent, %u KB, and %u buffers, %u KB, in %.0f ms; %u KB of the GPU's memory left",
+		s.nTextures, s.nBytes >> 10, s.nBuffers, s.nBufBytes >> 10, (Now() - nStart) / 1000.0f, (unsigned)(s.nFree >> 10));
 }
 
 // vitaGL makes the render target and the depth buffer as the first scene
