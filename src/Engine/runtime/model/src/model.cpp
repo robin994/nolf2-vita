@@ -565,6 +565,10 @@ Model::Model(LAlloc *pAlloc, LAlloc *pDefAlloc) :
 	m_pDefAlloc = pDefAlloc;
 
 	m_pAnimData = NULL;
+#ifdef NOLF2SRC_VITA
+	m_pNolf2Names = NULL;
+	m_nNolf2Names = m_nNolf2Anims = 0;
+#endif
 
 	m_FileID = 0xFFFFFFFF;
 
@@ -662,6 +666,9 @@ void Model::Term()
 void Model::TermAnims()
 {
 	ModelAnim *pAnim;
+#ifdef NOLF2SRC_VITA
+	TermNolf2Names();
+#endif
 
 	// Delete all the anims we own.
 	for(uint32 i = 0; i < m_Anims; i++)
@@ -851,10 +858,77 @@ ModelNode* Model::FindParent(ModelNode *pNode, ModelNode *pRoot, uint32 *index)
 }
 
 
+#ifdef NOLF2SRC_VITA
+// stricmp's equality: only A-Z are folded
+static uint32 Nolf2NameHash(const char *pName)
+{
+	uint32 n = 2166136261u;
+	for (; *pName; pName++)
+	{
+		const uint32 c = (uint8)*pName;
+		n = (n ^ (c - 'A' < 26u ? c + 32 : c)) * 16777619u;
+	}
+	return n ^ (n >> 15);
+}
+
+void Model::TermNolf2Names()
+{
+	delete[] m_pNolf2Names;
+	m_pNolf2Names = NULL;
+	m_nNolf2Names = m_nNolf2Anims = 0;
+}
+
+void Model::MakeNolf2Names()
+{
+	TermNolf2Names();
+	const uint32 nAnims = m_Anims.GetSize();
+	uint32 nSlots = 16;
+	while (nSlots < nAnims * 2)
+		nSlots *= 2;
+	m_pNolf2Names = new uint16[nSlots];
+	memset(m_pNolf2Names, 0, nSlots * sizeof(uint16));
+	m_nNolf2Names = nSlots;
+	m_nNolf2Anims = nAnims;
+	for (uint32 i=0; i < nAnims; i++)
+	{
+		const char *pName = GetAnim(i)->m_pName;
+		uint32 n = Nolf2NameHash(pName) & (nSlots - 1);
+		while (m_pNolf2Names[n] && stricmp(GetAnim(m_pNolf2Names[n] - 1)->m_pName, pName) != 0)
+			n = (n + 1) & (nSlots - 1);
+		if (!m_pNolf2Names[n])
+			m_pNolf2Names[n] = (uint16)(i + 1);
+	}
+}
+
+#endif
 ModelAnim* Model::FindAnim(const char *pName, uint32 *index, AnimInfo **ppInfo)
 {
 	uint32 i;
 	ModelAnim *pAnim;
+#ifdef NOLF2SRC_VITA
+
+	// Vita: whoever gets to an object asks for all the names its model doesn't
+	// have, 4 ms of comparisons with every anim
+	if (m_Anims.GetSize() < 0xFFFF)
+	{
+		if (!m_pNolf2Names || m_nNolf2Anims != m_Anims.GetSize())
+			MakeNolf2Names();
+		for (uint32 n = Nolf2NameHash(pName); m_pNolf2Names[n &= m_nNolf2Names - 1]; n++)
+		{
+			i = m_pNolf2Names[n] - 1;
+			pAnim = GetAnim(i);
+			if (stricmp(pAnim->m_pName, pName) == 0)
+			{
+				if (index)
+					*index = i;
+				if (ppInfo)
+					*ppInfo = &m_Anims[i];
+				return pAnim;
+			}
+		}
+		return NULL;
+	}
+#endif
 
 	for(i=0; i < m_Anims; i++)
 	{

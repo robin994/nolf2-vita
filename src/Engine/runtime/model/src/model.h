@@ -1087,6 +1087,16 @@ public:
 	// Note: with skeletal models, some of these anims may not be from this model,
 	// it should never assume that they are.
 	CMoArray<AnimInfo, NoCache>		m_Anims;
+#ifdef NOLF2SRC_VITA
+
+	// Vita: FindAnim's table: 1 + the number of the first anim of each name, open
+	// addressing; made again when anims have been added
+	uint16*							m_pNolf2Names;
+	uint32							m_nNolf2Names;	// slots, a power of 2
+	uint32							m_nNolf2Anims;	// anims in it
+	void							MakeNolf2Names();
+	void							TermNolf2Names();
+#endif
 
 
 // Misc.
