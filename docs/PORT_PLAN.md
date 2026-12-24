@@ -1780,8 +1780,22 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   nascosto), bombe (5036, 5037, 5038), base (5053), calcolatore di `c04s05` con la scelta a
   menu fatta dal pad (freccia e croce, `clientpad.cpp`), stampa, allarme (5039) e fuga nello
   scivolo della lavanderia, saltandoci dentro. Il numero del nastro è in uno a caso di tre
-  posti. Non provati: Zhukov (5041), l'agente doppio (5033), la cassaforte (5051). È partito
-  da `c04s01`, non dalla catena del capitolo 3.
+  posti. È partito da `c04s01`, non dalla catena del capitolo 3.
+- **Obiettivi facoltativi del capitolo 4** (`tools/play/c04_extra.txt`, 125 s, e
+  `c04s05_extra.txt`, 115 s): le tre carte dell'agente doppio (5033; il conto arriva a tre,
+  l'obiettivo si chiude già con le prime), la combinazione trovata in `c04s03` e la
+  cassaforte di `c04s02` con il suo documento (5051), Zhukov ucciso nella sua stanza (5041),
+  i quattro fascicoli nei cassetti delle scrivanie di `c04s05` (5055: aprire, poi
+  perquisire). I documenti si raccolgono solo mirandoli.
+- **Capitolo 5 completo in una sola partita** (`tools/play/c05.txt`, 365 s, tre giri: nel primo
+  la bomba 5037 non c'era ancora, gli altri due con tutto), fino al caricamento di `c06` e
+  `c06s01`: bomba di `c05s02` (5038; lo scoppio apre l'uscita), in `c05s03` il pacco che
+  scopre il secondo bersaglio e le due bombe (5037, 5036), `c05s04`, e in `c05s05` le quattro
+  guardie della dacia (la loro morte apre l'armadio), il pilota liberato (5054), la caffettiera
+  portata alla tazza (5049), la bomba dell'aereo disinnescata (5048) e il decollo. Con le bombe
+  al massimo il pacco non si raccoglie: è la regola del gioco, lo script dà le munizioni dopo.
+  Non provati: guidare le motoslitte (lo script salta il tragitto), la tessera e i lettori di
+  `c05s01`; la scena del decollo parte ma non è stata guardata.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

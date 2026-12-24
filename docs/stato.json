@@ -115,12 +115,12 @@
     "c04s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Attraversato fino all'uscita vera; cassaforte non provata."
+      "nota": "Attraversato fino all'uscita vera; cassaforte aperta e documento preso."
     },
     "c04s03": {
       "vita3k": "ok",
       "vita": "ok",
-      "nota": "Bomba e uscita vera verso c04s04."
+      "nota": "Bomba, agente doppio, combinazione e uscita vera verso c04s04."
     },
     "c04s04": {
       "vita3k": "ok",
@@ -130,27 +130,27 @@
     "c04s05": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Calcolatore, allarme e fuga: porta a c05s01. Zhukov non provato."
+      "nota": "Calcolatore, allarme e fuga: porta a c05s01. Riusciti anche Zhukov e i quattro fascicoli."
     },
     "c05s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Riprovato dopo la correzione"
+      "nota": "Pacco, due bombe e uscita vera verso c05s04. Motoslitte non provate."
     },
     "c05s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Bomba e uscita vera verso c05s03."
     },
     "c05s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Uscita vera verso c05s02; tessera e lettori non provati."
     },
     "c05s04": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Uscita vera verso c05s05; il tragitto in motoslitta non è provato."
     },
     "c06s01": {
       "vita3k": "ok",
@@ -165,7 +165,7 @@
     "c05s05": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Dacia, pilota, caffè, bomba dell'aereo e decollo: porta al capitolo 6."
     },
     "c06s02": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a tutto il capitolo 4 arrivano alle loro uscite vere e si entra in c05s01. Dai successivi in poi nessun livello è mai stato completato.",
+    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a tutto il capitolo 5 arrivano alle loro uscite vere e si entra in c06s01. Dai successivi in poi nessun livello è mai stato completato.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
@@ -388,6 +388,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-24",
+      "Capitolo 5 completato su Vita3K in una sola partita, da c05s01 al decollo, con l'arrivo in c06s01. Completati anche gli obiettivi facoltativi del capitolo 4 (agente doppio, cassaforte, Zhukov, fascicoli). Usati aiuti di prova; motoslitte non guidate."
+    ],
     [
       "2026-12-24",
       "Capitolo 4 completato su Vita3K in una sola partita, da c04s01 alla fuga nello scivolo, con l'arrivo in c05s01. Usati aiuti di prova; alcuni obiettivi secondari non provati."

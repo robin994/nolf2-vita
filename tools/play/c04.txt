@@ -1,5 +1,5 @@
 # Chapter 4 in one game: c04s01 (package, two bombs), c04s02, c04s03 (bomb), c04s04, c04s05 (tape number, computer,
-# paper, the laundry chute), then c05s01 (262 s). Zhukov (5041) and the double agent (5033) are left out
+# paper, the laundry chute), then c05s01 (262 s). The optional objectives are in c04_extra.txt and c04s05_extra.txt
 0 900 state
 @level c04s01
 2 0.2 cross

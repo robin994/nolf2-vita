@@ -1,0 +1,63 @@
+# c04s05: Zhukov killed in his room (5041), then the files in four desks' drawers (5055) (115 s)
+0 900 state
+@level c04s05
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+9.4 0 con cheat gimmegun ak-47
+9.6 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 712 10 -1140
+11.5 25 enemy=300,SovietOfficer
+14 .4 r
+14.9 .4 r
+15.8 .4 r
+16.7 .4 r
+17.6 .4 r
+18.5 .4 r
+19.4 .4 r
+20.3 .4 r
+21.2 .4 r
+22.1 .4 r
+23 .4 r
+23.9 .4 r
+24.8 .4 r
+25.7 .4 r
+26.6 .4 r
+27.5 .4 r
+28.4 .4 r
+29.3 .4 r
+30.2 .4 r
+31.1 .4 r
+38 0 con SetPos 905 -10 -1060
+38.2 3 look=849,-28,-1059
+40.4 .3 square
+42.2 9 look=855,-41,-1059
+45 6 square
+51.6 .2 cross
+52.4 .2 cross
+53.5 0 con SetPos -542 310 -1098
+53.7 3 look=-542,292,-1042
+55.9 .3 square
+57.7 9 look=-542,279,-1048
+60.5 6 square
+67.1 .2 cross
+67.9 .2 cross
+69 0 con SetPos -804 310 -52
+69.2 3 look=-804,292,-109
+71.4 .3 square
+73.2 9 look=-804,279,-104
+76 6 square
+82.6 .2 cross
+83.4 .2 cross
+84.5 0 con SetPos 519 310 -1080
+84.7 3 look=519,292,-1135
+86.9 .3 square
+88.7 9 look=519,279,-1129
+91.5 6 square
+98.1 .2 cross
+98.9 .2 cross

@@ -1,0 +1,58 @@
+# Chapter 4's optional objectives, from c04s03: the double agent's three papers (5033), the safe's combination,
+# then the safe of c04s02 and its document (5051) (125 s)
+0 900 state
+@level c04s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -2780 -910 -1645
+11.2 3 look=-2718,-905,-1645
+13.4 .3 square
+15.4 9 look=-2707,-883,-1645
+18.5 5 square
+25 .2 cross
+26 0 con SetPos -2768 -910 -850
+26.2 3 look=-2785,-904,-792
+28.4 .3 square
+30.4 9 look=-2768,-923,-772
+33.5 5 square
+40 .2 cross
+41 0 con SetPos -1235 -950 -1110
+41.2 10 look=-1268,-960,-1076
+45 5 square
+51.5 .2 cross
+56 0 con SetPos -3280 -900 -250
+56.2 3 look=-3280,-940,-303
+58.4 .3 square
+60.4 8 look=-3280,-954,-298
+62.5 5 square
+69 5 look=-3276,-924,-324
+71 .3 square
+72.5 .3 square
+74.5 .2 cross
+76 .2 cross
+78 0 con SetPos -2638 -930 -2420
+79 5 go=-2638,-2520
+@level c04s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -3118 -420 -2750
+11.2 4 look=-3128,-415,-2691
+13.5 .3 square
+19 0 con SetPos -3160 -420 -2750
+19.2 3.5 look=-3138,-424,-2676
+21.6 .3 square
+22.7 .2 cross

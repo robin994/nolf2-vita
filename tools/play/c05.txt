@@ -1,0 +1,150 @@
+# Chapter 5 in one game: c05s01, c05s02 (bomb), c05s03 (package, two bombs), c05s04, c05s05 (the dacha's four guards,
+# the pilot, his coffee, the plane's bomb), then c06 and c06s01 (365 s). No snowmobile is driven
+0 900 state
+@level c05s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 300 -32 52
+12 4 go=200,52
+@level c05s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.15 0 con cheat gimmegun timebomb
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -110 -804 -2350
+11.3 13 look=-110,-804,-2416
+14 9 square
+26 0 con SetPos -176 -804 -2700
+40 0 con SetPos -176 -804 -2500
+41 5 go=-176,-2640
+@level c05s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 1020 90 -570
+11.2 3 look=1020,60,-628
+13.4 .3 square
+16 .2 cross
+18 0 con SetPos 340 250 2370
+18.3 13 look=340,240,2438
+20.5 9 square
+31 0 con SetPos -300 200 -700
+33 0 con cheat gimmegun timebomb
+33.2 0 con cheat ammo
+35 0 con SetPos -404 20 -1120
+35.3 13 look=-404,0,-1184
+38 9 square
+48 0 con SetPos -300 200 -700
+62 0 con SetPos -660 64 -3600
+63 5 go=-660,-3800
+@level c05s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 4992 2152 -4980
+12 6 go=4992,-5150
+@level c05s05
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+9.3 0 con cheat gimmegun timebomb
+9.4 0 con cheat gimmegun ak-47
+9.6 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -2506 2280 180
+11.1 0 con cheat ammo
+11.5 6.3 enemy=900,HARMGuardPurple
+13 .35 r
+13.7 .35 r
+14.4 .35 r
+15.1 .35 r
+15.8 .35 r
+16.5 .35 r
+18 0 con SetPos -2520 2250 1200
+18.1 0 con cheat ammo
+18.5 6.3 enemy=900,HARMGuardPurple
+20 .35 r
+20.7 .35 r
+21.4 .35 r
+22.1 .35 r
+22.8 .35 r
+23.5 .35 r
+25 0 con SetPos -2200 2260 600
+25.1 0 con cheat ammo
+25.5 6.3 enemy=900,HARMGuardPurple
+27 .35 r
+27.7 .35 r
+28.4 .35 r
+29.1 .35 r
+29.8 .35 r
+30.5 .35 r
+32 0 con SetPos -2660 2260 1300
+32.1 0 con cheat ammo
+32.5 6.3 enemy=900,HARMGuardPurple
+34 .35 r
+34.7 .35 r
+35.4 .35 r
+36.1 .35 r
+36.8 .35 r
+37.5 .35 r
+39 0 con SetPos -2590 2260 712
+39.3 5 look=-2517,2255,712
+41.5 .3 square
+54 0 con SetPos -2168 2260 660
+54.2 3.5 look=-2168,2274,603
+56.7 .3 square
+59 0 con SetPos -2099 2255 335
+59.2 6 look=-2099,2244,391
+61.5 .3 square
+63.5 .3 square
+86 0 con SetPos -2638 2150 -2350
+87 4 go=-2638,-2500
+93 0 con SetPos -440 1770 -3250
+93.3 0 con cheat ammo
+93.5 7 defend=1200,Pilot
+101 0 con SetPos -250 1790 -3365
+101.3 24 look=-303,1761,-3365
+103.5 17.5 square
+134 .2 cross
+138 .2 cross
+142 .2 cross
+146 .2 cross
+150 .2 cross
+154 .2 cross
+158 .2 cross
+162 .2 cross
+166 .2 cross
+170 .2 cross
+174 .2 cross
