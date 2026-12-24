@@ -353,6 +353,7 @@ extern "C" char g_aNolf2World[64];
 #endif
 #ifdef NOLF2SRC_VITA
 void nolf2_r_textures();
+void nolf2_r_styles();
 // Vita: the level is loaded. The world makes its buffers and its lightmaps as
 // it is first drawn, in the game; they, and the textures, go to the GPU now
 void nolf2_level_ready()
@@ -360,6 +361,7 @@ void nolf2_level_ready()
 	Nolf2FrameSync cSync("level ready");
 	g_Device.BindWorld();
 	nolf2_r_textures();
+	nolf2_r_styles();
 }
 #endif
 bool d3d_LoadWorldData(ILTStream *pStream)

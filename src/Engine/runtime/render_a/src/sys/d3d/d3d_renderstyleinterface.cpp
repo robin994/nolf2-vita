@@ -6,6 +6,7 @@
 #include "client_filemgr.h"					// For class FileRef...
 #ifdef NOLF2SRC_VITA
 #include "nolf2_frame.h"
+#include "impl_common.h"
 #endif
 
 #include <string>
@@ -87,6 +88,32 @@ CRenderStyle* D3DRenderStyles::LoadRenderStyle(const char* szFilename)
 	return pRenderStyle;
 }
 
+#ifdef NOLF2SRC_VITA
+// Vita: a render style comes from the card the first time an object with it
+// appears, 5 ms of the game each. All of them are 200 KB, and once loaded they
+// stay (LoadRenderStyle): they are loaded with the level
+extern "C" void nolf2_log(const char* fmt, ...);
+static ILTRenderStyles* renderstyles;
+define_holder(ILTRenderStyles, renderstyles);
+void nolf2_r_styles()
+{
+	FileEntry* pList = client_file_mgr->GetFileList("RS");
+	int nStyles = 0;
+	for (FileEntry* p = pList; p; p = p->m_pNext)
+	{
+		const size_t nLen = strlen(p->m_pFullFilename);
+		if (p->m_Type != TYPE_FILE || nLen < 4 || stricmp(p->m_pFullFilename + nLen - 4, ".ltb"))
+			continue;
+		CRenderStyle* pStyle = renderstyles->LoadRenderStyle(p->m_pFullFilename);
+		if (!pStyle)
+			continue;
+		renderstyles->FreeRenderStyle(pStyle);
+		++nStyles;
+	}
+	ic_FreeFileList(pList);
+	nolf2_log("render styles: %d ready", nStyles);
+}
+#endif
 // Free render style - you no longer need it (may or may not be internally freed - depending on the ref count)...
 void D3DRenderStyles::FreeRenderStyle(CRenderStyle* pRendStyle)
 {
