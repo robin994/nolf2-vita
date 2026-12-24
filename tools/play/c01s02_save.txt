@@ -1,0 +1,24 @@
+# c01s02: a note picked up, a mailbox, quick save, away, quick load (the pad
+# answers its question), the other mailbox: the level's variables are the saved ones
+0 900 state
+@level c01s02
+2 0.2 cross
+4 0.2 cross
+6 0 con cheat god
+6.5 0 con cheat poltergeist
+7 0 con ApplyWorldOffset 0
+9 0 con SetPos -180 560 2992
+9.5 4 look=-230,562,2956
+12 0.2 square
+17 0.2 cross
+20 0 con SetPos -989 530 1471
+20.5 3 look=-1034,538,1426
+23 0.2 square
+26 0 key=117
+30 0 con SetPos 100 548 3064
+33 0 key=120
+40 0.2 cross
+43 0.2 cross
+47 0 con SetPos -987 530 1891
+47.5 3 look=-1032,538,1846
+50 0.2 square

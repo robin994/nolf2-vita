@@ -183,6 +183,12 @@ namespace
 
 	bool InPlay()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a message box over the game (the quick load's question) takes
+		// the buttons; there is no keyboard to answer it with
+		if (g_pInterfaceMgr && g_pInterfaceMgr->IsMessageBoxVisible())
+			return false;
+#endif
 		return g_pInterfaceMgr && g_pInterfaceMgr->GetGameState() == GS_PLAYING;
 	}
 

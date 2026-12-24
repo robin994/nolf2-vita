@@ -1,0 +1,11 @@
+# c01s01's real exit
+0 900 state
+@level c01s01
+2 0.2 cross
+5 0.2 cross
+7 0 con cheat god
+8 0 con ApplyWorldOffset 0
+12 0 con SetPos 160 20 5000
+13 4 go=352,5000
+@level c01s02
+4 0 con GetPos

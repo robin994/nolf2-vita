@@ -1,0 +1,41 @@
+# c01s02 from the start to its real exit (vita3k_run.py --input): mailboxes, Hatori,
+# the ninjas' talk overheard, back to Hatori, the letter, c02s01. God and
+# poltergeist: it checks the level's chain, not the fighting.
+0 900 state
+@level c01s02
+2 0.2 cross
+4 0.2 cross
+6.5 0 con cheat god
+7 0 con cheat poltergeist
+8 0 con ApplyWorldOffset 0
+9 0 con SetPos -989 530 1471
+9.5 3 look=-1034,538,1426
+12 0.2 square
+14 0 con SetPos -987 530 1891
+14.5 3 look=-1032,538,1846
+17 0.2 square
+20 0 con SetPos -760 530 1184
+23 1.5 go=-640,1184
+26 0 con SetPos -640 530 1184
+@after 45
+0 0 con SetPos 100 548 3064
+2 0 con GetPos
+@after 45
+0 0 con SetPos -760 530 1184
+2 1.5 go=-640,1184
+5 0 con SetPos -640 530 1184
+16 0.2 cross
+20 0.2 cross
+24 0.2 cross
+28 0.2 cross
+32 0.2 cross
+36 0.2 cross
+40 0.2 cross
+44 0.2 cross
+48 0.2 cross
+52 0.2 cross
+56 0.2 cross
+@level c02s01
+3 0.2 cross
+6 0.2 cross
+12 0 con GetPos
