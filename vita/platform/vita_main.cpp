@@ -186,8 +186,13 @@ namespace
 // of seconds: after that time the eboot stops itself with a data abort, and
 // the core dump (ux0:data/*.psp2dmp) has every thread's registers and stack.
 // It answers "where is it stuck?" for a hang, which leaves no dump. With
-// "exit" after the number it ends the process instead, for measurements.
-static bool g_bWatchdogExit;
+// "exit" after the number it ends the process instead, for measurements. With
+// "hang" it does the same, but a game that has not asked for its messages for
+// 90 s (more than any loading) leaves the core dump, at once and without the
+// log, which may be what is stuck.
+static bool g_bWatchdogExit, g_bWatchdogHang;
+extern volatile unsigned g_nNolf2Beat;	// win32_window.cpp: PeekMessage counts, once a frame of the game
+
 
 // Set by a renderer that draws on its own thread: stops it between two
 // commands. Ending the process while it is inside sceGxm crashes there.
@@ -200,7 +205,17 @@ extern "C" void nolf2_profile_dump(void);	// profile_dump.c
 static int WatchdogThread(SceSize, void* pArg)
 {
 	int nSeconds = *(int*)pArg;
-	sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
+	unsigned nLast = 0;
+	for (int i = 0, nStuck = 0; g_bWatchdogHang && i < nSeconds; ++i)
+	{
+		sceKernelDelayThread(1000000);
+		nStuck = g_nNolf2Beat == nLast ? nStuck + 1 : 0;
+		nLast = g_nNolf2Beat;
+		if (nStuck >= 90 && nLast)
+			*(volatile int*)0 = 0;
+	}
+	if (!g_bWatchdogHang)
+		sceKernelDelayThread((SceUInt)nSeconds * 1000000u);
 	if (g_bWatchdogExit)
 	{
 #ifdef NOLF2_PROFILE_GENERATE
@@ -228,7 +243,10 @@ static void StartWatchdog()
 	if (fscanf(f, "%d", &nSeconds) != 1 || nSeconds < 1 || nSeconds > 3600)
 		nSeconds = 0;
 	char szMode[8] = "";
-	g_bWatchdogExit = fscanf(f, "%7s", szMode) == 1 && !strcmp(szMode, "exit");
+	if (fscanf(f, "%7s", szMode) != 1)
+		szMode[0] = '\0';
+	g_bWatchdogHang = !strcmp(szMode, "hang");
+	g_bWatchdogExit = g_bWatchdogHang || !strcmp(szMode, "exit");
 	fclose(f);
 	if (!nSeconds)
 		return;

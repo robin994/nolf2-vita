@@ -118,6 +118,9 @@ namespace
 	}
 }
 
+// Only in the diagnostics build that has remote.cpp
+extern "C" void nolf2_remote_log(const char* p, size_t n) __attribute__((weak));
+
 void nolf2_log_flush(void)
 {
 	LogWrite(Log());
@@ -140,6 +143,8 @@ void nolf2_log(const char* fmt, ...)
 		if (bFits)
 		{
 			memcpy(p->pText + p->nText, line, n);
+			if (nolf2_remote_log)
+				nolf2_remote_log(line, n);
 			p->nText += n;
 		}
 		sceKernelUnlockLwMutex(&p->Text, 1);

@@ -150,8 +150,11 @@ LRESULT WINAPI SendMessageA(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 	return g_Proc(hwnd, msg, wparam, lparam);
 }
 
+volatile unsigned g_nNolf2Beat;	// for the watchdog (vita_main.cpp): whether the game still runs
+
 BOOL WINAPI PeekMessageA(LPMSG msg, HWND, UINT first, UINT last, UINT remove)
 {
+	++g_nNolf2Beat;
 	pthread_mutex_lock(&g_QueueLock);
 	for (int i = 0; i < g_Count; ++i)
 	{
