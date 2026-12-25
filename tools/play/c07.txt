@@ -304,3 +304,20 @@
 149 .2 cross
 152 .2 cross
 155 .2 cross
+# still here: a guard stood where the third bomb goes, and it was not planted
+160.0 0 con SetPos 36 190 345
+160.2 12.5 look=36,202,305
+162.6 9.5 square
+174.0 0 con SetPos -440 -200 -600
+175.0 5 go=-540,-600
+184.0 0 con SetPos 36 190 265
+184.2 12.5 look=36,202,305
+186.6 9.5 square
+198.0 0 con SetPos -440 -200 -600
+199.0 5 go=-540,-600
+208.0 0 con SetPos 36 190 345
+208.2 12.5 look=36,202,305
+210.6 9.5 square
+222.0 0 con SetPos -440 -200 -600
+223.0 5 go=-540,-600
+
