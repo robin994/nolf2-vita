@@ -203,6 +203,13 @@ def install(v):
     apps = v.names("ux0:app") or set()
     if TITLE_ID in apps:
         # Installed: the eboot alone changes (same param.sfo)
+        # Written only when it differs: the console's card is not to be trusted
+        # with more writes than needed
+        with open(eboot, "rb") as f:
+            same = v.size(APP + "/eboot.bin") == os.path.getsize(eboot) and v.get(APP + "/eboot.bin") == f.read()
+        if same:
+            print("eboot already there")
+            return
         v.put(eboot, APP + "/eboot.bin")
         return
     v.mkdirs(DATA)
