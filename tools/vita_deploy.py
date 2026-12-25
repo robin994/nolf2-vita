@@ -84,7 +84,10 @@ class Vita:
             return None
 
     def size(self, path):
+        # In text mode, which a listing leaves on, the server counts the line
+        # ends too: another number, and minutes of reading for a big file
         try:
+            self.ftp.voidcmd("TYPE I")
             return self.ftp.size(path)
         except ftplib.error_perm:
             return None
