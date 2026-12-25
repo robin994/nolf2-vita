@@ -1805,6 +1805,16 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   (5065) e sei lettere (5066). Di `c06s02` lo script raccoglie una lettera delle otto e salta
   il tragitto. Aiuti: invulnerabilità, munizioni, SetPos. Le scene filmate partono e finiscono
   ma non sono state guardate; niente provato sulla Vita.
+- **Capitolo 7 fino al riepilogo della missione e a `c08s01`** (`tools/play/c07.txt`), in tre
+  partite che si sovrappongono e non ancora in una sola: da `c07s01` a `c07s04` caricato
+  (5082, 5083, 5086, 5107, 5087); `c07s03` e `c07s04` insieme fino al riepilogo «CHAPTER 7»
+  (5088, 5089, 5090, 5091, 5093: cassaforte e bombe); `c07s04` da solo fino al
+  caricamento di `c08s01`. Il primo giro si era rotto per un errore dello script (uno
+  spostamento rimasto dopo il cambio di livello), non del port.
+- **Mani nere in prima persona: corretto.** `RS\pv_envmap.ltb` mescola allo stadio 1 un riflesso
+  che il pezzo delle mani non ha; in Direct3D uno stadio che legge TEXTURE senza texture si
+  spegne con tutti i successivi, qui dava nero (`LacksTexture` in `d3d8_shader.cpp`). Visto su
+  Vita3K in `c07s03`, `c10s01` e `c11s01`; non ancora sulla Vita.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

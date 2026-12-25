@@ -190,22 +190,22 @@
     "c07s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Telefono di Banerjee (5082, 5083): uscita vera verso c07s03."
     },
     "c07s01": {
       "vita3k": "ok",
       "vita": "ok",
-      "nota": ""
+      "nota": "Lettera dei teppisti, Kamal, Harij, cimice e parola d'ordine: uscita vera verso c07s02."
     },
     "c07s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Manifesti e obiettivi 5086, 5107 e 5087: uscita vera verso c07s04."
     },
     "c07s04": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Cassaforte e bombe: riepilogo della missione e passaggio a c08s01."
     },
     "c08s01": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a tutto il capitolo 6 arrivano alle loro uscite vere e si entra in c07s01. Dai successivi in poi nessun livello è mai stato completato.",
+    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a tutto il capitolo 7 arrivano alle loro uscite vere e si entra in c08s01. I capitoli dall'8 al 15 sono in prova, un livello alla volta.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
@@ -360,6 +360,11 @@
       "Crash in 5 livelli su 53 (c05s03, c06s01, c10s01, c13s01, c15s01)",
       "corretto e riprovato",
       "GCC trasforma in un'interruzione la lettura di un enum da una lista variabile."
+    ],
+    [
+      "Mani in prima persona tutte nere",
+      "corretto; visto su Vita3K, non ancora sulla Vita",
+      "Uno stadio di texture senza la sua texture va spento, come in Direct3D; qui dava nero."
     ],
     [
       "Blocco saltuario durante il caricamento",
@@ -388,6 +393,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Capitolo 7 completato su Vita3K fino al riepilogo della missione e a c08s01, in tre partite che si sovrappongono (il giro unico è da rifare). Corrette le mani nere in prima persona. Usati aiuti di prova; niente provato sulla Vita."
+    ],
     [
       "2026-12-25",
       "Capitolo 6 completato su Vita3K in una sola partita, da c06s01 al duello con Isako, con l'arrivo in c07s01. Completati anche gli obiettivi facoltativi di c06s01 (nastri e lettere). Usati aiuti di prova; niente provato sulla Vita."

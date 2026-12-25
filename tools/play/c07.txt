@@ -1,0 +1,306 @@
+# Chapter 7 in one game: c07s01 (the thugs' letter, Kamal, Harij, the news box, the bug and Balaji's call, the password),
+# c07s02 (Banerjee's telephone), c07s03 (the nine posters, Kamal, the phone box), c07s04 (the safe, the three bombs and
+# the vault), then c08 (1200 s). The aids are god, poltergeist, SetPos, ammo and the time bombs
+0 900 state
+@level c07s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+19 0 con SetPos -922 -140 -790
+19.2 4.6 look=-922,-120,-844
+21.6 0.3 square
+43 0 con SetPos -866 -140 -850
+43.2 4.6 look=-866,-155,-900
+45.6 0.3 square
+47 .2 cross
+47.7 .2 cross
+48.4 .2 cross
+50 0 con SetPos -322 -320 -2462
+50.2 4.6 look=-322,-366,-2500
+52.6 0.3 square
+54 .2 cross
+55 .2 cross
+56 .2 cross
+57 0 con SetPos -774 -140 1200
+57.2 4.6 look=-774,-115,1260
+59.6 0.3 square
+88 0 con SetPos 1022 -140 -1740
+88.2 4.6 look=1022,-115,-1684
+90.6 0.3 square
+105 0 con SetPos 1915 -140 -1298
+105.2 2.6 look=1969,-192,-1300
+107.5 0.3 square
+108.4 4 look=1980,-187,-1298
+110.4 0.3 square
+111.4 0.3 square
+112 .2 cross
+113 .2 cross
+114 0 con SetPos 63 20 745
+114.2 9.6 look=63,46,800
+116.6 8 square
+125 0 con SetPos 500 -130 372
+345 0 con SetPos 63 20 745
+345.2 4.1 look=63,47,799
+347.6 0.3 square
+349.6 0 con SetPos 500 -130 372
+370 0 con SetPos 63 20 745
+370.2 4.1 look=63,47,799
+372.6 0.3 square
+374.6 0 con SetPos 500 -130 372
+395 0 con SetPos 63 20 745
+395.2 4.1 look=63,47,799
+397.6 0.3 square
+399.6 0 con SetPos 500 -130 372
+415 0 con SetPos 2846 -140 190
+415.2 4.6 look=2846,-120,240
+417.6 0.3 square
+@level c07s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 .2 cross
+22 .2 cross
+24 .2 cross
+26 0 con SetPos 1622 395 700
+26.2 8.6 look=1622,387,648
+28.6 6 square
+46 0 con SetPos 1284 45 500
+120 0 con SetPos 1622 395 700
+120.2 4.6 look=1622,390,652
+122.6 0.3 square
+128 .2 cross
+132 .2 cross
+136 .2 cross
+140 .2 cross
+144 .2 cross
+148 .2 cross
+152 .2 cross
+156 .2 cross
+160 .2 cross
+164 .2 cross
+168 .2 cross
+172 .2 cross
+176 .2 cross
+180 .2 cross
+184 .2 cross
+188 .2 cross
+192 .2 cross
+196 .2 cross
+@level c07s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+22 0 con SetPos -1018 -30 1080
+22.2 4.6 look=-1018,4,1031
+24.6 0.3 square
+25.6 0.3 square
+27 0 con SetPos -808 -30 84
+27.2 4.6 look=-862,4,84
+29.6 0.3 square
+30.6 0.3 square
+50 0 con SetPos -654 -30 610
+50.2 4.6 look=-654,-4,556
+52.6 0.3 square
+53.6 0.3 square
+60 0 con SetPos -75 -30 846
+60.2 4.6 look=-23,-4,850
+62.6 0.3 square
+63.6 0.3 square
+75 0 con SetPos 490 -30 1032
+75.2 4.6 look=482,4,1084
+77.6 0.3 square
+78.6 0.3 square
+98 0 con SetPos 1360 -30 1190
+98.2 4.6 look=1418,-4,1192
+100.6 0.3 square
+101.6 0.3 square
+110 0 con SetPos 1456 -30 694
+110.2 4.6 look=1402,-4,692
+112.6 0.3 square
+113.6 0.3 square
+140 0 con SetPos 2744 -30 268
+140.2 4.6 look=2744,-28,320
+142.6 0.3 square
+143.6 0.3 square
+160 0 con SetPos 2045 -30 44
+160.2 4.6 look=2098,-20,44
+162.6 0.3 square
+163.6 0.3 square
+170 0 con SetPos 2045 -30 44
+170.2 4.6 look=2098,-20,44
+172.6 0.3 square
+173.6 0.3 square
+180 0 con SetPos 2045 -30 44
+180.2 4.6 look=2098,-20,44
+182.6 0.3 square
+183.6 0.3 square
+190 0 con SetPos 2045 -30 44
+190.2 4.6 look=2098,-20,44
+192.6 0.3 square
+193.6 0.3 square
+225 0 con SetPos -799 0 1268
+225.2 3.8 follow=300,Kamal
+227.6 0.3 square
+228.3 0.3 square
+229.5 0 con SetPos -847 0 444
+229.7 3.8 follow=300,Kamal
+232.1 0.3 square
+232.8 0.3 square
+234 0 con SetPos -295 0 476
+234.2 3.8 follow=300,Kamal
+236.6 0.3 square
+237.3 0.3 square
+238.5 0 con SetPos 593 0 1476
+238.7 3.8 follow=300,Kamal
+241.1 0.3 square
+241.8 0.3 square
+243 0 con SetPos 2849 0 1004
+243.2 3.8 follow=300,Kamal
+245.6 0.3 square
+246.3 0.3 square
+247.5 0 con SetPos -799 0 1268
+247.7 3.8 follow=300,Kamal
+250.1 0.3 square
+250.8 0.3 square
+252 0 con SetPos -847 0 444
+252.2 3.8 follow=300,Kamal
+254.6 0.3 square
+255.3 0.3 square
+256.5 0 con SetPos -295 0 476
+256.7 3.8 follow=300,Kamal
+259.1 0.3 square
+259.8 0.3 square
+261 0 con SetPos 593 0 1476
+261.2 3.8 follow=300,Kamal
+263.6 0.3 square
+264.3 0.3 square
+265.5 0 con SetPos 2849 0 1004
+265.7 3.8 follow=300,Kamal
+268.1 0.3 square
+268.8 0.3 square
+275 0 con SetPos 1273 -30 -65
+275.2 24 look=1273,-20,-13
+277.6 14 square
+293 0.3 square
+295 0 con SetPos 1270 -30 -5
+295.2 4 look=1266,-68,38
+297.6 0.3 square
+300 5 look=1267,9,58
+302.5 0.3 square
+304 .2 cross
+305 .2 cross
+306 .2 cross
+307 0 con SetPos -470 -10 -1476
+308 3 go=-380,-1476
+@level c07s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9 0 con cheat poltergeist
+9.1 0 con cheat poltergeist
+9.15 0 con cheat gimmegun timebomb
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos 164 -400 -880
+11.2 4.2 look=164,-404,-920
+13.6 0.3 square
+14.5 .2 cross
+15.2 .2 cross
+15.7 0 con SetPos 140 -470 -208
+15.9 4.2 look=104,-468,-208
+18.3 0.3 square
+19.2 .2 cross
+19.9 .2 cross
+20.4 0 con SetPos 12 -200 670
+20.6 4.2 look=12,-188,617
+23 0.3 square
+23.9 .2 cross
+24.6 .2 cross
+25.1 0 con SetPos -420 -200 535
+25.3 4.2 look=-376,-206,544
+27.7 0.3 square
+28.6 .2 cross
+29.3 .2 cross
+29.8 0 con SetPos 428 -200 -978
+30 4.2 look=428,-197,-1020
+32.4 0.3 square
+33.3 .2 cross
+34 .2 cross
+34.5 0 con SetPos 72 40 20
+34.7 4.2 look=72,12,-50
+37.1 0.3 square
+38 .2 cross
+38.7 .2 cross
+39.2 0 con SetPos -425 220 690
+39.4 3 look=-362,258,744
+41.8 0.3 square
+43.7 0 con SetPos -380 220 702
+43.9 3.5 look=-331,257,749
+46.6 0.3 square
+48.7 5 look=-331,249,767
+50.7 0.3 square
+52.2 0.3 square
+53.4 .2 cross
+54.1 .2 cross
+54.7 0 con SetPos 375 70 -1062
+54.9 12.5 look=399,94,-1084
+57.3 9.5 square
+67.7 0 con SetPos 290 -495 240
+67.9 12.5 look=255,-462,240
+70.3 9.5 square
+80.7 0 con SetPos 36 190 345
+80.9 12.5 look=36,202,305
+83.3 9.5 square
+93.7 0 con SetPos -300 -490 445
+93.9 12.5 look=-339,-482,472
+96.3 9.5 square
+106.7 0 con SetPos -440 -200 -600
+107.7 5 go=-540,-600
+116 .2 cross
+119 .2 cross
+122 .2 cross
+125 .2 cross
+128 .2 cross
+131 .2 cross
+134 .2 cross
+137 .2 cross
+140 .2 cross
+143 .2 cross
+146 .2 cross
+149 .2 cross
+152 .2 cross
+155 .2 cross
