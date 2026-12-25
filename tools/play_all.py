@@ -5,7 +5,7 @@
 FIRST is the chapter or level to begin at (c01s01_exit when missing). A chapter ends on
 the next one's first level, and god and poltergeist are switches each chapter
 expects off: that level's section is written once, and the switches are put
-back before the chapter's own first use. God is given again every 20 s.
+back before the chapter's own first use. God is given again every 10 s.
 """
 import os
 import re
@@ -28,15 +28,15 @@ def sections(name):
 
 
 def refresh(result):
-    """God off and on again every so often: a scene ending late takes it away."""
+    """God by the script's own "con god" (on, whatever it was) from its first use, again and again:
+    a scene takes it away, and the game's cheat is a switch that a level's end can leave half done."""
     god = False
     for head, lines in result:
-        times = sorted(float(m[1]) for m in map(CHEAT.match, lines) if m and m[2] == "god")
-        for _ in times:
-            god = not god
-        if god:
-            start = times[-1] if times else 0
-            lines += ["%.1f 0 con cheat god" % (start + t + d) for t in [6, 14] + list(range(30, 600, 20)) for d in (0, .1)]
+        times = [float(m[1]) for m in map(CHEAT.match, lines) if m and m[2] == "god"]
+        lines[:] = [l for l in lines if not (CHEAT.match(l) and CHEAT.match(l)[2] == "god")]
+        if times or god:
+            god = True
+            lines += ["%.1f 0 con god" % t for t in sorted(times + [6, 14] + list(range(20, 600, 10)))]
 
 
 def main():

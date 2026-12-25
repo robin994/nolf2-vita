@@ -24,6 +24,10 @@
 class CCheatMgr
 {
 	public:
+#ifdef NOLF2SRC_VITA
+		// Vita: for a test's script (vita_padscript.h): on, whatever it was
+		void	ForceGodMode() { SetGodMode(LTTRUE); }
+#endif
 		CCheatMgr() {}
 
 		void	Init();

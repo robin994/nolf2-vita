@@ -10,7 +10,8 @@
 // and left 0), rearleft and rearright, or "shot", which saves the picture
 // (capture_FRAME.ppm) at the start; key=N, a Windows key code pressed and
 // released at the start (117: F6, the quick save); or con and the rest of the
-// line, a command for the game's console. # starts a comment. Vita3K on a Mac gives
+// line, a command for the game's console ("con god": invulnerable, whatever it
+// was; the game's "cheat god" is a switch). # starts a comment. Vita3K on a Mac gives
 // black pictures (MoltenVK: no memory mapping, so no surface is copied back):
 // look at its window there.
 //
@@ -234,7 +235,10 @@ namespace
 			{
 				g_aNolf2Script[n] = 1;
 				nolf2_log("script: %.1f s, %s", fNow, l.aConsole);
-				g_pLTClient->RunConsoleString(l.aConsole);
+				if (!strcmp(l.aConsole, "god") && g_pCheatMgr)
+					g_pCheatMgr->ForceGodMode();
+				else
+					g_pLTClient->RunConsoleString(l.aConsole);
 			}
 #endif
 			if (fNow >= l.fEnd)
