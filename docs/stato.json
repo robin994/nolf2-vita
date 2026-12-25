@@ -154,7 +154,7 @@
     },
     "c06s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Pila, garage, fascicoli e uscita vera verso c06s02; facoltativi (nastri e lettere) completati."
     },
     "c06": {
@@ -164,27 +164,27 @@
     },
     "c05s05": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Dacia, pilota, caffè, bomba dell'aereo e decollo: porta al capitolo 6."
     },
     "c06s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Uscita vera verso c06s03; tragitto saltato, una lettera su otto."
     },
     "c06s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Duello con Isako vinto con la katana: porta al capitolo 7."
     },
     "c06s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Tre minuti di ninja, Isako e portone: uscita vera verso c06s04."
     },
     "c07": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": ""
     },
     "c07s02": {
@@ -386,7 +386,7 @@
     ]
   ],
   "aperti": [
-    "Partita unica dall'inizio alla fine: fatta su Vita3K con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Sulla Vita, in una sola sessione dal menu, è arrivata da c01 a c05s05 con gli stessi aiuti; restano i capitoli dal 6 in poi e una partita senza aiuti.",
+    "Partita unica dall'inizio alla fine: fatta su Vita3K con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Sulla Vita, con gli stessi aiuti: da c01 a c05s05 in una sessione e da c05s05 a c07s02 in un'altra; restano i livelli successivi e una partita senza aiuti.",
     "60 fps non ancora fissi alla qualità massima. Su 10 livelli misurati il 25/12 tre stanno a 53-56 fps (c05s02, c04s03, c02s01) e c15s01 a 57; gli altri sei tra 58,6 e 59,8. Il limite è il thread che disegna il mondo, che va in ritardo oltre circa 1200 oggetti per fotogramma, non la GPU.",
     "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio: cade sul fotogramma dopo una scrittura del registro di misura, assente nella build per i tester. Probabile, non provato.",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
@@ -405,12 +405,18 @@
     "c06s03: su Vita3K si è fermato una volta su 11 pochi secondi dopo il caricamento; causa sconosciuta, mai provato sulla Vita.",
     "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita.",
     "Build per i tester: sulla Vita provati menu, partita nuova, cinque capitoli, «Ricarica», salvataggi con nome e motoslitta. Prima di consegnarla: conferma oltre i 30 minuti e capitoli dal 6 in poi.",
-    "Riposo della Vita a gioco aperto (tasto di accensione) e ripresa: mai provati."
+    "Riposo della Vita a gioco aperto (tasto di accensione) e ripresa: mai provati.",
+    "c07s02: sulla Vita la telefonata da origliare è finita subito, con missione fallita, una volta su due; forse una guardia in allarme. Da capire."
   ],
   "problemi": [
     [
+      "Partita nuova dopo una missione: caricamento senza fine sulla Vita",
+      "corretto; provato sulla Vita e su Vita3K",
+      "Il modulo degli oggetti non veniva azzerato del tutto: l'indirizzo della sua fine non seguiva lo spostamento del programma in memoria. Su Vita3K non si vedeva."
+    ],
+    [
       "La Vita ferma il gioco dopo 30 minuti senza tasti veri",
-      "causa individuata, correzione da confermare con una prova oltre i 30 minuti",
+      "corretto: superati i 30 minuti in una prova (31 minuti); una più lunga è in corso",
       "La console sospende un programma che nessuno tocca, e i tasti degli script non contano. Tre prove su tre ferme a 30 minuti dall'accensione dello schermo. Ora lo script, i filmati e le scene senza comandi segnalano attività."
     ],
     [

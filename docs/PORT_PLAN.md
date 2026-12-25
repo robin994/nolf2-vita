@@ -1991,3 +1991,15 @@ se il gioco non chiede messaggi per 90 s; `-DNOLF2_REMOTE=ON` (platform/remote.c
 `tools/vita_remote.py`) manda registro e stato dei thread via rete, senza la scheda.
 
 Mai provati: riposo con il tasto di accensione a gioco aperto, e ripresa.
+
+**Confermato** poco oltre i 30 minuti: la prova da c05s05 rispondeva ancora a 1844 s.
+
+**Partita nuova senza fine.** In quella prova, dopo una missione fallita in c07s02 e il
+ritorno al menu, la partita nuova restava sulla schermata di caricamento. Il thread del
+gioco girava in `ObjectDLLSetup`: l'elenco delle classi era un anello. `RenewObject`
+(win32_module.cpp) azzera le variabili del modulo degli oggetti fino a
+`__stop_nolf2_object_bss`, che era la fine esatta del programma: un indirizzo fuori da ogni
+segmento, che `vita-elf-create` lascia senza rilocazione. Il core dump lo mostra: l'inizio
+spostato di 0x160000, la fine no. Su Vita3K lo spostamento è di 0x1000. Ora la fine è un
+simbolo in una sezione propria (`nolf2_tail`), dopo quella del modulo. Regola: mai
+usare `_end` o uno `__stop_` che cada in fondo al programma.
