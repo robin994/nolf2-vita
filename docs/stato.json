@@ -386,7 +386,7 @@
     ]
   ],
   "aperti": [
-    "Partita unica dall'inizio alla fine: su Vita3K tutti i 15 capitoli arrivano alle loro uscite vere e la storia arriva ai titoli di coda, ma un capitolo alla volta e con aiuti di prova (invulnerabilità, spostamenti, munizioni). Mancano la partita continua, quella senza aiuti e quella sulla Vita.",
+    "Partita unica dall'inizio alla fine: fatta su Vita3K in una sola sessione, con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Mancano quella senza aiuti e quella sulla Vita.",
     "60 fps non ancora fissi alla qualità massima. Su 10 livelli misurati il 25/12 tre stanno a 53-56 fps (c05s02, c04s03, c02s01) e c15s01 a 57; gli altri sei tra 58,6 e 59,8. Il limite è il thread che disegna il mondo, che va in ritardo oltre circa 1200 oggetti per fotogramma, non la GPU.",
     "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio: cade sul fotogramma dopo una scrittura del registro di misura, assente nella build per i tester. Probabile, non provato.",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
@@ -397,13 +397,14 @@
     "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
     "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
     "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
-    "Memoria nelle sessioni lunghe e nei cambi di livello.",
+    "Memoria: su Vita3K la storia intera prende al massimo 218 MB su 256. Rifare tutti i livelli una seconda volta senza chiudere il gioco la esaurisce (al secondo giro, in c11s01). Da misurare sulla Vita.",
     "Primo uso di un effetto grafico: gli shader noti di ogni livello ora si preparano al caricamento; uno mai visto può ancora causare uno scatto, una volta sola.",
     "Scheda della Vita: assegna ai file nuovi blocchi già occupati (24/12: pezzi di GAME.REZ trovati dentro un file di un altro gioco). Prove sulla console sospese: ogni scrittura può rovinare altri file. La scheda non va formattata, per scelta dell'utente.",
     "Schermata di morte: il testo originale dice di premere F9, che sulla Vita non esiste. Qualunque tasto porta comunque ai caricamenti.",
     "c08s03: con Armstrong vulnerabile il livello è passato solo due volte, dopo molte prove fallite. Da capire se è la difficoltà dell'originale, lo script di prova o un difetto del port.",
     "c06s03: su Vita3K si è fermato una volta su 11 pochi secondi dopo il caricamento; causa sconosciuta, mai provato sulla Vita.",
-    "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita."
+    "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita.",
+    "Build per i tester: compilata e provata su Vita3K (menu, partita nuova, c01s01). Mai provata sulla Vita."
   ],
   "problemi": [
     [
@@ -418,8 +419,13 @@
     ],
     [
       "Partita continua chiusa al 29º livello (c06s04)",
-      "corretto, da verificare",
+      "corretto; provato su Vita3K fino ai titoli, non ancora sulla Vita",
       "I programmi grafici dei livelli passati venivano ricreati tutti, oltre il limite di 1024."
+    ],
+    [
+      "Livello finito a giocatore morto: il gioco si chiudeva al livello dopo",
+      "corretto; provato su Vita3K",
+      "Il salvataggio del passaggio ometteva gli oggetti in mano al giocatore. È un difetto dell'originale."
     ],
     [
       "Blocchi fino a 3,5 s alla prima comparsa di un effetto grafico",
@@ -463,6 +469,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Tutta la storia in una sola sessione su Vita3K: dal primo livello ai titoli di coda, 53 caricamenti in circa 100 minuti, nessuna missione fallita. Usati aiuti di prova; niente provato sulla Vita."
+    ],
     [
       "2026-12-25",
       "Partita continua su Vita3K: da c01 a c06s03 in una sola sessione (29 tappe), con aiuti di prova. Trovati e corretti tre difetti che un capitolo alla volta non mostrava; la partita è ripartita dall'inizio."

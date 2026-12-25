@@ -1925,11 +1925,19 @@ LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` c
 
 ### Partita continua e difetti trovati provandola (2026-12-25)
 
-- `tools/play_all.py` unisce gli script dei capitoli in una partita sola (46 livelli, 55
-  sezioni); con un capitolo o un livello come secondo argomento parte da lì. `god` e
-  `poltergeist` si invertono: li riallinea tra un capitolo e l'altro. Il pilota di `c03s03` e i
-  ricercatori di `c11s01` non si possono ferire: un colpo vagante del giocatore di prova
-  chiude la missione, come vuole il livello.
+- **Fatta su Vita3K (2026-12-25): da `c01` ai titoli di coda in una sola sessione**, 53
+  caricamenti (51 tra livelli e filmati, `c03s04` tre volte), circa 100 minuti, nessuna missione
+  fallita. Con gli aiuti: invulnerabilità, invisibilità, `SetPos`, munizioni. Heap: al massimo
+  131 MB in uso e 218 presi su 256 (`c13s04`). Dopo i titoli il gioco torna al menu e una
+  partita nuova riparte (provato a parte, da `c15s01`).
+- `tools/play_all.py` unisce gli script dei capitoli in una partita sola (55 sezioni); con un
+  capitolo o un livello come secondo argomento parte da lì. `cheat god` e `cheat poltergeist`
+  si invertono (`ToggleGodMode` ignora il valore): lo script usa `con god` e `con ghost 1/0`,
+  che dicono lo stato. Il limite di `vita_padscript.h` è 8192 righe.
+- Livelli che falliscono se giocati a caso, come vuole l'originale: in `c01s02` un allarme
+  manda i ninja da Hatori, che deve vivere; in `c05s05` la porta del pilota aspetta la quarta
+  guardia della dacia; in `c07s02` non bisogna farsi vedere; il pilota di `c03s03` e i
+  ricercatori di `c11s01` non si possono ferire.
 - **Motoslitta: non è mai stata guidabile.** Da ferma `UpdateVehicleMotion` normalizza
   un'accelerazione nulla: 0/0 = NaN. Anche sul PC, ma i confronti x87 di VC6 danno `NaN < 10`
   vero, e `if (vAccel.Mag() < 10.0f) vAccel.Init()` lo toglieva. `Normalize` ora lascia nullo
@@ -1948,11 +1956,14 @@ LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` c
 - La schermata dei caricamenti, alla prima apertura, sceglie "Indietro": è l'originale.
 - **Programmi grafici oltre il limite di vitaGL (1024):** la partita continua cadeva al 29º
   livello (`c06s04`). `MakeKnown` liberava i programmi dei livelli vecchi e poi li ricreava
-  tutti. Ora ricrea solo quelli del livello. **Da verificare** oltre il 29º livello.
-- **Aperto:** in `c06s03`, uscendo con il trucco `maphole` a giocatore morto, il livello dopo
-  cade in `FindContainingVolume` (da `MID_ALLOBJECTSCREATED`, volume non più valido, lista
-  vuota). `BuildKeepAlives` ora azzera anche `m_pLastInformationVolume`, ma non basta: nel
-  salvataggio dei keepalive il puntatore del giocatore è già nullo, quindi viene da altrove.
-  Visto solo con il trucco.
+  tutti. Ora ricrea solo quelli del livello. Verificato fino a `c15s01` (352 liberati).
+- **Livello finito a giocatore morto** (`c06s03`, trucco `maphole`): il livello dopo cadeva in
+  `FindContainingVolume`. Alla morte gli `Attachments` passano al corpo, il salvataggio non li
+  scrive ma chi carica li crea e li legge: tutto il resto è spostato. È un difetto
+  dell'originale. Ora `CCharacter` li ricrea prima di salvare il giocatore.
+- **Aperto: la memoria sale di sessione in sessione.** In un giro rapido di tutti i livelli
+  (`maphole`) il secondo giro finisce l'heap in `c11s01`: 252 MB presi con 114 in uso, quindi
+  soprattutto frammentazione, più circa 12 MB in uso in più a giro. Una storia intera ci sta.
+- `build/release` provata su Vita3K: menu, partita nuova, `c01s01`. Mai sulla Vita.
 - `c08s03` passa nella partita unica dal capitolo 8, con la caccia ai mimi allungata.
 - Sei riprove di fila in `c01s02`: memoria in uso ferma a 87,3-87,5 MB (quattro lette).
