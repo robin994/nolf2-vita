@@ -102,6 +102,9 @@ class CPlayerObj : public CCharacter
         void SetSpectatorMode(LTBOOL bOn);
         void SetInvisibleMode(LTBOOL bOn);
 		void ToggleGodMode();
+#ifdef NOLF2SRC_VITA
+		LTBOOL IsGodMode() const { return m_bGodMode; }	// Vita: for a test's script
+#endif
 
 		// Makes player invulnerable for a period of time.
 		void SetRespawnInvulnerability( );

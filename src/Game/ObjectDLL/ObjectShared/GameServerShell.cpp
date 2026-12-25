@@ -2594,6 +2594,11 @@ void CGameServerShell::CheatGod (CPlayerObj* pPlayer, uint32 nData)
 {
 	if (!pPlayer) return; // yeah, this is redundant but hell, cheats aren't called every frame
 
+#ifdef NOLF2SRC_VITA
+	// Vita: 2 is a test's script (CCheatMgr::ForceGodMode): on, whatever it was
+	if (nData == 2 && pPlayer->IsGodMode())
+		pPlayer->ToggleGodMode ();
+#endif
 	pPlayer->ToggleGodMode ();
 }
 

@@ -648,6 +648,19 @@ uint32 CCharacter::EngineMessageFn(uint32 messageID, void *pData, LTFLOAT fData)
 
 		case MID_SAVEOBJECT:
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: a dead player's attachments went to the body, and the object that loads this
+			// always has some: without them it reads the rest out of step, volumes included
+			if (!m_pAttachments && IsPlayer(m_hObject))
+			{
+				CreateAttachments();
+				if (m_pAttachments)
+				{
+					AddAggregate(m_pAttachments);
+					m_pAttachments->Init(m_hObject);
+				}
+			}
+#endif
 			// Let aggregates go first...
 
             uint32 dwRet = GameBase::EngineMessageFn(messageID, pData, fData);
