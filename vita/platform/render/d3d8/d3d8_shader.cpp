@@ -150,6 +150,19 @@ namespace
 		return "0.0";
 	}
 
+	// A stage whose colour asks for a texture that isn't set is off for
+	// Direct3D, and those after it with it. The game counts on that: the hands
+	// that hold a weapon have no reflection map, their render style reads one
+	bool LacksTexture(const Nolf2D3DState& s, UINT nStage)
+	{
+		static const D3DTEXTURESTAGESTATETYPE k_aArgs[3] = { D3DTSS_COLORARG0, D3DTSS_COLORARG1, D3DTSS_COLORARG2 };
+		const DWORD* t = s.aTSS[nStage];
+		for (int n = 0; n < 3 && !s.aTexKind[nStage]; ++n)
+			if ((ArgsOf(t[D3DTSS_COLOROP]) >> n & 1) && (t[k_aArgs[n]] & D3DTA_SELECTMASK) == D3DTA_TEXTURE)
+				return true;
+		return false;
+	}
+
 	UINT CoordSize(DWORD FVF, UINT n)
 	{
 		static const UINT k_aSize[4] = { 2, 3, 4, 1 };
@@ -251,7 +264,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 		if (!PixelShader(S, s, sBody, bDiffuse))
 			Problem(S, "pixel shader", s.nPixelShader);
 	}
-	for (; nStages < NOLF2_D3D_STAGES && !s.nPixelShader && s.aTSS[nStages][D3DTSS_COLOROP] != D3DTOP_DISABLE; ++nStages) {}
+	for (; nStages < NOLF2_D3D_STAGES && !s.nPixelShader && s.aTSS[nStages][D3DTSS_COLOROP] != D3DTOP_DISABLE && !LacksTexture(s, nStages); ++nStages) {}
 	if (!nStages)
 		bDiffuse = true;
 	for (UINT i = 0; i < nStages && !s.nPixelShader; ++i)
@@ -299,7 +312,7 @@ void nolf2_shader_make(const IDirect3DDevice8* p, Nolf2Shader& S)
 				}
 			}
 			else
-				// No texture: opaque black, as the hardware of the time reads
+				// Only the alpha reads a texture that isn't there: opaque black
 				Add(sBody, "\thalf4 t%u = half4(0.0, 0.0, 0.0, 1.0);\n", i);
 		}
 		const std::string sColor = bBump ? std::string(i ? "cur.rgb" : "d0.rgb") : Op(S, c, t, i, false);
