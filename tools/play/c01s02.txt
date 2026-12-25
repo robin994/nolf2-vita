@@ -20,7 +20,8 @@
 @after 45
 0 0 con SetPos 100 548 3064
 2 0 con GetPos
-@after 45
+# the talk gives the objective in some 6 s; the ninjas so near attack after 15, and a fight fails the mission
+@after 10
 0 0 con SetPos -760 530 1184
 2 1.5 go=-640,1184
 5 0 con SetPos -640 530 1184
