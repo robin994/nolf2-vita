@@ -74,7 +74,7 @@
     },
     "c02s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Obiettivi completati e uscita vera verso c02s02, con giocatore invulnerabile e spostato con comandi."
     },
     "c02s02": {
@@ -129,7 +129,7 @@
     },
     "c04s05": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Calcolatore, allarme e fuga: porta a c05s01. Riusciti anche Zhukov e i quattro fascicoli."
     },
     "c05s03": {
@@ -139,7 +139,7 @@
     },
     "c05s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Bomba e uscita vera verso c05s03."
     },
     "c05s01": {
@@ -224,12 +224,12 @@
     },
     "c08s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Inseguimento sul triciclo, lucchetto colpito: uscita vera del livello."
     },
     "c10s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Obiettivo 5131: uscita vera verso c11s01."
     },
     "c09": {
@@ -254,7 +254,7 @@
     },
     "c12s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Moduli, manuale, appendice e HAL (5159, 5158, 5160, 5151): uscita vera verso c12s03."
     },
     "c13s01": {
@@ -304,7 +304,7 @@
     },
     "c15s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Otto super soldati, bomba e boss (5181, 5184, 5183): filmato finale e titoli di coda."
     },
     "c14s02": {

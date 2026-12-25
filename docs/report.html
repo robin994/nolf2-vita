@@ -11,7 +11,7 @@ th{font-size:.85rem;color:var(--dim);font-weight:600}td:nth-child(2){white-space
 </style></head><body>
 <h1>NOLF 2 per PS Vita: stato del port</h1>
 <p class="dim">Aggiornato il 25/12/2026 alle 11:08</p>
-<p>Delle 11 parti del port, 3 sono fatte, 4 sono avviate e 2 da iniziare. Su Vita3K 53 livelli su 53 si caricano e girano per 45 secondi; sulla Vita ne sono stati provati 6. Livelli completati giocando: 0.</p>
+<p>Delle 11 parti del port, 3 sono fatte, 4 sono avviate e 2 da iniziare. Su Vita3K 53 livelli su 53 si caricano e girano per 45 secondi; sulla Vita ne sono stati provati 13. Livelli completati giocando: 0.</p>
 <h2>Parti del port</h2>
 <div class="wrap"><table><tr><th>Parte</th><th>Stato</th><th>Note</th></tr><tr><td>Compilazione e avvio</td><td><span class="s ok">fatto</span></td><td>I quattro moduli del gioco (motore, client, oggetti, effetti) in un solo eboot; menu e livelli partono.</td></tr><tr><td>Grafica di base (vitaGL, 960×544)</td><td><span class="s ok">fatto</span></td><td>Mondo, modelli, effetti, interfaccia. La pagina 4:3 dei menu resta centrata, non allargata.</td></tr><tr><td>Quattro core e 444 MHz</td><td><span class="s ok">fatto</span></td><td>Gioco, renderer del motore e chiamate alla GPU su tre core separati; sul quarto (CapUnlocker) neve, suono, letture dalla scheda e raccolta di vitaGL. L&#x27;acqua è tornata sul thread del gioco: ottimizzata, costa meno che aspettare un altro core. Provati sulla console.</td></tr><tr><td>Comandi</td><td><span class="s mid">parziale</span></td><td>Tasti, levette e touch collegati. Su Vita3K verificati con comandi simulati: nuova partita, camminata, visuale, menu, sparare e uccidere, cambiare arma, aprire oggetti, raccogliere un documento, perquisire e spostare un corpo. Da provare: i gadget.</td></tr><tr><td>Suono e voci</td><td><span class="s mid">parziale</span></td><td>Driver originale sopra un mixer scritto per la Vita: effetti, voci e suono 3D funzionano su Vita3K e sulla console. Manca l&#x27;ascolto sulla Vita.</td></tr><tr><td>Musica</td><td><span class="s mid">parziale</span></td><td>Gestore originale sopra un lettore di segmenti scritto per la Vita: parte e cambia intensità su Vita3K, suona sulla console. Manca l&#x27;ascolto sulla Vita.</td></tr><tr><td>Salvataggi e cambio di livello</td><td><span class="s mid">parziale</span></td><td>Sulla Vita, in c01s02: salvataggio rapido (ferma il gioco 0,8 s) e caricamento rapido, anche dopo aver riavviato il gioco (21-23 s), con posizione, documento raccolto e nemici ritrovati. Su Vita3K anche salvataggi con nome dal menu e uscite vere da c01 a c02s02. Da provare sulla console: salvataggi con nome e cambi di livello.</td></tr><tr><td>Ombre, bagliori, acqua increspata, gamma</td><td><span class="s mid">funziona, spento in partenza</span></td><td>Visti sulla Vita. Le misure (ombre medie: mediana 15,1 ms nella scena iniziale di c01s01, 14,3 in c12s01) sono state prese con tutto il resto al dettaglio minimo: vanno rifatte con la qualità massima, ora accesa in partenza. Il bagliore era stato tagliato dal gioco originale: nessun comando né voce di menu lo accende, quindi resta spento e non è un obiettivo.</td></tr><tr><td>Filmati</td><td><span class="s mid">funziona</span></td><td>Convertiti una volta sul computer in H.264 (tools/movies.py) e riprodotti con SceAvPlayer. Sulla Vita i quattro loghi vanno fino in fondo al loro ritmo, con immagini giuste, e i pulsanti li saltano; provati con i loghi del primo NOLF, perché quelli di NOLF 2 mancano dalla copia usata per il port. Il suono viene riprodotto per intero, ma nessuno lo ha ancora ascoltato.</td></tr><tr><td>Riverbero ambientale (EAX)</td><td><span class="s none">da fare</span></td><td>Il gioco funziona senza, come su un PC privo di EAX.</td></tr><tr><td>Icone e livearea</td><td><span class="s none">da fare</span></td><td></td></tr></table></div>
 <h2>Livelli</h2>
@@ -19,7 +19,7 @@ th{font-size:.85rem;color:var(--dim);font-weight:600}td:nth-child(2){white-space
 <li title="Il filmato iniziale passa da solo a c01s01.">c01 <span class="ok">ok</span></li>
 <li title="L&#x27;uscita vera porta a c01s02; percorso a piedi non provato.">c01s01 <span class="ok">ok + Vita</span></li>
 <li title="Obiettivi completati e uscita vera, con giocatore invulnerabile e spostato con comandi.">c01s02 <span class="ok">ok + Vita</span></li>
-<li title="Obiettivi completati e uscita vera verso c02s02, con giocatore invulnerabile e spostato con comandi.">c02s01 <span class="ok">ok</span></li>
+<li title="Obiettivi completati e uscita vera verso c02s02, con giocatore invulnerabile e spostato con comandi.">c02s01 <span class="ok">ok + Vita</span></li>
 <li title="Filmato dei titoli e riepilogo di missione: si prosegue verso c03.">c02s02 <span class="ok">ok</span></li>
 <li title="Filmato di circa 5 minuti, che si può saltare: porta a c03s01.">c03 <span class="ok">ok</span></li>
 <li title="Neve: mediana 16,7 ms, 95% entro 16,7, giocatore fermo (23/12). Su Vita3K completati tutti gli obiettivi del livello, uscita vera verso c03s04.">c03s01 <span class="ok">ok + Vita</span></li>
@@ -30,9 +30,9 @@ th{font-size:.85rem;color:var(--dim);font-weight:600}td:nth-child(2){white-space
 <li title="Attraversato fino all&#x27;uscita vera; cassaforte aperta e documento preso.">c04s02 <span class="ok">ok</span></li>
 <li title="Bomba, agente doppio, combinazione e uscita vera verso c04s04.">c04s03 <span class="ok">ok + Vita</span></li>
 <li title="Obiettivo d&#x27;ingresso e uscita vera verso c04s05.">c04s04 <span class="ok">ok</span></li>
-<li title="Calcolatore, allarme e fuga: porta a c05s01. Riusciti anche Zhukov e i quattro fascicoli.">c04s05 <span class="ok">ok</span></li>
+<li title="Calcolatore, allarme e fuga: porta a c05s01. Riusciti anche Zhukov e i quattro fascicoli.">c04s05 <span class="ok">ok + Vita</span></li>
 <li title="Uscita vera verso c05s02; tessera e lettori non provati.">c05s01 <span class="ok">ok</span></li>
-<li title="Bomba e uscita vera verso c05s03.">c05s02 <span class="ok">ok</span></li>
+<li title="Bomba e uscita vera verso c05s03.">c05s02 <span class="ok">ok + Vita</span></li>
 <li title="Pacco, due bombe e uscita vera verso c05s04. Motoslitte non provate.">c05s03 <span class="ok">ok</span></li>
 <li title="Uscita vera verso c05s05; il tragitto in motoslitta non è provato.">c05s04 <span class="ok">ok</span></li>
 <li title="Dacia, pilota, caffè, bomba dell&#x27;aereo e decollo: porta al capitolo 6.">c05s05 <span class="ok">ok</span></li>
@@ -49,13 +49,13 @@ th{font-size:.85rem;color:var(--dim);font-weight:600}td:nth-child(2){white-space
 <li title="Kamal e la fuga (5094): uscita vera verso c08s02.">c08s01 <span class="ok">ok</span></li>
 <li title="Due obiettivi (5095, 5096): uscita vera verso c08s03.">c08s02 <span class="ok">ok</span></li>
 <li title="Armstrong difeso dai mimi (5097, 5098): uscita vera verso c08s04, ma Armstrong muore spesso nelle prove.">c08s03 <span class="ok">ok</span></li>
-<li title="Inseguimento sul triciclo, lucchetto colpito: uscita vera del livello.">c08s04 <span class="ok">ok</span></li>
+<li title="Inseguimento sul triciclo, lucchetto colpito: uscita vera del livello.">c08s04 <span class="ok">ok + Vita</span></li>
 <li title="">c09 <span class="ok">ok</span></li>
 <li title="Obiettivo 5121: uscita vera verso c10s01.">c09s01 <span class="ok">ok</span></li>
-<li title="Obiettivo 5131: uscita vera verso c11s01.">c10s01 <span class="ok">ok</span></li>
+<li title="Obiettivo 5131: uscita vera verso c11s01.">c10s01 <span class="ok">ok + Vita</span></li>
 <li title="18 mimi, nove bombe e Schenker (5141, 5142, 5146, 5143): uscita vera verso c12s01.">c11s01 <span class="ok">ok</span></li>
 <li title="Fino al passaggio verso c12s02: uscita vera.">c12s01 <span class="ok">ok + Vita</span></li>
-<li title="Moduli, manuale, appendice e HAL (5159, 5158, 5160, 5151): uscita vera verso c12s03.">c12s02 <span class="ok">ok</span></li>
+<li title="Moduli, manuale, appendice e HAL (5159, 5158, 5160, 5151): uscita vera verso c12s03.">c12s02 <span class="ok">ok + Vita</span></li>
 <li title="Registratore: uscita vera verso c12s04.">c12s03 <span class="ok">ok</span></li>
 <li title="Interruttore del laboratorio: uscita vera verso c13s01.">c12s04 <span class="ok">ok</span></li>
 <li title="Pierre battuto (5152, 5157): uscite vere verso c13s02 e verso c13s03.">c13s01 <span class="ok">ok</span></li>
@@ -67,7 +67,7 @@ th{font-size:.85rem;color:var(--dim);font-weight:600}td:nth-child(2){white-space
 <li title="Tre obiettivi (5171, 5178, 5177): uscita vera verso c14s02.">c14s01 <span class="ok">ok</span></li>
 <li title="Volkov battuto (5172, 5173): uscita vera verso c14s03.">c14s02 <span class="ok">ok</span></li>
 <li title="Isako battuta (5174): filmato e uscita vera verso c15s01.">c14s03 <span class="ok">ok</span></li>
-<li title="Otto super soldati, bomba e boss (5181, 5184, 5183): filmato finale e titoli di coda.">c15s01 <span class="ok">ok</span></li>
+<li title="Otto super soldati, bomba e boss (5181, 5184, 5183): filmato finale e titoli di coda.">c15s01 <span class="ok">ok + Vita</span></li>
 <li title="Livello di prova delle prestazioni">performance <span class="ok">ok</span></li>
 </ul>
 <h2>Prestazioni misurate sulla Vita</h2>
