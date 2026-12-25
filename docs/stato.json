@@ -220,7 +220,7 @@
     "c08s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Armstrong difeso dai mimi (5097, 5098): uscita vera verso c08s04."
+      "nota": "Armstrong difeso dai mimi (5097, 5098): uscita vera verso c08s04, ma Armstrong muore spesso nelle prove."
     },
     "c08s04": {
       "vita3k": "ok",
@@ -354,7 +354,8 @@
     "Memoria nelle sessioni lunghe e nei cambi di livello.",
     "Primo uso di un effetto grafico: gli shader noti di ogni livello ora si preparano al caricamento; uno mai visto può ancora causare uno scatto, una volta sola.",
     "Scheda della Vita: assegna ai file nuovi blocchi già occupati (24/12: pezzi di GAME.REZ trovati dentro un file di un altro gioco). Prove sulla console sospese: ogni scrittura può rovinare altri file. La scheda non va formattata, per scelta dell'utente.",
-    "Schermata di morte: il testo originale dice di premere F9, che sulla Vita non esiste. Qualunque tasto porta comunque ai caricamenti."
+    "Schermata di morte: il testo originale dice di premere F9, che sulla Vita non esiste. Qualunque tasto porta comunque ai caricamenti.",
+    "c08s03: con Armstrong vulnerabile il livello è passato solo due volte, dopo molte prove fallite. Da capire se è la difficoltà dell'originale, lo script di prova o un difetto del port."
   ],
   "problemi": [
     [
