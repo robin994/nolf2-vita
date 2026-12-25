@@ -1889,3 +1889,36 @@ e il log dei tempi (`tools/tour_fps.py`; i blocchi oltre 100 ms sono contati a p
 
 Attenzione: `SIZE` del server FTP in modalità testo conta i fine riga convertiti e legge
 tutto il file. `vita_deploy.py` ora la chiede in binario, e copia l'eboot solo se è diverso.
+
+### Shader compilati in anticipo (2026-12-25)
+
+- `d3d8_ready.bin` (`.incbin` nell'eboot, 434 KB): 666 file della cache di vitaGL, cercati
+  per l'hash del testo dello shader e passati a `glShaderBinary`. Vita3K usa lo stesso
+  compilatore: 375 file fatti dalla Vita sono identici byte per byte. `tools/shaders.py`
+  lo rifà da una cartella `shader_cache`. Se cambia il testo di uno shader va rifatto,
+  altrimenti si compila come prima.
+- `d3d8_known.inc`: 1714 stati (prima 1006), raccolti dalle partite dei capitoli e da un giro
+  di 45 livelli; al massimo 559 in uno (`c15s01`).
+- vitaGL tiene 2048 shader e 1024 programmi: ora un oggetto per ogni testo, e oltre 800
+  programmi si liberano quelli dei livelli prima. Provato con il limite a 150 sul capitolo 12.
+
+Sulla Vita, stessi giri della sezione prima (un giro per livello):
+
+| livello | fps prima | ora | 2 s peggiori | oltre 20 ms | blocchi oltre 0,1 s |
+|---|---|---|---|---|---|
+| `c05s02` | 52,3 | 53,2 | 40 -> 45 | 27,5 -> 22,4% | 3 -> 0 |
+| `c02s01` | 55,1 | 55,8 | 35 -> 42 | 15,3 -> 15,4% | 2 -> 0 |
+| `c04s03` | 56,4 | 55,5 | 45 -> 45 | 11,3 -> 14,7% | 2 -> 0 |
+| `c15s01` | - | 57,0 | 50 | 8,0% | 0 |
+| `c12s02` | 58,5 | 58,6 | 51 -> 52 | 4,0 -> 3,9% | 0 -> 0 |
+| `c08s04` | 58,5 | 58,7 | 53 -> 55 | 2,0 -> 1,0% | 0 -> 0 |
+| `c10s01` | 59,4 | 59,7 | 56 -> 59 | 0,6 -> 0,2% | 7 -> 0 |
+| `c04s05` | 59,6 | 59,8 | 57 -> 58 | 0,3 -> 0,2% | 1 -> 0 |
+| `c01s01` | 59,6 | 59,7 | 54 -> 56 | 0,5 -> 0,2% | 1 -> 0 |
+| `c12s01` | 59,7 | 59,7 | 57 -> 57 | 0,4 -> 0,2% | 1 -> 0 |
+
+Preparare gli shader al caricamento: 64-201 ms (prima 0,3-16,8 s, secondo quanti erano da
+compilare). Le differenze di fps di circa 1 possono essere variazioni tra i giri.
+Resta in `c10s01` uno scatto di 0,4 s prima del giro, senza invii né compilazioni.
+
+LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` convertito).
