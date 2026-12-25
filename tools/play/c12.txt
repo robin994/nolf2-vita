@@ -1,0 +1,174 @@
+# Chapter 12 in one game: c12s01 (to the transit), c12s02 (the forms, the manual, the addendum in the desk drawers, HAL),
+# c12s03 (the recorder), c12s04 (the laboratory's switch), then c13s01 (320 s). The aids are god, poltergeist, SetPos and ammo
+0 900 state
+@level c12s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+19 .2 cross
+21 .2 cross
+23 .2 cross
+25 .2 cross
+26 0 con SetPos 1728 1870 -3850
+27 5 go=1728,-3600
+@level c12s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 0 con SetPos 5630 2140 -1712
+20.2 4.6 look=5570,2104,-1713
+22.6 0.4 square
+32 0 con SetPos 6720 2140 -1636
+32.2 4.6 look=6720,2112,-1696
+34.6 0.4 square
+44 0 con SetPos 6680 2140 -2490
+44.2 4.6 look=6720,2128,-2533
+46.6 0.4 square
+49.2 0 con SetPos 6360 2140 -3012
+49.4 4.6 look=6320,2081,-3024
+51.8 0.4 square
+54.4 0 con SetPos 5545 2140 -2425
+54.6 4.6 look=5496,2128,-2432
+57 0.4 square
+59.6 0 con SetPos 5735 2140 -2580
+59.8 4.6 look=5712,2130,-2640
+62.2 0.4 square
+64.8 0 con SetPos 6720 2140 -1636
+65 4.6 look=6720,2112,-1696
+67.4 0.4 square
+77.8 0 con SetPos 6720 2140 -1630
+78 4.6 look=6708,2103,-1672
+80.4 0.4 square
+83 0 con SetPos 5476 1884 -1645
+83.2 4.6 look=5440,1843,-1647
+85.6 0.4 square
+88.2 0 con SetPos 5630 2140 -1712
+88.4 4.6 look=5570,2104,-1713
+90.8 0.4 square
+83.3 4.8 circle
+102.2 0 con SetPos 6392 2140 -1404
+102.4 4.6 look=6340,2083,-1404
+102.5 4.4 circle
+105.1 0.3 square
+107.2 3.6 look=6345,2086,-1409
+108.6 0.3 square
+109.8 0.3 square
+111.2 0 con SetPos 6524 2140 -1608
+111.4 4.6 look=6545,2084,-1562
+111.5 4.4 circle
+114.1 0.3 square
+116.2 3.6 look=6536,2086,-1567
+117.6 0.3 square
+118.8 0.3 square
+120.2 0 con SetPos 6513 2140 -1684
+120.4 4.6 look=6514,2084,-1745
+120.5 4.4 circle
+123.1 0.3 square
+125.2 3.6 look=6507,2086,-1736
+126.6 0.3 square
+127.8 0.3 square
+129.2 0 con SetPos 5628 2140 -1672
+129.4 4.6 look=5606,2104,-1672
+131.8 0.4 square
+135.2 0 con SetPos 5630 2140 -1700
+135.4 4.6 look=5606,2104,-1700
+137.8 0.4 square
+145.2 0 con SetPos 6240 1700 -2110
+146.2 5 go=6240,-2030
+139.5 .2 cross
+141.5 .2 cross
+143.5 .2 cross
+144.6 .2 cross
+@level c12s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 0 con SetPos 6440 1620 -2650
+20.2 3 look=6502,1574,-2648
+22.8 0.4 square
+23.4 1.6 look=6502,1584,-2648
+24.6 0.4 square
+25.6 0 con SetPos 6405 1370 -2885
+25.8 3 look=6465,1329,-2860
+28.4 0.4 square
+29 1.6 look=6465,1339,-2860
+30.2 0.4 square
+31.2 0 con SetPos 5380 1370 -1800
+31.4 3 look=5322,1332,-1791
+34 0.4 square
+34.6 1.6 look=5322,1342,-1791
+35.8 0.4 square
+36.8 0 con SetPos 5725 1370 -1400
+37 3 look=5762,1330,-1439
+39.6 0.4 square
+40.2 1.6 look=5762,1340,-1439
+41.4 0.4 square
+42.4 0 con SetPos 6530 1620 -1735
+42.6 3 look=6556,1562,-1789
+45.2 0.4 square
+45.8 1.6 look=6556,1572,-1789
+47 0.4 square
+48 0 con SetPos 5300 1036 -2540
+48.2 4.6 look=5345,1032,-2563
+50.6 0.4 square
+54 0 con SetPos 5205 1040 -2594
+55 3 go=5240,-2592
+@level c12s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 0 con SetPos 6900 1010 -2115
+20.2 3.8 look=6833,1032,-2112
+23 0.4 square
+25 0 con SetPos 6880 1010 -2100
+25.2 3.8 look=6833,1032,-2112
+28 0.4 square
+30 0 con SetPos 6890 1010 -2140
+30.2 3.8 look=6833,1032,-2112
+33 0.4 square
+36 .2 cross
+39 .2 cross
+42 .2 cross
+45 .2 cross

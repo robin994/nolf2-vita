@@ -41,6 +41,44 @@
 		return nType != OT_WORLDMODEL;		// the world, doors and glass
 	}
 
+	// Whether one can stand there: open towards vTo, and a floor below
+	bool PadBot_Room(const LTVector& vTo, const LTVector& v)
+	{
+		IntersectQuery q;
+		IntersectInfo i;
+		q.m_Flags = IGNORE_NONSOLID;
+		q.m_From = vTo;
+		q.m_To = v;
+		if (g_pLTClient->IntersectSegment(&q, &i))
+			return false;
+		q.m_From = v;
+		q.m_To = v;
+		q.m_To.y -= 90.0f;
+		return g_pLTClient->IntersectSegment(&q, &i);
+	}
+
+	// Whether somebody of another model than pWho's is on the line of fire
+	bool PadBot_Between(const LTVector& v, const LTVector& vTo, const char* pWho)
+	{
+		CSpecialFXList* pList = g_pGameClientShell->GetSFXMgr()->GetFXList(SFX_CHARACTER_ID);
+		const LTVector vLine = vTo - v;
+		for (int i = 0; pList && i < pList->GetSize(); i++)
+		{
+			CCharacterFX* p = (CCharacterFX*)(*pList)[i];
+			if (!p || !p->GetServerObj() || p->GetServerObj() == g_pLTClient->GetClientObject() || p->m_cs.bIsPlayer
+				|| !strcasecmp(g_pModelButeMgr->GetModelName(p->m_cs.eModelId), pWho))
+				continue;
+			LTVector vHim;
+			g_pLTClient->GetObjectPos(p->GetServerObj(), &vHim);
+			const LTVector vOff = vHim - v;
+			// Up to well past the target: the bullets go on
+			float t = vOff.Dot(vLine) / vLine.Dot(vLine);
+			if (t > 0.0f && t < 3.0f && (vOff - vLine * t).Mag() < 60.0f)
+				return true;
+		}
+		return false;
+	}
+
 	// The nearest living character but the player, within fMax
 	CCharacterFX* PadBot_Enemy(const LTVector& vMe, float fMax, LTVector* pPos, float* pDist, const char* pWho = "", bool bNot = false)
 	{
@@ -165,7 +203,7 @@
 		g_pLTClient->GetObjectPos(g_pPlayerMgr->GetCamera(), &q.m_From);
 		g_pLTClient->GetObjectRotation(g_pPlayerMgr->GetCamera(), &r);
 		q.m_To = q.m_From + r.Forward() * 1000.0f;
-		q.m_Flags = INTERSECT_OBJECTS | IGNORE_NONSOLID;
+		q.m_Flags = INTERSECT_OBJECTS | INTERSECT_HPOLY | IGNORE_NONSOLID;
 		// Not the player's own body
 		CCharacterFX* pMe = g_pGameClientShell->GetSFXMgr()->GetCharacterFX(g_pLTClient->GetClientObject());
 		HOBJECT aMine[] = { g_pLTClient->GetClientObject(), g_pPlayerMgr->GetMoveMgr()->GetObject(), pMe ? pMe->GetHitBox() : NULL, NULL };
@@ -179,9 +217,10 @@
 			g_pPhysicsLT->GetObjectDims(i.m_hObject, &vDims);
 			g_pCommonLT->GetObjectType(i.m_hObject, &nType);
 			g_pCommonLT->GetObjectFlags(i.m_hObject, OFT_User, nUser);
-			nolf2_log("eye: %.0f %.0f %.0f meets %.0f %.0f %.0f: object type %u at %.0f %.0f %.0f dims %.0f %.0f %.0f user %x",
+			nolf2_log("eye: %.0f %.0f %.0f meets %.0f %.0f %.0f: object type %u at %.0f %.0f %.0f dims %.0f %.0f %.0f user %x surface %d",
 				q.m_From.x, q.m_From.y, q.m_From.z, i.m_Point.x, i.m_Point.y, i.m_Point.z, (unsigned)nType,
-				v.x, v.y, v.z, vDims.x, vDims.y, vDims.z, (unsigned)nUser);
+				v.x, v.y, v.z, vDims.x, vDims.y, vDims.z, (unsigned)nUser,
+				i.m_hPoly != INVALID_HPOLY ? (int)GetSurfaceType(i.m_hPoly) : -1);
 		}
 	}
 
@@ -218,6 +257,17 @@
 
 	void PadBot_Line(const PadScriptLine& l, SceCtrlData* pCtrl, float fTotal)
 	{
+		if (l.nWeapon)
+		{
+			CPlayerStats* p = g_pPlayerStats;
+			static float s_fAsked;
+			if (PadBot_Playing() && (p->GetCurrentWeapon() != l.nWeapon || p->GetCurrentAmmo() != l.nAmmo) && fTotal - s_fAsked > 1.0f)
+			{
+				g_pPlayerMgr->ChangeWeapon((uint8)l.nWeapon, (uint8)l.nAmmo);
+				s_fAsked = fTotal;
+			}
+			return;
+		}
 		if (!l.bGo && !l.nLook && !l.bState)
 			return;
 		if (l.bState)
@@ -266,7 +316,43 @@
 			LTVector vTo(l.aLook[0], l.aLook[1], l.aLook[2]);
 			float f;
 			bool bFire = false, bTalk = false;
-			if (l.nLook >= 2)
+			if (l.nLook == 6)
+			{
+				static float s_fMoved;
+				static int s_nSide;
+				LTVector vHim = v;
+				if (l.aHim[0])
+					PadBot_Enemy(v, 1e9f, &vHim, &f, l.aHim);
+				if (!PadBot_Enemy(vHim, l.fEnemy, &vTo, &f, l.aWho))
+				{
+					g_nNolf2Fire = 0;
+					return;
+				}
+				f = (vTo - v).Mag();
+				bFire = f < 700.0f && PadBot_Sees(vTo) && !PadBot_Between(v, vTo, l.aWho);
+				// Out of sight, or in sight and still there: another side of it
+				if (fTotal - s_fMoved > (bFire ? 9.0f : 0.8f))
+				{
+					char a[80];
+					LTVector vNew;
+					bool bRoom = false;
+					for (int i = 0; i < 16 && !bRoom; i++)
+					{
+						// Facing it already when there is room for that
+						const float t = fYaw + 3.14159f + 0.785398f * (float)((i + (bFire ? ++s_nSide : 0)) * 3), r = i < 8 ? 90.0f : 60.0f;
+						vNew = LTVector(vTo.x + r * sinf(t), vTo.y + 8.0f, vTo.z + r * cosf(t));
+						bRoom = PadBot_Room(vTo, vNew);
+					}
+					if (!bRoom)
+						return;
+					snprintf(a, sizeof(a), "SetPos %.0f %.0f %.0f", vNew.x, vNew.y, vNew.z);
+					nolf2_log("script: %.1f s, hunting, from %.0f away: %s", fTotal, f, a);
+					g_pLTClient->RunConsoleString(a);
+					s_fMoved = fTotal;
+				}
+				vTo.y += 20.0f;
+			}
+			else if (l.nLook >= 2)
 			{
 				bool bShoot = l.nLook >= 4 && PadBot_Enemy(v, l.fEnemy, &vTo, &f, l.aWho, true);
 				if (!bShoot && !PadBot_Enemy(v, l.nLook >= 4 ? 1e9f : l.fEnemy, &vTo, &f, l.aWho))

@@ -250,47 +250,47 @@
     "c12s01": {
       "vita3k": "ok",
       "vita": "ok",
-      "nota": ""
+      "nota": "Fino al passaggio verso c12s02: uscita vera."
     },
     "c12s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Moduli, manuale, appendice e HAL (5159, 5158, 5160, 5151): uscita vera verso c12s03."
     },
     "c13s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Riprovato dopo la correzione"
+      "nota": "Pierre battuto (5152, 5157): uscite vere verso c13s02 e verso c13s03."
     },
     "c12s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Registratore: uscita vera verso c12s04."
     },
     "c12s04": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Interruttore del laboratorio: uscita vera verso c13s01."
     },
     "c13s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Uscita vera verso c13s04."
     },
     "c13s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "L'altra strada (5161): uscita vera verso c13s04."
     },
     "c13s04": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Fuga (5153): uscita vera verso il filmato finale del capitolo."
     },
     "c13s04finale": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Filmato arrivato fino in fondo."
     },
     "c14": {
       "vita3k": "ok",
@@ -300,7 +300,7 @@
     "c14s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Tre obiettivi (5171, 5178, 5177): uscita vera verso c14s02."
     },
     "c15s01": {
       "vita3k": "ok",
@@ -310,12 +310,12 @@
     "c14s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Volkov battuto (5172, 5173): uscita vera verso c14s03."
     },
     "c14s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Isako battuta (5174): filmato e uscita vera verso c15s01."
     },
     "performance": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i livelli da c01 a tutto il capitolo 7 arrivano alle loro uscite vere e si entra in c08s01. I capitoli dall'8 al 15 sono in prova, un livello alla volta.",
+    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i capitoli da 1 a 7 e da 12 a 14 arrivano alle loro uscite vere. I capitoli 8, 9, 10, 11 e 15 sono in prova.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
@@ -353,7 +353,8 @@
     "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
     "Memoria nelle sessioni lunghe e nei cambi di livello.",
     "Primo uso di un effetto grafico: gli shader noti di ogni livello ora si preparano al caricamento; uno mai visto può ancora causare uno scatto, una volta sola.",
-    "Scheda della Vita: assegna ai file nuovi blocchi già occupati (24/12: pezzi di GAME.REZ trovati dentro un file di un altro gioco). Prove sulla console sospese: ogni scrittura può rovinare altri file. La scheda non va formattata, per scelta dell'utente."
+    "Scheda della Vita: assegna ai file nuovi blocchi già occupati (24/12: pezzi di GAME.REZ trovati dentro un file di un altro gioco). Prove sulla console sospese: ogni scrittura può rovinare altri file. La scheda non va formattata, per scelta dell'utente.",
+    "Schermata di morte: il testo originale dice di premere F9, che sulla Vita non esiste. Qualunque tasto porta comunque ai caricamenti."
   ],
   "problemi": [
     [
@@ -393,6 +394,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Capitoli 12, 13 e 14 completati su Vita3K, ognuno in una sola partita, fino all'arrivo in c15s01. Usati aiuti di prova; niente provato sulla Vita."
+    ],
     [
       "2026-12-25",
       "Capitolo 7 completato su Vita3K fino al riepilogo della missione e a c08s01, in tre partite che si sovrappongono (il giro unico è da rifare). Corrette le mani nere in prima persona. Usati aiuti di prova; niente provato sulla Vita."

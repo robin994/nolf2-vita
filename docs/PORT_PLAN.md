@@ -1815,6 +1815,20 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   che il pezzo delle mani non ha; in Direct3D uno stadio che legge TEXTURE senza texture si
   spegne con tutti i successivi, qui dava nero (`LacksTexture` in `d3d8_shader.cpp`). Visto su
   Vita3K in `c07s03`, `c10s01` e `c11s01`; non ancora sulla Vita.
+- **Capitoli 12, 13 e 14, ognuno in una sola partita su Vita3K** (`tools/play/c12.txt`, `c13.txt`,
+  `c14.txt`; aiuti: invulnerabilità, nemici che ignorano il giocatore, SetPos, munizioni):
+  - 12: da `c12s01` a `c13s01` (5159, 5158, 5160, 5151). Il terminale `ComTerminal0200.CT` di
+    `c12s02` è coperto da una lastra di metallo del mondo principale nei dati del livello: non
+    serve per uscire, non è un difetto del port;
+  - 13: `c13s01` (Pierre, 5152 e 5157), `c13s02`, `c13s04` (5153) e il filmato di
+    `c13s04Finale` fino al suo `exit trigger`. Da `c13s01` si esce anche verso `c13s03`, l'altra
+    strada (5161), che porta a `c13s04`;
+  - 14: `c14s01` (5171, 5178, 5177), `c14s02` (Volkov: 5172, 5173), `c14s03` (Isako: 5174) e
+    arrivo in `c15s01`.
+- **Comandi nuovi degli script di prova** (`vita_padbot.h`): `hunt=N,MODELLO[,VICINO_A]` va da solo
+  accanto al nemico e gli spara, mai attraverso altri personaggi e solo dove c'è un pavimento;
+  `weapon=ARMA,MUNIZIONI` sceglie l'arma. Le righe possibili sono ora 1024. Dopo un filmato il
+  codice originale riaccende i danni al giocatore: l'invulnerabilità va ridata due volte.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

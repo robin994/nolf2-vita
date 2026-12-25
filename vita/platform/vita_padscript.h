@@ -29,8 +29,13 @@
 //                  name after N: enemy=400,Pilot
 //     defend=N,NAME  shoots whoever is in sight within N units but NAME;
 //                  with nobody in sight, follows NAME
+//     weapon=N,AMMO  takes that weapon of the player's, loaded with that
+//                  ammunition (their numbers are in the state's line)
 //     escort=N,NAME  the same, talks to NAME when it can be talked to, and
 //                  is put beside it when it cannot be reached on foot
+//     hunt=N,NAME  shoots the nearest NAME within N units, and goes beside
+//                  it (SetPos) while it is out of sight; hunt=N,NAME,HIM:
+//                  the NAME nearest to HIM
 //     state        logs the player's state once a second, and the level's
 //                  commands as they run (CommandMgr.cpp)
 // A line starting with @ begins a section: the lines after it count their
@@ -61,7 +66,7 @@
 // The renderer takes a picture when this changes
 extern "C" int g_nNolf2Shot;
 // Lines done: the engine and the client shell each read the script
-extern "C" unsigned char g_aNolf2Script[512];
+extern "C" unsigned char g_aNolf2Script[1024];
 // When each section began, and the current one: the client shell decides, the
 // engine's reader follows
 extern "C" float g_aNolf2Section[64];
@@ -81,10 +86,12 @@ namespace
 		bool bShot;
 		int nKey;
 		int nSection;
-		char nLook;				// vita_padbot.h: 1 a point, 2 a character, 3 following it, 4 defending it, 5 escorting it
+		char nLook;				// vita_padbot.h: 1 a point, 2 a character, 3 following it, 4 defending it, 5 escorting it, 6 hunting it
 		bool bGo, bState;
 		float aGo[2], aLook[3], fEnemy;
 		char aWho[24];
+		char aHim[24];
+		int nWeapon, nAmmo;			// weapon=: vita_padbot.h, one time
 		char aConsole[100];
 	};
 
@@ -108,7 +115,7 @@ namespace
 		FILE* f = fopen("input.txt", "r");
 		if (!f)
 			return;
-		enum { MAX_LINES = 512 };
+		enum { MAX_LINES = 1024 };
 		g_pPadScript = new PadScriptLine[MAX_LINES];
 		char a[256];
 		while (g_nPadScript < MAX_LINES && fgets(a, sizeof(a), f))
@@ -174,6 +181,9 @@ namespace
 					l.nLook = 4;
 				if (sscanf(p, "escort=%f,%23s", &l.fEnemy, l.aWho) == 2)
 					l.nLook = 5;
+				if (sscanf(p, "hunt=%f,%23[^, \t\r\n],%23s", &l.fEnemy, l.aWho, l.aHim) >= 2)
+					l.nLook = 6;
+				sscanf(p, "weapon=%d,%d", &l.nWeapon, &l.nAmmo);
 				if (!strcmp(p, "state"))
 					g_nNolf2Trace = l.bState = true;
 				if (!strcmp(p, "shot"))
