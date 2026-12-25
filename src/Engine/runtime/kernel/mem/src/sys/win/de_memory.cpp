@@ -12,6 +12,11 @@
 #include "syscounter.h"
 #include "ltmem.h"
 #ifdef NOLF2SRC_VITA
+// Vita: vita_memory.c, win32_misc.cpp
+extern "C" void nolf2_log(const char* fmt, ...);
+extern "C" void nolf2_log_callers(const char* pWhat);
+#endif
+#ifdef NOLF2SRC_VITA
 // Vita: malloc_trim, for dm_HeapCompact
 #include <malloc.h>
 #endif
@@ -80,6 +85,9 @@ static int dm_NewHandler(size_t size)
 #else
 static void dm_NewHandler()
 {
+#ifdef NOLF2SRC_VITA
+	nolf2_log_callers("memory: operator new refused");
+#endif
 	dsi_OnMemoryFailure();
 }
 #endif
@@ -156,6 +164,11 @@ void* dalloc(size_t size)
 
 	if(!ptr)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: which request it was, in log.txt
+		nolf2_log("memory: %u bytes refused", (unsigned)fullAllocSize);
+		nolf2_log_callers("memory");
+#endif
 		dsi_OnMemoryFailure();
 	}
 

@@ -1718,6 +1718,8 @@ namespace
 				}
 			ForgetState();
 		}, NULL);
+		const struct mallinfo mi = mallinfo();	// what a level leaves behind shows here
+		nolf2_log("d3d8: level %s: heap %u KB taken, %u KB in use", g_sLevel.c_str(), (unsigned)mi.arena >> 10, (unsigned)mi.uordblks >> 10);
 		nolf2_log("d3d8: level %s: %u programs known, %u of them made now, %u lines not understood, in %.0f ms; %u in all, %u freed; shaders: %u ready, %u compiled", g_sLevel.c_str(),
 			(unsigned)aLines.size(), s_nMade, nBad, (Now() - nStart) / 1000.0, (unsigned)g_Programs.size(), s_nFreed, g_nReady, g_nCompiled);
 	}
@@ -2260,6 +2262,22 @@ namespace
 
 extern void (*g_pfnNolf2StopDrawing)();	// vita_main.cpp
 
+#ifndef NOLF2_MEASURE
+static int LogErrors(void*, const char* p, int n)
+{
+	const std::string s(p, n);
+	static int s_nLeft = 200;	// one that comes every frame must not fill the card
+	for (const char* pWord : { "error", "did not", "not drawn", "FAIL", "wrong" })
+		if (s.find(pWord) != std::string::npos && s_nLeft > 0)
+		{
+			--s_nLeft;
+			nolf2_log("d3d8: %.*s", (int)s.find_last_not_of('\n') + 1, s.c_str());
+			break;
+		}
+	return n;
+}
+#endif
+
 bool nolf2_r_init(IDirect3DDevice8* pDevice)
 {
 	if (g_bInit)	// vitaGL starts once in a process
@@ -2268,9 +2286,15 @@ bool nolf2_r_init(IDirect3DDevice8* pDevice)
 		Run([](void*) { ForgetState(); }, NULL);
 		return true;
 	}
+#ifdef NOLF2_MEASURE
 	g_pLog = fopen("d3d8.log", "w");
 	if (g_pLog)
 		setvbuf(g_pLog, NULL, _IOFBF, 64 * 1024);	// a write to the card can take a frame
+#else	// a write to the card can stop the game for 0.4 s: only what went wrong, in log.txt
+	g_pLog = funopen(NULL, NULL, LogErrors, NULL, NULL);
+	if (g_pLog)
+		setvbuf(g_pLog, NULL, _IOLBF, 1024);
+#endif
 	g_pRing = (BYTE*)memalign(16, k_nRing);
 	if (!g_pLog || !g_pRing)
 		return false;

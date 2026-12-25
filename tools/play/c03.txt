@@ -1,5 +1,5 @@
 # Chapter 3 in one game: c03s01, c03s04, c03s02, c03s04, c03s03, c03s04, the hut's radio, then c04s01 (485 s)
-# The pilot dies in about half the runs. c03s02's bomb is in one of five lockers by chance: here from the ammo cheat
+# The pilot can't be hurt here (alone, in c03s03.txt, he can: he dies in about half the runs). c03s02's bomb is in one of five lockers by chance: here from the ammo cheat
 # c03s01 to its real exit (c03s04): generator, radio; in the shed the envelope (which
 # also gives the note and the keys) and the welder; the bridge's three bombs. The bombs
 # sit under a beam that ends at 640: aim at them from below it.
@@ -112,6 +112,9 @@
 36.5 0.15 r
 38 0 con SetPos 466 2800 3790
 38.2 0 con cheat ammo
+37 0 con Trigger pilot (candamage 0)
+42 0 con Trigger pilot (candamage 0)
+50 0 con Trigger pilot (candamage 0)
 38.5 200 escort=1500,Pilot
 60 0 con cheat ammo
 80 0 con cheat ammo

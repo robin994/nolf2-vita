@@ -1922,3 +1922,20 @@ compilare). Le differenze di fps di circa 1 possono essere variazioni tra i giri
 Resta in `c10s01` uno scatto di 0,4 s prima del giro, senza invii né compilazioni.
 
 LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` convertito).
+
+### Partita continua e difetti trovati provandola (2026-12-25)
+
+- `tools/play_all.py` unisce gli script dei capitoli in una partita sola (46 livelli, 55
+  sezioni); con un capitolo o un livello come secondo argomento parte da lì. `god` e
+  `poltergeist` si invertono: li riallinea tra un capitolo e l'altro. Il pilota di `c03s03` e i
+  ricercatori di `c11s01` non si possono ferire: un colpo vagante del giocatore di prova
+  chiude la missione, come vuole il livello.
+- **Motoslitta: non è mai stata guidabile.** Da ferma `UpdateVehicleMotion` normalizza
+  un'accelerazione nulla: 0/0 = NaN. Anche sul PC, ma i confronti x87 di VC6 danno `NaN < 10`
+  vero, e `if (vAccel.Mag() < 10.0f) vAccel.Init()` lo toglieva. `Normalize` ora lascia nullo
+  un vettore nullo (`ltvector.h`, `physics/vector.h`). È il rischio R7.
+- **File temporanei.** Il motore estrae i suoi moduli in `temp` (circa 6 MB a sessione) e li
+  toglie uscendo; chiuso con il tasto PS non lo fa mai. Ora l'avvio toglie quelli rimasti.
+- `NOLF2_MEASURE` (spenta di suo): `d3d8.log` si scrive solo nelle build di misura. Lo scatto
+  di 0,4 s in `c10s01` cade sul fotogramma dopo una sua scrittura: probabile, non provato.
+- `docs/TESTER.md`: guida per chi prova il gioco. `build/release` è la build senza strumenti.

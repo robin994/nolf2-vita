@@ -1,0 +1,20 @@
+# c05s03: the snowmobile. On, ahead with the stick, a turn each way, brake, off, and on foot again.
+# The state's positions tell the speed: a run is about 300 units a second
+0 900 state
+@level c05s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -350 90 2345
+12 8 look=-350,41,2446
+17 0.4 square
+23 4 ly=0
+27 2 ly=0 lx=0
+29 2 ly=0 lx=255
+31 3 ly=255
+35 0.4 square
+37 3 ly=0

@@ -66,10 +66,10 @@
 // The renderer takes a picture when this changes
 extern "C" int g_nNolf2Shot;
 // Lines done: the engine and the client shell each read the script
-extern "C" unsigned char g_aNolf2Script[1024];
+extern "C" unsigned char g_aNolf2Script[8192];
 // When each section began, and the current one: the client shell decides, the
 // engine's reader follows
-extern "C" float g_aNolf2Section[64];
+extern "C" float g_aNolf2Section[160];
 extern "C" int g_nNolf2Section;
 extern "C" int g_nNolf2Fire;		// vita_padbot.h holds: 1 the right trigger, 2 square
 extern "C" int g_nNolf2Trace;
@@ -97,7 +97,7 @@ namespace
 
 	PadScriptLine* g_pPadScript = NULL;
 	int g_nPadScript = -1;
-	char g_aPadSection[64][80];
+	char g_aPadSection[160][80];
 	int g_nPadSections = 1;
 
 	void PadScript_Load()
@@ -115,7 +115,7 @@ namespace
 		FILE* f = fopen("input.txt", "r");
 		if (!f)
 			return;
-		enum { MAX_LINES = 1024 };
+		enum { MAX_LINES = 8192 };
 		g_pPadScript = new PadScriptLine[MAX_LINES];
 		char a[256];
 		while (g_nPadScript < MAX_LINES && fgets(a, sizeof(a), f))
@@ -124,7 +124,7 @@ namespace
 				*p = 0;
 			if (a[0] == '@')
 			{
-				if (g_nPadSections < 64)
+				if (g_nPadSections < 160)
 					snprintf(g_aPadSection[g_nPadSections++], sizeof(g_aPadSection[0]), "%.*s", (int)strcspn(a, "\r\n"), a);
 				continue;
 			}

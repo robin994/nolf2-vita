@@ -332,7 +332,15 @@ public:
 	*/
 	const LTVector2& Normalize()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a null vector stays null, not NaN (ltvector.h's Normalize)
+		const float fLength = Length();
+		if (fLength == 0)
+			return *this;
+		(*this) /= fLength;
+#else
 		(*this) /= Length();
+#endif
 
 		return *this;
 	}
@@ -691,7 +699,15 @@ public:
 	*/
 	const LTVector3& Normalize()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a null vector stays null, not NaN (ltvector.h's Normalize)
+		const float fLength = Length();
+		if (fLength == 0)
+			return *this;
+		(*this) /= fLength;
+#else
 		(*this) /= Length();
+#endif
 
 		return *this;
 	}
@@ -1047,7 +1063,15 @@ public:
 	*/
 	const LTVector4& Normalize()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a null vector stays null, not NaN (ltvector.h's Normalize)
+		const float fLength = Length();
+		if (fLength == 0)
+			return *this;
+		(*this) /= fLength;
+#else
 		(*this) /= Length();
+#endif
 
 		return *this;
 	}

@@ -239,6 +239,29 @@ static void StartWatchdog()
 	nolf2_log("main: watchdog %d s (thread 0x%08x)", nSeconds, (unsigned)thid);
 }
 
+// The engine copies its modules out of the archives (GetTempFileName: 6 MB a
+// session) and removes them when it ends; a game closed with the PS button
+// never does. Only the names it gives: three letters, a number, .tmp
+static void RemoveTemp()
+{
+	DIR* d = opendir("temp");
+	if (!d)
+		return;
+	std::vector<std::string> aNames;
+	while (struct dirent* e = readdir(d))
+	{
+		const char* p = e->d_name;
+		const size_t n = strlen(p);
+		if (n >= 8 && n <= 11 && !strcasecmp(p + n - 4, ".tmp") && strspn(p + 3, "0123456789ABCDEF") == n - 7)
+			aNames.push_back(std::string("temp/") + p);
+	}
+	closedir(d);
+	for (size_t i = 0; i < aNames.size(); ++i)
+		remove(aNames[i].c_str());
+	if (!aNames.empty())
+		nolf2_log("main: %u temporary files of earlier sessions removed", (unsigned)aNames.size());
+}
+
 static void LogExit()
 {
 	nolf2_log("main: exit()");
@@ -286,6 +309,7 @@ int main(int, char**)
 		MessageBoxA(NULL, "Can't find the game's archives.", kGameName, MB_OK | MB_ICONSTOP);
 		return 1;
 	}
+	RemoveTemp();
 	// Tests (tools/vita_deploy.py run --args): args.txt in the data folder is
 	// added at the end, as arguments typed after the launcher's would be
 	if (FILE* f = fopen("args.txt", "r"))

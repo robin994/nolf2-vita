@@ -12,6 +12,10 @@
 
 #include "stdafx.h"
 #include "GameButeMgr.h"
+#ifdef NOLF2SRC_VITA
+// Vita: win32_misc.cpp
+extern "C" void nolf2_log(const char* fmt, ...);
+#endif
 
 #define BUTE_DEBUG_LEVEL		5
 
@@ -129,6 +133,10 @@ LTBOOL CGameButeMgr::Parse(const char* sButeFile)
 
     if (dr != LT_OK || !pDStream)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: said in log.txt, retail's own message needs DebugLevel
+		nolf2_log("bute: %s does not open (%d)", (const char*)m_strAttributeFile, (int)dr);
+#endif
 		char sError[512];
 		sprintf(sError,"ERROR CGameButeMgr couldn't open file %s!",m_strAttributeFile);
 		GBM_DisplayError(sError);
@@ -194,6 +202,10 @@ LTBOOL CGameButeMgr::Parse(const char* sButeFile)
 
 	if (!bRet)
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: as above
+		nolf2_log("bute: %s does not parse, %u bytes", sButeFile, (unsigned)uLen);
+#endif
 		TRACE("ERROR CGameButeMgr::Parse() (%s)!\n", sButeFile);
 		return(FALSE);
 	}

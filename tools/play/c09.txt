@@ -1,5 +1,5 @@
 # Chapters 9, 10 and 11 in one game: c09s01, c10s01, c11s01 (the 18 mimes, the bombs, Schenker), then c12s01 (630 s).
-# The aids are god, poltergeist, SetPos and ammo
+# The aids are god, poltergeist, SetPos and ammo; c11s01's researchers can't be hurt: a stray shot at one ends the mission
 0 900 state
 @level c09s01
 2 0.2 cross
@@ -163,6 +163,14 @@
 9.4 0 con cheat gimmegun ak-47
 9.6 0 con cheat ammo
 10 0 con ApplyWorldOffset 0
+10.2 0 con Trigger Researcher01 (candamage 0)
+10.3 0 con Trigger Researcher02 (candamage 0)
+10.4 0 con Trigger Researcher03 (candamage 0)
+10.5 0 con Trigger Researcher04 (candamage 0)
+10.6 0 con Trigger Researcher05 (candamage 0)
+10.7 0 con Trigger Researcher06 (candamage 0)
+10.8 0 con Trigger Researcher07 (candamage 0)
+11.0 0 con Trigger Researcher09 (candamage 0)
 11 .2 cross
 13 .2 cross
 15 .2 cross

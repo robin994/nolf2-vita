@@ -197,6 +197,21 @@
 			nolf2_log("pickup: at %.0f %.0f %.0f, flags %x user %x", v.x, v.y, v.z, (unsigned)nFlags, (unsigned)nUser);
 			bAny = true;
 		}
+		pList = g_pGameClientShell->GetSFXMgr()->GetFXList(SFX_PLAYERVEHICLE_ID);
+		for (int i = 0; pList && i < pList->GetSize(); i++)
+		{
+			CSpecialFX* p = (*pList)[i];
+			if (!p || !p->GetServerObj())
+				continue;
+			LTVector v, vVel;
+			uint32 nFlags = 0;
+			g_pLTClient->GetObjectPos(p->GetServerObj(), &v);
+			g_pCommonLT->GetObjectFlags(p->GetServerObj(), OFT_Flags, nFlags);
+			g_pPhysicsLT->GetVelocity(g_pPlayerMgr->GetMoveMgr()->GetObject(), &vVel);
+			nolf2_log("vehicle: at %.0f %.0f %.0f, flags %x; the player's physics %d, speed %.0f", v.x, v.y, v.z, (unsigned)nFlags,
+				(int)g_pPlayerMgr->GetMoveMgr()->GetVehicleMgr()->GetPhysicsModel(), vVel.Mag());
+			bAny = true;
+		}
 		if (!bAny)
 			return;
 		LTRotation r;

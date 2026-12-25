@@ -69,7 +69,15 @@ struct TVector3 {
 	}
 	const TVector3& Normalize()
 	{
+#ifdef NOLF2SRC_VITA
+		// Vita: a null vector stays null. 0 / 0 is NaN on the PC too, but there VC6's x87 comparisons (NaN < x is true) threw it away: the still snowmobile's acceleration
+		const T fLength = this->Length();
+		if (fLength == 0)
+			return *this;
+		(*this) /= fLength;
+#else
 		(*this) /= this->Length();
+#endif
 
 
         return *this;
