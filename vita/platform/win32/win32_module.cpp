@@ -30,7 +30,7 @@ typedef void (*Constructor)();
 // Weak: not in the build that collects a profile
 #define OBJECT_SECTION __attribute__((weak))
 extern char __start_nolf2_object_data[] OBJECT_SECTION, __stop_nolf2_object_data[] OBJECT_SECTION;
-extern char __start_nolf2_object_bss[] OBJECT_SECTION, __stop_nolf2_object_bss[] OBJECT_SECTION;
+extern char __start_nolf2_object_bss[] OBJECT_SECTION;
 extern Constructor __start_nolf2_object_init[] OBJECT_SECTION, __stop_nolf2_object_init[] OBJECT_SECTION;
 void* nolf2_object_dso = &nolf2_object_dso; // its __dso_handle
 void __cxa_finalize(void* dso);
@@ -95,6 +95,16 @@ static const Builtin s_Builtins[] = {
 // at each load and runs the destructors at the unload. The game counts on it:
 // CServerMgr unloads the module with each server, and nothing else clears
 // its globals (g_pDebrisMgr) or the server shell, a static object.
+//
+// __stop_nolf2_object_bss is not the end to clear up to: it was the program's
+// very end, an address in none of its segments, which vita-elf-create leaves
+// without a relocation. Where the console moved the program (not on Vita3K, or
+// hardly) the size came out wrong, some variables stayed, and the second load
+// found the classes' list closed in a ring: a new game after a mission never
+// started. The section below comes after the module's, and has its own address.
+__asm__(".pushsection nolf2_tail,\"aw\",%nobits\n.global nolf2_object_end\nnolf2_object_end: .space 64\n.popsection");
+extern "C" char nolf2_object_end[];
+
 static void RenewObject()
 {
 	if (!__start_nolf2_object_init)
@@ -114,7 +124,7 @@ static void RenewObject()
 	else
 	{
 		memcpy(__start_nolf2_object_data, s_pData, n);
-		memset(__start_nolf2_object_bss, 0, __stop_nolf2_object_bss - __start_nolf2_object_bss);
+		memset(__start_nolf2_object_bss, 0, nolf2_object_end - __start_nolf2_object_bss);
 	}
 	for (Constructor* p = __start_nolf2_object_init; p != __stop_nolf2_object_init; ++p)
 		(*p)();
