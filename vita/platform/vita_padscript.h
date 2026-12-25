@@ -11,7 +11,8 @@
 // (capture_FRAME.ppm) at the start; key=N, a Windows key code pressed and
 // released at the start (117: F6, the quick save); or con and the rest of the
 // line, a command for the game's console ("con god": invulnerable, whatever it
-// was; the game's "cheat god" is a switch). # starts a comment. Vita3K on a Mac gives
+// was, "con ghost 1" and 0: unseen or not; the game's "cheat god" and "cheat
+// poltergeist" are switches). # starts a comment. Vita3K on a Mac gives
 // black pictures (MoltenVK: no memory mapping, so no surface is copied back):
 // look at its window there.
 //
@@ -237,6 +238,8 @@ namespace
 				nolf2_log("script: %.1f s, %s", fNow, l.aConsole);
 				if (!strcmp(l.aConsole, "god") && g_pCheatMgr)
 					g_pCheatMgr->ForceGodMode();
+				else if (!strncmp(l.aConsole, "ghost ", 6) && g_pCheatMgr)
+					g_pCheatMgr->ForceInvisible(l.aConsole[6] == '1');
 				else
 					g_pLTClient->RunConsoleString(l.aConsole);
 			}

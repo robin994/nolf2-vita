@@ -27,6 +27,7 @@ class CCheatMgr
 #ifdef NOLF2SRC_VITA
 		// Vita: for a test's script (vita_padscript.h): on, whatever it was
 		void	ForceGodMode() { SendCheatMessage(CHEAT_GOD, 2); }
+		void	ForceInvisible(LTBOOL bMode) { SetInvisible(bMode); }
 #endif
 		CCheatMgr() {}
 
