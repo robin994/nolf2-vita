@@ -1,0 +1,44 @@
+0 900 state
+@level c04s05
+2 .2 cross
+4 .2 cross
+6 .2 cross
+8 .2 cross
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+19 .2 cross
+21 .2 cross
+23 .2 cross
+25 .2 cross
+27 .2 cross
+29 .2 cross
+31 .2 cross
+34 0 con SetPos 400 325 1248
+34.2 5 rx=230
+39.5 0 con SetPos 992 325 -1244
+39.7 5 rx=230
+45 0 con SetPos -932 317 -1262
+45.2 5 rx=230
+50.5 0 con SetPos 920 5 -128
+50.7 5 rx=230
+56 0 con SetPos 20 5 -1192
+56.2 5 rx=230
+61.5 0 con SetPos -256 325 512
+61.7 5 rx=230
+67 0 con SetPos -890 319 -61
+67.2 5 rx=230
+72.5 0 con SetPos 253 319 -430
+72.7 5 rx=230
+78 0 con SetPos 888 325 600
+78.2 5 rx=230
+83.5 0 con SetPos -976 5 -632
+83.7 5 rx=230
+89 0 con SetPos 848 -5 -746
+89.2 5 rx=230
+94.5 0 con SetPos -400 -315 -338
+94.7 5 rx=230

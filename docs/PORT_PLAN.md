@@ -1852,3 +1852,40 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   portato altrove e posato.
 - **Corretto:** una domanda sopra il gioco (quella del caricamento rapido) non riceveva i
   tasti, che andavano al personaggio: non si poteva chiudere.
+
+### Fps nei livelli più pesanti (2026-12-25)
+
+**Scelta dei livelli.** `tools/play/tour/LIVELLO.txt` visita 12 punti lontani tra loro
+ruotando la vista. Vita3K con il renderer che conta (`-DNOLF2_RENDERER=count`) dà gli
+oggetti disegnati per fotogramma in 45 livelli: 90% dei tratti entro 1592 in `c05s02`,
+1469 in `c02s01`, 1456 in `c12s02`, 1365 in `c10s01`, 1360 in `c07s03`.
+
+**Sulla Vita**, stessi giri, 66 s, un giro per livello, build con la diagnostica della GPU
+e il log dei tempi (`tools/tour_fps.py`; i blocchi oltre 100 ms sono contati a parte):
+
+| livello | fps | 2 s peggiori | oltre 20 ms | blocchi oltre 0,1 s |
+|---|---|---|---|---|
+| `c05s02` | 52,3 | 40 | 27,5% | 0,78 0,39 0,63 s |
+| `c02s01` | 55,1 | 35 | 15,3% | 0,40 2,49 s |
+| `c04s03` | 56,4 | 45 | 11,3% | 1,35 0,40 s |
+| `c08s04` | 58,5 | 53 | 2,0% | nessuno |
+| `c12s02` | 58,5 | 51 | 4,0% | nessuno |
+| `c10s01` | 59,4 | 56 | 0,6% | 7, il più lungo 3,46 s |
+| `c04s05` | 59,6 | 57 | 0,3% | 0,40 s |
+| `c01s01` | 59,6 | 54 | 0,5% | 0,58 s |
+| `c12s01` | 59,7 | 57 | 0,4% | 0,40 s |
+
+- **Il limite è il backend**, non la GPU: 13,7 ms tra 1000 e 1200 oggetti, 16,7 tra 1200 e
+  1400, 25,8 tra 1400 e 1600 (mediane). In `c05s02` la voce più grande è il mondo.
+- **I blocchi più lunghi sono shader compilati al primo uso** (2,5 s in `c02s01`, 3,5 s in
+  `c10s01`). Capitano anche giocando, la prima volta; poi restano sulla scheda. L'elenco di
+  serie viene da pochi livelli: va raccolto da tutti.
+- Il giro mostra viste che giocando durano meno, e senza combattimenti: non è una partita.
+- Stima per gli altri, tratti oltre 1200 oggetti: `c07s03` 21%, `c01s02` 20%, `c07s01` 15%,
+  `c07s02` 9%; dagli altri in giù 5% o meno. Il conteggio da solo non basta: `c10s01` ne ha
+  il 23% e va quasi sempre a 60.
+
+`c06s03` si è fermato una volta su 11 su Vita3K, pochi secondi dopo il caricamento.
+
+Attenzione: `SIZE` del server FTP in modalità testo conta i fine riga convertiti e legge
+tutto il file. `vita_deploy.py` ora la chiede in binario, e copia l'eboot solo se è diverso.
