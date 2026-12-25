@@ -304,13 +304,14 @@
 			CCharacterFX* pEnemy = PadBot_Enemy(v, 1e9f, &vEnemy, &fEnemy);
 			CTargetMgr* pTarget = g_pPlayerMgr->GetTargetMgr();
 			nolf2_log("state: %.0f s, game %d, at %.0f %.0f %.0f view %.2f %.2f, health %u armor %u, weapon %d ammo %d x %u, "
-				"objectives %d done %d optional %d intel %d, target \"%s\", nearest %.0f at %.0f %.0f %.0f%s %s",
+				"objectives %d done %d optional %d intel %d, target \"%s\", nearest %.0f at %.0f %.0f %.0f%s %s, aim %.2f zoom %d duck %d",
 				fTotal, (int)g_pInterfaceMgr->GetGameState(), v.x, v.y, v.z, g_pPlayerMgr->GetYaw(), g_pPlayerMgr->GetPitch(),
 				(unsigned)s->GetHealth(), (unsigned)s->GetArmor(), s->GetCurrentWeapon(), s->GetCurrentAmmo(), (unsigned)s->GetCurrentAmmoCount(),
 				PadBot_Count(s->GetObjectives()), PadBot_Count(s->GetCompletedObjectives()), PadBot_Count(s->GetOptionalObjectives()),
 				s->GetIntelList() ? (int)s->GetIntelList()->GetCount() : -1, pTarget ? pTarget->GetTargetString() : "",
 				pEnemy ? fEnemy : -1.0f, vEnemy.x, vEnemy.y, vEnemy.z, pEnemy && pEnemy->IsUnconscious() ? " asleep" : "",
-				pEnemy ? g_pModelButeMgr->GetModelName(pEnemy->m_cs.eModelId) : "");
+				pEnemy ? g_pModelButeMgr->GetModelName(pEnemy->m_cs.eModelId) : "",
+				g_fVitaAim, (int)g_pPlayerMgr->IsZoomed(), (int)g_pPlayerMgr->GetMoveMgr()->IsDucking());
 			PadBot_Gadgets(v);
 			return;
 		}

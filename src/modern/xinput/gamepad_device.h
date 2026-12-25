@@ -79,6 +79,25 @@ namespace
 		{ "Right Stick X",		&GUID_RxAxis,	PADOBJ_AXIS,	3,	DIJOFS_RX,			-1000, 1000 },
 		{ "Right Stick Y",		&GUID_RyAxis,	PADOBJ_AXIS,	4,	DIJOFS_RY,			-1000, 1000 },
 		{ "Right Trigger Axis",	&GUID_RzAxis,	PADOBJ_AXIS,	5,	DIJOFS_RZ,			0, 1000 },
+#ifdef NOLF2SRC_VITA
+		// the console's own names: the Controls screen shows them
+		{ "Cross",			&GUID_Button,	PADOBJ_BUTTON,	0,	DIJOFS_BUTTON(0),	0, 0 },
+		{ "Circle",			&GUID_Button,	PADOBJ_BUTTON,	1,	DIJOFS_BUTTON(1),	0, 0 },
+		{ "Square",			&GUID_Button,	PADOBJ_BUTTON,	2,	DIJOFS_BUTTON(2),	0, 0 },
+		{ "Triangle",			&GUID_Button,	PADOBJ_BUTTON,	3,	DIJOFS_BUTTON(3),	0, 0 },
+		{ "Left Bumper",		&GUID_Button,	PADOBJ_BUTTON,	4,	DIJOFS_BUTTON(4),	0, 0 },
+		{ "Right Bumper",		&GUID_Button,	PADOBJ_BUTTON,	5,	DIJOFS_BUTTON(5),	0, 0 },
+		{ "Select",				&GUID_Button,	PADOBJ_BUTTON,	6,	DIJOFS_BUTTON(6),	0, 0 },
+		{ "Start",				&GUID_Button,	PADOBJ_BUTTON,	7,	DIJOFS_BUTTON(7),	0, 0 },
+		{ "L3",	&GUID_Button,	PADOBJ_BUTTON,	8,	DIJOFS_BUTTON(8),	0, 0 },
+		{ "R3",	&GUID_Button,	PADOBJ_BUTTON,	9,	DIJOFS_BUTTON(9),	0, 0 },
+		{ "D-Pad Up",			&GUID_Button,	PADOBJ_BUTTON,	10,	DIJOFS_BUTTON(10),	0, 0 },
+		{ "D-Pad Down",			&GUID_Button,	PADOBJ_BUTTON,	11,	DIJOFS_BUTTON(11),	0, 0 },
+		{ "D-Pad Left",			&GUID_Button,	PADOBJ_BUTTON,	12,	DIJOFS_BUTTON(12),	0, 0 },
+		{ "D-Pad Right",		&GUID_Button,	PADOBJ_BUTTON,	13,	DIJOFS_BUTTON(13),	0, 0 },
+		{ "L",		&GUID_Button,	PADOBJ_BUTTON,	14,	DIJOFS_BUTTON(14),	0, 0 },
+		{ "R",		&GUID_Button,	PADOBJ_BUTTON,	15,	DIJOFS_BUTTON(15),	0, 0 },
+#else
 		{ "A Button",			&GUID_Button,	PADOBJ_BUTTON,	0,	DIJOFS_BUTTON(0),	0, 0 },
 		{ "B Button",			&GUID_Button,	PADOBJ_BUTTON,	1,	DIJOFS_BUTTON(1),	0, 0 },
 		{ "X Button",			&GUID_Button,	PADOBJ_BUTTON,	2,	DIJOFS_BUTTON(2),	0, 0 },
@@ -95,6 +114,7 @@ namespace
 		{ "D-Pad Right",		&GUID_Button,	PADOBJ_BUTTON,	13,	DIJOFS_BUTTON(13),	0, 0 },
 		{ "Left Trigger",		&GUID_Button,	PADOBJ_BUTTON,	14,	DIJOFS_BUTTON(14),	0, 0 },
 		{ "Right Trigger",		&GUID_Button,	PADOBJ_BUTTON,	15,	DIJOFS_BUTTON(15),	0, 0 },
+#endif
 	};
 
 	enum

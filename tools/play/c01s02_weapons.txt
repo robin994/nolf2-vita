@@ -22,10 +22,10 @@
 23 0.2 r
 24 0.2 r
 25 0.2 r
-18 0.3 triangle
-22 0.3 rearright
-26 0.3 rearright
-30 0.3 rearleft
-34 0.3 down
-38 0.3 down
-42 0.3 left
+18 0.3 square
+22 0.3 right
+26 0.3 right
+30 0.3 left
+34 0.3 triangle
+38 0.3 triangle
+42 0.3 down

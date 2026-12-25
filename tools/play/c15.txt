@@ -12,7 +12,7 @@
 9.3 0 con cheat gimmeammo serum
 12.5 .2 up
 13.2 .2 r
-15.5 .05 rearright
+15.5 .05 right
 15.9 .15 r
 17.5 0 con cheat ammo
 10 0 con ApplyWorldOffset 0

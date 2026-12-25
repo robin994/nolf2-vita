@@ -17,9 +17,9 @@
 //                        layout's zoom and fire (clientpad.cpp, s_PadDefaults).
 //                        A PlayStation TV controller's L2/R2 report the same
 //                        bits (SCE_CTRL_LTRIGGER/RTRIGGER)
-//   rear touch, left and left and right shoulder (bumper): the default
-//   right half           layout's previous and next weapon. A PlayStation TV
-//                        controller's L1/R1 too
+//   L1 R1                a PlayStation TV controller's: the d-pad's left and
+//                        right, the previous and next weapon. The rear touch
+//                        pad is not used: hands holding the console rest on it
 //   start select         START BACK
 //   d-pad                d-pad
 //   left, right stick
@@ -37,8 +37,10 @@
 #define NOLF2_VITA_PADREAD_H
 
 #include <psp2/ctrl.h>
-#include <psp2/touch.h>
+#include <psp2/kernel/sysmem.h>
 #include "vita_padscript.h"
+
+extern "C" void nolf2_remote_log(const char* p, size_t n) __attribute__((weak));
 
 namespace
 {
@@ -61,8 +63,11 @@ namespace
 		static bool s_bInit = false;
 		if (!s_bInit)
 		{
-			sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
-			sceTouchSetSamplingState(SCE_TOUCH_PORT_BACK, SCE_TOUCH_SAMPLING_STATE_START);
+			// the Ext readers have a mode of their own: without it the sticks
+			// may stay at their centre, the buttons working
+			const int nMode = sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG_WIDE);
+			const int nExt = sceCtrlSetSamplingModeExt(SCE_CTRL_MODE_ANALOG_WIDE);
+			nolf2_log("pad: sampling mode was %d, the extended one %d", nMode, nExt);
 			s_bInit = true;
 		}
 		return true;
@@ -88,6 +93,26 @@ namespace
 		s_nLast = nNow;
 	}
 
+	// The diagnostics' build (platform/remote.cpp, NOLF2_REMOTE): what the controls themselves say, before a
+	// script's lines, by this reader and by the extended one
+	void PadRead_Log(const SceCtrlData& c)
+	{
+		static uint64_t s_nLast;
+		static unsigned int s_nButtons;
+		const uint64_t nNow = sceKernelGetProcessTimeWide();
+		SceCtrlData p;
+		memset(&p, 0, sizeof(p));
+		sceCtrlPeekBufferPositiveExt2(0, &p, 1);
+		const bool bMoved = abs(c.lx - 128) > 30 || abs(c.ly - 128) > 30 || abs(c.rx - 128) > 30 || abs(c.ry - 128) > 30
+			|| abs(p.lx - 128) > 30 || abs(p.ly - 128) > 30 || abs(p.rx - 128) > 30 || abs(p.ry - 128) > 30;
+		if (c.buttons == s_nButtons && (!bMoved || nNow - s_nLast < 500000))
+			return;
+		s_nButtons = c.buttons;
+		s_nLast = nNow;
+		nolf2_log("pad: buttons %08x sticks %d %d, %d %d; extended %08x %d %d, %d %d", (unsigned)c.buttons, c.lx, c.ly, c.rx, c.ry,
+			(unsigned)p.buttons, p.lx, p.ly, p.rx, p.ry);
+	}
+
 	// This frame's state of the controls.
 	bool PadRead_State(PadState* pPad)
 	{
@@ -101,8 +126,8 @@ namespace
 			{ SCE_CTRL_SELECT,   PAD_BACK },
 			{ SCE_CTRL_L3,       PAD_LEFT_THUMB },
 			{ SCE_CTRL_R3,       PAD_RIGHT_THUMB },
-			{ SCE_CTRL_L1,       PAD_LEFT_SHOULDER },
-			{ SCE_CTRL_R1,       PAD_RIGHT_SHOULDER },
+			{ SCE_CTRL_L1,       PAD_DPAD_LEFT },
+			{ SCE_CTRL_R1,       PAD_DPAD_RIGHT },
 			{ SCE_CTRL_CROSS,    PAD_A },
 			{ SCE_CTRL_CIRCLE,   PAD_B },
 			{ SCE_CTRL_SQUARE,   PAD_X },
@@ -115,14 +140,21 @@ namespace
 		PadRead_Available();
 
 		memset(&ctrl, 0, sizeof(ctrl));
-		if (sceCtrlPeekBufferPositiveExt2(0, &ctrl, 1) < 0)
+		// The console's own L and R are LTRIGGER and RTRIGGER by the plain
+		// reader; the Ext2 one, which a PlayStation TV controller's L2/R2 and
+		// stick clicks need, calls them L1 and R1 (seen on the console: they
+		// changed the weapon instead of zooming and firing)
+		static const bool s_bVita = sceKernelGetModelForCDialog() != SCE_KERNEL_MODEL_VITATV;
+		if ((s_bVita ? sceCtrlPeekBufferPositive(0, &ctrl, 1) : sceCtrlPeekBufferPositiveExt2(0, &ctrl, 1)) < 0)
 			return false;
+		if (nolf2_remote_log)
+			PadRead_Log(ctrl);
 		const unsigned int nRear = PadScript_Apply(&ctrl);
 		PadRead_Awake();
 		if (nRear & 1)
-			pPad->wButtons |= PAD_LEFT_SHOULDER;
+			pPad->wButtons |= PAD_DPAD_LEFT;
 		if (nRear & 2)
-			pPad->wButtons |= PAD_RIGHT_SHOULDER;
+			pPad->wButtons |= PAD_DPAD_RIGHT;
 
 		for (i = 0; i < sizeof(s_aMap) / sizeof(s_aMap[0]); i++)
 		{
@@ -134,16 +166,6 @@ namespace
 			pPad->bLeftTrigger = 255;
 		if (ctrl.buttons & SCE_CTRL_RTRIGGER)
 			pPad->bRightTrigger = 255;
-
-		// The rear touch pad's halves: the shoulders (the panel reports x
-		// 0..1919)
-		SceTouchData touch;
-		memset(&touch, 0, sizeof(touch));
-		if (sceTouchPeek(SCE_TOUCH_PORT_BACK, &touch, 1) >= 0)
-		{
-			for (i = 0; i < touch.reportNum && i < SCE_TOUCH_MAX_REPORT; i++)
-				pPad->wButtons |= (touch.report[i].x < 960) ? PAD_LEFT_SHOULDER : PAD_RIGHT_SHOULDER;
-		}
 
 		pPad->sThumbLX = PadRead_VitaAxis(ctrl.lx, false);
 		pPad->sThumbLY = PadRead_VitaAxis(ctrl.ly, true);

@@ -98,6 +98,21 @@ VarTrack			g_vtBaseCamRecoilYaw;
 VarTrack			g_vtMaxCamRecoilYaw;
 VarTrack			g_vtFireJitterDecayTime;
 VarTrack			g_vtFireJitterMaxPitchDelta;
+#ifdef NOLF2SRC_VITA
+// Vita: the hold of L with a weapon that has no scope, 0 to 1 (UpdateAim)
+float				g_fVitaAim = 0.0f;
+
+namespace
+{
+	const float		c_fAimTime		= 0.15f;	// seconds to raise it
+	const float		c_fAimZoom		= 1.3f;		// how much closer the view gets
+	const float		c_fAimSlow		= 0.7f;		// what it adds to the look's divisor
+	const float		c_fDuckTap		= 0.3f;		// a shorter press of Duck stays crouched
+	float			s_fDuckPressed	= 0.0f;
+	bool			s_bDuckWasLocked = false;
+	bool			s_bAimToggle	= false;	// UpdateAim's own call of ZOOM_IN
+}
+#endif
 VarTrack			g_vtFOVXNormal;
 VarTrack			g_vtFOVYNormal;
 VarTrack			g_vtFOVYMaxUW;
@@ -1670,6 +1685,9 @@ void CPlayerMgr::UpdateCamera()
 		{
 			UpdateCameraZoom();
 		}
+#ifdef NOLF2SRC_VITA
+		UpdateAim();
+#endif
 
 		// Update any camera displacement.
 		UpdateCameraDisplacement();
@@ -2692,6 +2710,54 @@ void CPlayerMgr::SetCameraFOV(float fFovX, float fFovY)
     g_pLTClient->SetCameraFOV(m_hCamera, fFovX, fFovY);
 }
 
+#ifdef NOLF2SRC_VITA
+// --------------------------------------------------------------------------- //
+//
+//	ROUTINE:	CPlayerMgr::UpdateAim
+//
+//	PURPOSE:	Vita: aim while L is held. A scoped weapon zooms in and, let
+//				go, out again; the others bring the view a little closer and
+//				slow the look. What the shots do is the game's own.
+//
+// --------------------------------------------------------------------------- //
+
+bool CPlayerMgr::UpdateAim()
+{
+	bool bHeld = g_pLTClient->IsCommandOn(COMMAND_ID_ZOOM_IN) && !m_bUsingExternalCamera && !IsPlayerDead() &&
+		m_pClientWeaponMgr->WeaponsEnabled() && !m_pMoveMgr->GetVehicleMgr()->IsVehiclePhysics();
+
+	uint8 nScopeId = g_pPlayerStats->GetScope();
+	MOD const *pMod = nScopeId == WMGR_INVALID_ID ? LTNULL : g_pWeaponMgr->GetMod(nScopeId);
+	bool bScope = pMod && pMod->nZoomLevel > 0;
+
+	if (bScope && !m_bZooming && (m_nZoomView > 0) != bHeld)
+	{
+		s_bAimToggle = true;
+		OnCommandOn(COMMAND_ID_ZOOM_IN);
+		s_bAimToggle = false;
+	}
+
+	// the zoom's own view, or the water's, or a scene's: not this one's
+	if (m_bZooming || m_nZoomView > 0 || m_bUsingExternalCamera || IsLiquid(m_eCurContainerCode))
+	{
+		g_fVitaAim = 0.0f;
+		return bHeld;
+	}
+
+	const float fOld = g_fVitaAim;
+	const float fStep = g_pGameClientShell->GetFrameTime() / c_fAimTime;
+	g_fVitaAim = bHeld && !bScope ? LTMIN(1.0f, fOld + fStep) : LTMAX(0.0f, fOld - fStep);
+
+	if (g_fVitaAim > 0.0f || fOld > 0.0f)
+	{
+		const float fScale = 1.0f + (c_fAimZoom - 1.0f) * g_fVitaAim;
+		SetCameraFOV(2.0f * (float)atan(tan(DEG2RAD(g_vtFOVXNormal.GetFloat()) / 2.0f) / fScale),
+			2.0f * (float)atan(tan(DEG2RAD(g_vtFOVYNormal.GetFloat()) / 2.0f) / fScale));
+	}
+	return bHeld;
+}
+
+#endif
 // --------------------------------------------------------------------------- //
 //
 //	ROUTINE:	CPlayerMgr::UpdateCameraZoom
@@ -2980,6 +3046,13 @@ LTBOOL CPlayerMgr::OnCommandOn(int command)
 				data.Write(cMsg);
 				g_pLTClient->SendToServer(cMsg.Read(), MESSAGE_GUARANTEED);
 			}
+#ifdef NOLF2SRC_VITA
+			// Vita: with no body to take, the same button puts the weapon away
+			else if( !m_pMoveMgr->GetVehicleMgr()->IsVehiclePhysics() )
+			{
+				g_pInterfaceMgr->OnCommandOn(COMMAND_ID_HOLSTER);
+			}
+#endif
 		}
 		break;
 
@@ -3026,6 +3099,11 @@ LTBOOL CPlayerMgr::OnCommandOn(int command)
 
 		case COMMAND_ID_ZOOM_IN :
 		{
+#ifdef NOLF2SRC_VITA
+			// Vita: L aims for as long as it is held (UpdateAim), it does not
+			// turn the zoom on and off
+			if ( !s_bAimToggle ) break;
+#endif
 			if ( !m_pClientWeaponMgr->WeaponsEnabled() ) break;
 
 			uint8 nScopeId = g_pPlayerStats->GetScope();
@@ -3117,6 +3195,13 @@ LTBOOL CPlayerMgr::OnCommandOn(int command)
 		case COMMAND_ID_JUMP : 
 		case COMMAND_ID_DUCK : 
 		{
+#ifdef NOLF2SRC_VITA
+			if (command == COMMAND_ID_DUCK)
+			{
+				s_fDuckPressed   = g_pLTClient->GetTime();
+				s_bDuckWasLocked = !!m_pMoveMgr->DuckLock();
+			}
+#endif
 			m_pMoveMgr->SetDuckLock(LTFALSE); 
 		}
 		break;
@@ -3155,6 +3240,20 @@ LTBOOL CPlayerMgr::OnCommandOff(int command)
 		}
 		break;
 
+#ifdef NOLF2SRC_VITA
+		// Vita: the right thumb cannot hold Circle and aim, so a tap of it
+		// stays crouched until the next (or a jump)
+		case COMMAND_ID_DUCK :
+		{
+			if (!s_bDuckWasLocked && g_pLTClient->GetTime() - s_fDuckPressed < c_fDuckTap &&
+				!IsCarryingHeavyObject() && !m_pMoveMgr->GetVehicleMgr()->IsVehiclePhysics())
+			{
+				m_pMoveMgr->SetDuckLock(LTTRUE);
+			}
+		}
+		break;
+
+#endif
         default : 
 			return LTFALSE;
 			break;
@@ -3692,6 +3791,9 @@ void CPlayerMgr::CalculateCameraRotation()
 	LTBOOL bIsVehicle = m_pMoveMgr->GetVehicleMgr()->IsVehiclePhysics();
 
     float fVal = 1.0f + (float)(3 * m_nZoomView);
+#ifdef NOLF2SRC_VITA
+	fVal += c_fAimSlow * g_fVitaAim;
+#endif
 
 	// Get axis offsets...
 

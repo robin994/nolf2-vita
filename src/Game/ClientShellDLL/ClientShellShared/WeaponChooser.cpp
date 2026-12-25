@@ -26,7 +26,13 @@ namespace
 	const int kLastAmmo = 1;
 	const int kCurrWeapon = 1;
 	const int kCurrAmmo = 0;
+#ifdef NOLF2SRC_VITA
+	// Vita: the weapon or ammunition last chosen is taken by itself after this
+	// long (Update); the original waited for Fire, and gave up after 15 seconds
+	const float kfDelayTime	= 0.5f;
+#else
 	const float kfDelayTime	= 15.0f;
+#endif
 	VarTrack	g_vtChooserAutoSwitchTime;
 	VarTrack	g_vtChooserAutoSwitchFreq;
 }
@@ -49,7 +55,13 @@ CWeaponChooser::~CWeaponChooser()
 
 void CWeaponChooser::Init()
 {
+#ifdef NOLF2SRC_VITA
+	// Vita: a thumb's press of the d-pad often lasts more than the wheel's or
+	// the key's 0.175 s, and moved two weapons on
+	g_vtChooserAutoSwitchTime.Init(g_pLTClient, "ChooserAutoSwitchTime", NULL, 0.4f);
+#else
 	g_vtChooserAutoSwitchTime.Init(g_pLTClient, "ChooserAutoSwitchTime", NULL, 0.175f);
+#endif
 	g_vtChooserAutoSwitchFreq.Init(g_pLTClient, "ChooserAutoSwitchFreq", NULL, 0.1f);
 }
 
@@ -155,8 +167,14 @@ void CWeaponChooser::Update()
 	// See if we should close ourselves...
 	if (m_AutoCloseTimer.On() && m_AutoCloseTimer.Stopped())
 	{
+#ifdef NOLF2SRC_VITA
+		g_pInterfaceMgr->OnCommandOff(COMMAND_ID_FIRING);	// what Fire does with a chooser open
+		if (IsOpen())
+			Close();
+#else
         g_pClientSoundMgr->PlayInterfaceSound((char*)g_pInterfaceResMgr->GetSoundSelect());
 		Close();
+#endif
 	}
 	else if (m_NextWeaponKeyDownTimer.On() && m_NextWeaponKeyDownTimer.Stopped())
 	{
@@ -297,8 +315,14 @@ void CAmmoChooser::Update()
 	// See if we should switch to the next ammo type...
 	if (m_AutoCloseTimer.On() && m_AutoCloseTimer.Stopped())
 	{
+#ifdef NOLF2SRC_VITA
+		g_pInterfaceMgr->OnCommandOff(COMMAND_ID_FIRING);	// what Fire does with a chooser open
+		if (IsOpen())
+			Close();
+#else
         g_pClientSoundMgr->PlayInterfaceSound((char*)g_pInterfaceResMgr->GetSoundSelect());
 		Close();
+#endif
 	}
 	else if (m_NextAmmoKeyDownTimer.On() && m_NextAmmoKeyDownTimer.Stopped())
 	{

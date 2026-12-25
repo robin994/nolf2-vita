@@ -112,6 +112,29 @@ namespace
 	// Escape, the menu. Not the in-game menus' other commands either:
 	// Back opens the menu bar on Mission, and the d-pad's left and right go
 	// from one menu to the next.
+#ifdef NOLF2SRC_VITA
+	// The Vita's: a modern shooter's, every command on a button of the front.
+	// Square reloads when there is nothing to use (Activate does), Triangle
+	// takes and lays a body, and puts the weapon away when there is none; a
+	// tap of Circle stays crouched, held it lasts as long; L aims while it is
+	// held (PlayerMgr.cpp)
+	const PadDefault s_PadDefaults[] =
+	{
+		{ COMMAND_ID_FIRING,		"R" },
+		{ COMMAND_ID_ZOOM_IN,		"L" },
+		{ COMMAND_ID_JUMP,			"Cross" },
+		{ COMMAND_ID_DUCK,			"Circle" },
+		{ COMMAND_ID_ACTIVATE,		"Square" },
+		{ COMMAND_ID_MOVE_BODY,		"Triangle" },
+		{ COMMAND_ID_NEXT_WEAPON,	"D-Pad Right" },
+		{ COMMAND_ID_PREV_WEAPON,	"D-Pad Left" },
+		{ COMMAND_ID_NEXT_AMMO,		"D-Pad Up" },
+		{ COMMAND_ID_FLASHLIGHT,	"D-Pad Down" },
+		{ COMMAND_ID_MISSION,		"Select" },
+		{ COMMAND_ID_RUN,			"L3" },
+		{ COMMAND_ID_CENTERVIEW,	"R3" },
+	};
+#else
 	const PadDefault s_PadDefaults[] =
 	{
 		{ COMMAND_ID_FIRING,		"Right Trigger" },
@@ -131,6 +154,7 @@ namespace
 		{ COMMAND_ID_MOVE_BODY,		"D-Pad Right" },
 	};
 
+#endif
 	void InitVars()
 	{
 		if (s_bVarsInitted)

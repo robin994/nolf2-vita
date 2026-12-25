@@ -34,6 +34,9 @@ class CTargetMgr;
 class CPlayerViewAttachmentMgr;
 class CVolumeBrushFX;
 
+#ifdef NOLF2SRC_VITA
+extern float g_fVitaAim;	// PlayerMgr.cpp
+#endif
 class CPlayerMgr 
 {
 public:
@@ -197,7 +200,12 @@ public:
 
 	LTBOOL		PreRender();
 
+#ifdef NOLF2SRC_VITA
+	bool		UpdateAim();		// L held: the scope's zoom, or a closer view
+	LTBOOL		CanChangeFOV() const { return (g_fVitaAim <= 0.0f && !m_bUsingExternalCamera && !m_bZooming && !m_nZoomView && !IsLiquid(m_eCurContainerCode)); }
+#else
 	LTBOOL		CanChangeFOV() const { return (!m_bUsingExternalCamera && !m_bZooming && !m_nZoomView && !IsLiquid(m_eCurContainerCode)); }
+#endif
 
 	
 	// Carrying methods...

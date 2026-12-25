@@ -2003,3 +2003,33 @@ segmento, che `vita-elf-create` lascia senza rilocazione. Il core dump lo mostra
 spostato di 0x160000, la fine no. Su Vita3K lo spostamento è di 0x1000. Ora la fine è un
 simbolo in una sezione propria (`nolf2_tail`), dopo quella del modulo. Regola: mai
 usare `_end` o uno `__stop_` che cada in fondo al programma.
+
+## I comandi della Vita (2026-12-25)
+
+**I comandi veri.** Finora li aveva simulati lo script, che si sovrappone alla lettura e
+quindi non la prova. Chi ha giocato con le mani ha trovato gli analogici fermi.
+`sceCtrlPeekBufferPositiveExt2` ha una modalità sua (`sceCtrlSetSamplingModeExt`), che era 0,
+solo pulsanti, e dà L e R della console come L1 e R1 (0x400, 0x800): cambiavano arma. Ora
+sulla Vita si legge con `sceCtrlPeekBufferPositive` (0x100, 0x200); il lettore esteso resta
+per la PlayStation TV, mai provata.
+
+**Lo schema** (scelta dell'utente: moderno, L mira, R spara, armi sulla croce, niente touch
+posteriore):
+
+| Tasto | Azione |
+|---|---|
+| L (tenuto) | mirare: mirino se l'arma ne ha uno, altrimenti vista 1,3 volte più vicina e visuale più lenta |
+| R | sparare |
+| Croce destra, sinistra | arma successiva, precedente |
+| Croce su, giù | munizioni, torcia |
+| Quadrato | usare; ricarica se non c'è nulla da usare |
+| Triangolo | prendere e posare un corpo; altrimenti riporre l'arma |
+| Cerchio | tocco: accovacciarsi e rialzarsi; tenuto: finché è premuto |
+| Croce (X) | saltare |
+| SELECT, START | obiettivi, menu |
+
+Differenze volute dall'originale: lo zoom era un interruttore; il selettore aspettava il
+fuoco per confermare e si chiudeva dopo 15 s, ora l'arma entra in mano dopo 0,5 s; la
+ripetizione parte dopo 0,4 s invece di 0,175. La precisione dei colpi non cambia. I profili
+salvati passano al nuovo schema una volta (`VitaPadLayout` 2); la schermata Controlli mostra i
+nomi dei tasti della console. Prove: `c01s02_weapons.txt`, `c01s02_body.txt`.

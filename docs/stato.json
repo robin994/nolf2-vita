@@ -189,7 +189,7 @@
     },
     "c07s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Telefono di Banerjee (5082, 5083): uscita vera verso c07s03."
     },
     "c07s01": {
@@ -199,27 +199,27 @@
     },
     "c07s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Manifesti e obiettivi 5086, 5107 e 5087: uscita vera verso c07s04."
     },
     "c07s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Cassaforte e bombe: riepilogo della missione e passaggio a c08s01."
     },
     "c08s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Kamal e la fuga (5094): uscita vera verso c08s02."
     },
     "c08s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Due obiettivi (5095, 5096): uscita vera verso c08s03."
     },
     "c08s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Armstrong difeso dai mimi (5097, 5098): uscita vera verso c08s04, ma Armstrong muore spesso nelle prove."
     },
     "c08s04": {
@@ -234,17 +234,17 @@
     },
     "c09": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": ""
     },
     "c09s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Obiettivo 5121: uscita vera verso c10s01."
     },
     "c11s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "18 mimi, nove bombe e Schenker (5141, 5142, 5146, 5143): uscita vera verso c12s01."
     },
     "c12s01": {
@@ -259,22 +259,22 @@
     },
     "c13s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Pierre battuto (5152, 5157): uscite vere verso c13s02 e verso c13s03."
     },
     "c12s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Registratore: uscita vera verso c12s04."
     },
     "c12s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Interruttore del laboratorio: uscita vera verso c13s01."
     },
     "c13s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Uscita vera verso c13s04."
     },
     "c13s03": {
@@ -386,7 +386,7 @@
     ]
   ],
   "aperti": [
-    "Partita unica dall'inizio alla fine: fatta su Vita3K con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Sulla Vita, con gli stessi aiuti: da c01 a c05s05 in una sessione e da c05s05 a c07s02 in un'altra; restano i livelli successivi e una partita senza aiuti.",
+    "Partita unica dall'inizio alla fine: fatta su Vita3K con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Sulla Vita, con gli stessi aiuti: da c01 a c05s05 in una sessione e da c05s05 a c07s02 in un'altra, poi da c07s02 fino a c13s04 in altre due; restano i livelli successivi e una partita senza aiuti.",
     "60 fps non ancora fissi alla qualità massima. Su 10 livelli misurati il 25/12 tre stanno a 53-56 fps (c05s02, c04s03, c02s01) e c15s01 a 57; gli altri sei tra 58,6 e 59,8. Il limite è il thread che disegna il mondo, che va in ritardo oltre circa 1200 oggetti per fotogramma, non la GPU.",
     "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio: cade sul fotogramma dopo una scrittura del registro di misura, assente nella build per i tester. Probabile, non provato.",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
@@ -406,9 +406,20 @@
     "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita.",
     "Build per i tester: sulla Vita provati menu, partita nuova, cinque capitoli, «Ricarica», salvataggi con nome e motoslitta. Prima di consegnarla: conferma oltre i 30 minuti e capitoli dal 6 in poi.",
     "Riposo della Vita a gioco aperto (tasto di accensione) e ripresa: mai provati.",
-    "c07s02: sulla Vita la telefonata da origliare è finita subito, con missione fallita, una volta su due; forse una guardia in allarme. Da capire."
+    "c07s02: sulla Vita la telefonata da origliare è finita subito, con missione fallita, una volta su due; forse una guardia in allarme. Da capire.",
+    "c13s02: sulla Vita una schermata prima del livello è rimasta ferma 16 minuti durante la prova automatica, ripartita mentre si premevano i tasti. Da capire se è lo script o il gioco."
   ],
   "problemi": [
+    [
+      "Comandi sulla Vita: analogici fermi, L e R che cambiavano arma",
+      "corretto; valori degli analogici visti arrivare sulla Vita, L e R da confermare giocando",
+      "Il lettore usato ha una modalità propria, rimasta su \"solo pulsanti\", e chiama L1/R1 i tasti L e R della console. Su Vita3K e con lo script non si vedeva."
+    ],
+    [
+      "Schema dei comandi poco adatto alla Vita",
+      "rifatto; provato su Vita3K, non ancora sulla Vita",
+      "L si tiene per mirare, R spara, croce destra/sinistra cambia arma da sola dopo mezzo secondo, niente touch posteriore. I profili già salvati prendono il nuovo schema."
+    ],
     [
       "Partita nuova dopo una missione: caricamento senza fine sulla Vita",
       "corretto; provato sulla Vita e su Vita3K",

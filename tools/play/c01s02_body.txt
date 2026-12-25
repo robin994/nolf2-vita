@@ -14,6 +14,6 @@
 18 0 con SetPos -860 520 1130
 18.5 5 look=-904,470,1112
 20 3 square
-26 0.3 right
+26 0.3 triangle
 30 1.5 ly=0
-34 0.3 right
+34 0.3 triangle
