@@ -52,9 +52,15 @@ def main():
     ap.add_argument("--keep", nargs="*", default=[])
     ap.add_argument("--engine", nargs="*", default=[])
     ap.add_argument("--allow", nargs="*", default=[])
+    # The module's variables and constructors in sections of their own
+    # (nolf2_<name>_data, _bss, _init), its destructors under its own handle
+    # (nolf2_<name>_dso): the loader renews them, as Windows does with a DLL
+    # unloaded and loaded again (win32_module.cpp)
+    ap.add_argument("--reload", action="store_true")
     ap.add_argument("--ld", default="arm-vita-eabi-ld")
     ap.add_argument("--objcopy", default="arm-vita-eabi-objcopy")
     ap.add_argument("--nm", default="arm-vita-eabi-nm")
+    ap.add_argument("--objdump", default="arm-vita-eabi-objdump")
     a = ap.parse_args()
 
     tmp = a.out + ".r.o"
@@ -73,6 +79,19 @@ def main():
         cmd = [a.objcopy]
         for e, r in zip(a.export, renamed):
             cmd += ["--redefine-sym", f"{e}={r}"]
+        run(cmd + [tmp, tmp])
+    if a.reload:
+        kinds = {".data": "data", ".bss": "bss", ".init_array": "init"}
+        cmd = [a.objcopy, "--redefine-sym", f"__dso_handle=nolf2_{a.name}_dso"]
+        for line in run([a.objdump, "-h", "-w", tmp]).splitlines():
+            f = line.split()
+            if len(f) < 7 or not f[0].isdigit():
+                continue
+            kind = next((k for k in kinds if f[1] == k or f[1].startswith(k + ".")), None)
+            if kind:
+                cmd += ["--rename-section", f"{f[1]}=nolf2_{a.name}_{kinds[kind]}"]
+            elif "ALLOC" in line and "READONLY" not in line:
+                sys.exit(f"{a.name}: --reload does not know the section {f[1]}")
         run(cmd + [tmp, tmp])
     cmd = [a.objcopy]
     for r in renamed + a.keep:

@@ -287,7 +287,7 @@ target_link_libraries(nolf2_win32 PRIVATE nolf2_flags)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 function(nolf2_module name)
-  cmake_parse_arguments(A "ENGINE" "" "WHOLE;LIBS;EXPORTS;KEEP;ALLOW" ${ARGN})
+  cmake_parse_arguments(A "ENGINE;RELOAD" "" "WHOLE;LIBS;EXPORTS;KEEP;ALLOW" ${ARGN})
   set(out ${CMAKE_CURRENT_BINARY_DIR}/module_${name}.o)
   set(whole)
   foreach(t IN LISTS A_WHOLE)
@@ -303,13 +303,18 @@ function(nolf2_module name)
       list(APPEND engine $<TARGET_FILE:${t}>)
     endforeach()
   endif()
+  set(reload)
+  # (a build that collects a profile registers its counters once: not there)
+  if(A_RELOAD AND NOT NOLF2_PROFILE STREQUAL "generate")
+    set(reload --reload --objdump ${CMAKE_OBJDUMP})
+  endif()
   add_custom_command(
     OUTPUT ${out}
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/link_module.py
       --name ${name} --out ${out}
       --ld ${CMAKE_LINKER} --objcopy ${CMAKE_OBJCOPY} --nm ${CMAKE_NM}
       --whole ${whole} --libs ${libs} --export ${A_EXPORTS} --keep ${A_KEEP}
-      --engine ${engine} --allow ${A_ALLOW} ${NOLF2_MODULE_ALLOW}
+      --engine ${engine} --allow ${A_ALLOW} ${NOLF2_MODULE_ALLOW} ${reload}
     DEPENDS ${A_WHOLE} ${A_LIBS} ${NOLF2_ENGINE_LIBS} ${CMAKE_SOURCE_DIR}/tools/link_module.py
     COMMENT "Linking module ${name}" VERBATIM)
   add_custom_target(module_${name} ALL DEPENDS ${out})
@@ -337,8 +342,9 @@ nolf2_module(cshell
   LIBS game_clientshellshared game_ltguimgr lt_regmgr nolf2_serverdir ${NOLF2_MODULE_LIBS}
   EXPORTS SetMasterDatabase)
 
-# Object.lto
-nolf2_module(object
+# Object.lto: unloaded with each server and loaded for the next, with new
+# variables (a mission failed and tried again, the menu and a new game)
+nolf2_module(object RELOAD
   WHOLE game_object_to2
   LIBS game_objectshared lt_regmgr nolf2_serverdir ${NOLF2_MODULE_LIBS}
   EXPORTS SetMasterDatabase ObjectDLLSetup)

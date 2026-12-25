@@ -110,8 +110,32 @@
 169 0 con cheat ammo
 174 0 con cheat ammo
 179 0 con cheat ammo
-190 0 con SetPos -900 190 336
-191 6 go=-1050,336
+189 0 con SetPos -900 200 -900
+189.4 24 hunt=2600,Mime,Armstrong
+193 0 con cheat ammo
+198 0 con cheat ammo
+203 0 con cheat ammo
+208 0 con cheat ammo
+214 0 con SetPos 300 200 700
+214.4 24 hunt=2600,Mime,Armstrong
+218 0 con cheat ammo
+223 0 con cheat ammo
+228 0 con cheat ammo
+233 0 con cheat ammo
+239 0 con SetPos -700 200 700
+239.4 24 hunt=2600,Mime,Armstrong
+243 0 con cheat ammo
+248 0 con cheat ammo
+253 0 con cheat ammo
+258 0 con cheat ammo
+264 0 con SetPos 450 200 -900
+264.4 24 hunt=2600,Mime,Armstrong
+268 0 con cheat ammo
+273 0 con cheat ammo
+278 0 con cheat ammo
+283 0 con cheat ammo
+290 0 con SetPos -900 190 336
+291 6 go=-1050,336
 @level c08s04
 2 0.2 cross
 4 0.2 cross

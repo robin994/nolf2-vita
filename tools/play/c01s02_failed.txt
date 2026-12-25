@@ -1,0 +1,11 @@
+# c01s02: the mission failed (the level's own command), the failure screen, cross on what it offers, and the level again
+0 900 state
+@level c01s02
+2 0.2 cross
+4 0.2 cross
+8 0 con Trigger player (missionfailed 6515)
+16 0.2 cross
+20 0.2 cross
+24 0.2 cross
+28 0.2 cross
+32 0.2 cross

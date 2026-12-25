@@ -10,6 +10,10 @@
 
 #include "stdafx.h"
 #include "BaseScreen.h"
+#ifdef NOLF2SRC_VITA
+// Vita: win32_misc.cpp
+extern "C" void nolf2_log(const char* fmt, ...);
+#endif
 #include "ScreenMgr.h"
 #include "ScreenCommands.h"
 #include "SoundMgr.h"
@@ -662,6 +666,10 @@ LTBOOL CBaseScreen::OnEnter()
 {
     LTBOOL handled = LTFALSE;
 	CLTGUICtrl* pCtrl = GetSelectedControl();
+#ifdef NOLF2SRC_VITA
+	// Vita: for the reports, what was chosen
+	nolf2_log("menu: screen %d, item %d of %d chosen, back %d", m_nScreenID, (int)(int16)m_nSelection, (int)m_controlArray.size(), pCtrl == &s_BackArrow);
+#endif
 	if (pCtrl)
 	{
 		handled = pCtrl->OnEnter();

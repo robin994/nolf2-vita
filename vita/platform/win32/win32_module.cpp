@@ -25,6 +25,15 @@ extern "C" {
 void nolf2_cshell_SetMasterDatabase();
 void nolf2_object_SetMasterDatabase();
 void nolf2_object_ObjectDLLSetup();
+// Its sections (link_module.py --reload; the linker names their ends)
+typedef void (*Constructor)();
+// Weak: not in the build that collects a profile
+#define OBJECT_SECTION __attribute__((weak))
+extern char __start_nolf2_object_data[] OBJECT_SECTION, __stop_nolf2_object_data[] OBJECT_SECTION;
+extern char __start_nolf2_object_bss[] OBJECT_SECTION, __stop_nolf2_object_bss[] OBJECT_SECTION;
+extern Constructor __start_nolf2_object_init[] OBJECT_SECTION, __stop_nolf2_object_init[] OBJECT_SECTION;
+void* nolf2_object_dso = &nolf2_object_dso; // its __dso_handle
+void __cxa_finalize(void* dso);
 void nolf2_clientfx_SetMasterDatabase();
 void nolf2_clientfx_fxGetNum();
 void nolf2_clientfx_fxGetRef();
@@ -81,6 +90,35 @@ static const Builtin s_Builtins[] = {
 	{ "snddrv.dll", s_SndDrvExports },
 	{ "binkw32.dll", g_BinkExports },	// over SceAvPlayer (bink_vita.cpp)
 };
+
+// Object.lto's variables and constructors, as a DLL's: Windows gives them new
+// at each load and runs the destructors at the unload. The game counts on it:
+// CServerMgr unloads the module with each server, and nothing else clears
+// its globals (g_pDebrisMgr) or the server shell, a static object.
+static void RenewObject()
+{
+	if (!__start_nolf2_object_init)
+		return;
+	static char* s_pData; // as linked, before any constructor
+	const size_t n = __stop_nolf2_object_data - __start_nolf2_object_data;
+	if (!s_pData)
+	{
+		s_pData = (char*)malloc(n);
+		if (!s_pData)
+		{
+			nolf2_log("object.lto: no memory for its first data, %u bytes", (unsigned)n);
+			abort();
+		}
+		memcpy(s_pData, __start_nolf2_object_data, n);
+	}
+	else
+	{
+		memcpy(__start_nolf2_object_data, s_pData, n);
+		memset(__start_nolf2_object_bss, 0, __stop_nolf2_object_bss - __start_nolf2_object_bss);
+	}
+	for (Constructor* p = __start_nolf2_object_init; p != __stop_nolf2_object_init; ++p)
+		(*p)();
+}
 
 // --- Loaded modules
 
@@ -340,6 +378,8 @@ HMODULE WINAPI LoadLibraryA(LPCSTR name)
 		if (m->builtin)
 			FreePE(m);
 	}
+	if (m->builtin && m->builtin->exports == s_ObjectExports)
+		RenewObject();
 	nolf2_log("LoadLibrary: %s (%s)", name, m->builtin ? m->builtin->fileName : "resources");
 	m->next = g_Modules;
 	g_Modules = m;
@@ -384,6 +424,8 @@ BOOL WINAPI FreeLibrary(HMODULE h)
 	}
 	if (--m->refs > 0)
 		return TRUE;
+	if (m->builtin && m->builtin->exports == s_ObjectExports)
+		__cxa_finalize(&nolf2_object_dso);
 	for (Module** pp = &g_Modules; *pp; pp = &(*pp)->next)
 	{
 		if (*pp == m)
