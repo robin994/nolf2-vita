@@ -17,11 +17,12 @@
 20 0 con SetPos -760 530 1184
 23 1.5 go=-640,1184
 26 0 con SetPos -640 530 1184
-@after 45
+# an alarm (one time in two) sends ninjas to Hatori, who must live: no waiting once he has said his piece
+@after 34
 0 0 con SetPos 100 548 3064
 2 0 con GetPos
-# the talk gives the objective in some 6 s; the ninjas so near attack after 15, and a fight fails the mission
-@after 10
+# the talk gives the objective in some 6 s
+@after 8
 0 0 con SetPos -760 530 1184
 2 1.5 go=-640,1184
 5 0 con SetPos -640 530 1184
