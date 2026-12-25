@@ -1,0 +1,296 @@
+# Chapter 8 in one game: c08s01, c08s02, c08s03 (Armstrong and the mimes), c08s04 (the tricycle and the padlock), then
+# c09s01 (510 s). The aids are god (for Armstrong too), poltergeist, SetPos and ammo
+0 900 state
+@level c08s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+22 0 con SetPos -770 740 -27
+22.2 20 look=-824,738,-27
+24.6 17 square
+43 0 con SetPos -1530 625 -1291
+43.2 4.6 look=-1470,628,-1291
+45.6 0.3 square
+47.4 .2 cross
+48.2 .2 cross
+49 .2 cross
+50 0 con SetPos -728 740 -400
+51 6 go=-728,0
+66 0 con SetPos 1960 710 -840
+66.2 3 look=1960,720,-900
+68.6 0.3 square
+70.5 6 go=1960,-1100
+@level c08s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+22 0 con SetPos 7880 2150 -7300
+22.8 4 go=7890,-7400
+27.5 0 con SetPos 8880 2150 -7700
+28.3 4 go=8960,-7720
+33 0 con SetPos 9220 2150 -8860
+33.8 4 go=9226,-8960
+38.5 0 con SetPos 11140 2150 -7830
+39.3 4 go=11200,-7808
+44 0 con SetPos 11330 2150 -7790
+44.8 4 go=11600,-7780
+@level c08s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+8.8 0 con cheat poltergeist
+9 0 con cheat poltergeist
+9.15 0 con cheat gimmegun welder
+9.2 0 con cheat ammo
+9.3 0 con cheat gimmegun ak-47
+9.35 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 4 go=-864,-1006
+26 .2 cross
+27.5 .2 cross
+29 .2 cross
+30.5 .2 cross
+32 .2 cross
+38 22 look=-485,481,-1000
+41 18 square
+70 0 con SetPos -820 200 -1000
+78 0 con SetPos -352 190 -420
+79 3 go=-352,-300
+84 0 con SetPos -344 200 -460
+84.2 3.6 look=-312,204,-504
+86.6 0.4 square
+86 0 con Trigger armstrong (candamage 0)
+88.2 0 con SetPos 300 190 700
+88.4 9.5 hunt=1500,Mime
+98 24 hunt=2600,Mime,Armstrong
+122.3 66 hunt=2600,Mime,Armstrong
+89 0 con cheat ammo
+94 0 con cheat ammo
+99 0 con cheat ammo
+104 0 con cheat ammo
+109 0 con cheat ammo
+114 0 con cheat ammo
+119 0 con cheat ammo
+124 0 con cheat ammo
+129 0 con cheat ammo
+134 0 con cheat ammo
+139 0 con cheat ammo
+144 0 con cheat ammo
+149 0 con cheat ammo
+154 0 con cheat ammo
+159 0 con cheat ammo
+164 0 con cheat ammo
+169 0 con cheat ammo
+174 0 con cheat ammo
+179 0 con cheat ammo
+190 0 con SetPos -900 190 336
+191 6 go=-1050,336
+@level c08s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.3 0 con cheat god
+8.5 0 con cheat god
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+19 .2 cross
+21 .2 cross
+23 .2 cross
+25 .2 cross
+27 .2 cross
+29 .2 cross
+31 .2 cross
+35 30 defend=1500,Armstrong
+66 74 look=754,-239,-1362
+68 .4 r
+68.5 .4 r
+69 .4 r
+69.5 .4 r
+70 .4 r
+70.5 .4 r
+71 .4 r
+71.5 .4 r
+72 .4 r
+72.5 .4 r
+73 .4 r
+73.5 .4 r
+74 .4 r
+74.5 .4 r
+75 .4 r
+75.5 .4 r
+76 .4 r
+76.5 .4 r
+77 .4 r
+77.5 .4 r
+78 .4 r
+78.5 .4 r
+79 .4 r
+79.5 .4 r
+80 .4 r
+80.5 .4 r
+81 .4 r
+81.5 .4 r
+82 .4 r
+82.5 .4 r
+83 .4 r
+83.5 .4 r
+84 .4 r
+84.5 .4 r
+85 .4 r
+85.5 .4 r
+86 .4 r
+86.5 .4 r
+87 .4 r
+87.5 .4 r
+88 .4 r
+88.5 .4 r
+89 .4 r
+89.5 .4 r
+90 .4 r
+90.5 .4 r
+91 .4 r
+91.5 .4 r
+92 .4 r
+92.5 .4 r
+93 .4 r
+93.5 .4 r
+94 .4 r
+94.5 .4 r
+95 .4 r
+95.5 .4 r
+96 .4 r
+96.5 .4 r
+97 .4 r
+97.5 .4 r
+98 .4 r
+98.5 .4 r
+99 .4 r
+99.5 .4 r
+100 .4 r
+100.5 .4 r
+101 .4 r
+101.5 .4 r
+102 .4 r
+102.5 .4 r
+103 .4 r
+103.5 .4 r
+104 .4 r
+104.5 .4 r
+105 .4 r
+105.5 .4 r
+106 .4 r
+106.5 .4 r
+107 .4 r
+107.5 .4 r
+108 .4 r
+108.5 .4 r
+109 .4 r
+109.5 .4 r
+110 .4 r
+110.5 .4 r
+111 .4 r
+111.5 .4 r
+112 .4 r
+112.5 .4 r
+113 .4 r
+113.5 .4 r
+114 .4 r
+114.5 .4 r
+115 .4 r
+115.5 .4 r
+116 .4 r
+116.5 .4 r
+117 .4 r
+117.5 .4 r
+118 .4 r
+118.5 .4 r
+119 .4 r
+119.5 .4 r
+120 .4 r
+120.5 .4 r
+121 .4 r
+121.5 .4 r
+122 .4 r
+122.5 .4 r
+123 .4 r
+123.5 .4 r
+124 .4 r
+124.5 .4 r
+125 .4 r
+125.5 .4 r
+126 .4 r
+126.5 .4 r
+127 .4 r
+127.5 .4 r
+128 .4 r
+128.5 .4 r
+129 .4 r
+129.5 .4 r
+130 .4 r
+130.5 .4 r
+131 .4 r
+131.5 .4 r
+132 .4 r
+132.5 .4 r
+133 .4 r
+133.5 .4 r
+134 .4 r
+134.5 .4 r
+135 .4 r
+135.5 .4 r
+136 .4 r
+136.5 .4 r
+137 .4 r
+137.5 .4 r
+138 .4 r
+138.5 .4 r
+141 200 defend=1500,Armstrong
+162 .2 cross
+166 .2 cross
+170 .2 cross
+174 .2 cross
+178 .2 cross
+182 .2 cross
+186 .2 cross
+190 .2 cross
+194 .2 cross
+198 .2 cross
+202 .2 cross
+206 .2 cross
+210 .2 cross
+214 .2 cross
+218 .2 cross
+222 .2 cross
+226 .2 cross

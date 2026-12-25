@@ -1829,6 +1829,14 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   accanto al nemico e gli spara, mai attraverso altri personaggi e solo dove c'è un pavimento;
   `weapon=ARMA,MUNIZIONI` sceglie l'arma. Le righe possibili sono ora 1024. Dopo un filmato il
   codice originale riaccende i danni al giocatore: l'invulnerabilità va ridata due volte.
+- **La storia arriva ai titoli di coda su Vita3K.** Capitolo 8 (`c08.txt`; `c08s03`: Armstrong
+  va difeso, con i nemici che vedono il giocatore: da solo il livello è passato due volte su sei
+  con Armstrong vulnerabile, nella partita unica è invulnerabile anche lui; `c08s04`: dal triciclo si spara al lucchetto
+  in (754, -239, -1362), altrimenti l'inseguimento gira in tondo, come vuole il livello), capitoli
+  9, 10 e 11 in una sola partita (`c09.txt`: 5121, 5131, 5141, 5142, 5146, 5143), capitolo 15
+  (`c15.txt`: otto super soldati 5181, bomba 5184, boss 5183, filmato finale e titoli). Ogni
+  capitolo parte dal suo primo livello: resta da fare la partita unica dall'inizio alla fine, e
+  senza aiuti. Premere un tasto durante l'ultimo filmato salta anche i titoli.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

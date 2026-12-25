@@ -65,8 +65,10 @@
 		for (int i = 0; pList && i < pList->GetSize(); i++)
 		{
 			CCharacterFX* p = (CCharacterFX*)(*pList)[i];
-			if (!p || !p->GetServerObj() || p->GetServerObj() == g_pLTClient->GetClientObject() || p->m_cs.bIsPlayer
-				|| !strcasecmp(g_pModelButeMgr->GetModelName(p->m_cs.eModelId), pWho))
+			if (!p || !p->GetServerObj() || p->GetServerObj() == g_pLTClient->GetClientObject() || p->m_cs.bIsPlayer)
+				continue;
+			const char* pName = g_pModelButeMgr->GetModelName(p->m_cs.eModelId);
+			if (!pName || !stricmp(pName, pWho))		// none: it has only just appeared
 				continue;
 			LTVector vHim;
 			g_pLTClient->GetObjectPos(p->GetServerObj(), &vHim);

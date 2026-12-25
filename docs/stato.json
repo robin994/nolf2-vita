@@ -210,27 +210,27 @@
     "c08s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Kamal e la fuga (5094): uscita vera verso c08s02."
     },
     "c08s02": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Due obiettivi (5095, 5096): uscita vera verso c08s03."
     },
     "c08s03": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Armstrong difeso dai mimi (5097, 5098): uscita vera verso c08s04."
     },
     "c08s04": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Inseguimento sul triciclo, lucchetto colpito: uscita vera del livello."
     },
     "c10s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Riprovato dopo la correzione"
+      "nota": "Obiettivo 5131: uscita vera verso c11s01."
     },
     "c09": {
       "vita3k": "ok",
@@ -240,12 +240,12 @@
     "c09s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "Obiettivo 5121: uscita vera verso c10s01."
     },
     "c11s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": ""
+      "nota": "18 mimi, nove bombe e Schenker (5141, 5142, 5146, 5143): uscita vera verso c12s01."
     },
     "c12s01": {
       "vita3k": "ok",
@@ -305,7 +305,7 @@
     "c15s01": {
       "vita3k": "ok",
       "vita": "",
-      "nota": "Riprovato dopo la correzione"
+      "nota": "Otto super soldati, bomba e boss (5181, 5184, 5183): filmato finale e titoli di coda."
     },
     "c14s02": {
       "vita3k": "ok",
@@ -341,7 +341,7 @@
     ]
   ],
   "aperti": [
-    "Finire la partita dall'inizio alla fine: su Vita3K, con aiuti di prova, i capitoli da 1 a 7 e da 12 a 14 arrivano alle loro uscite vere. I capitoli 8, 9, 10, 11 e 15 sono in prova.",
+    "Partita unica dall'inizio alla fine: su Vita3K tutti i 15 capitoli arrivano alle loro uscite vere e la storia arriva ai titoli di coda, ma un capitolo alla volta e con aiuti di prova (invulnerabilità, spostamenti, munizioni). Mancano la partita continua, quella senza aiuti e quella sulla Vita.",
     "60 fps non ancora fissi ovunque alla qualità massima. In c12s01, nel tratto più pesante, il fotogramma costa ora 15,2-15,5 ms di media su 16,7 (prima 16,0-16,1): 2-3 in ritardo su 240 invece di 6. Il margine resta minimo. Nei tratti giocati, dopo i primi 3 secondi: nessuno scatto in c01s01, al massimo uno in c07s01, uno per giro in c12s01 (prima due).",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
@@ -394,6 +394,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Capitoli 8, 9, 10, 11 e 15 completati su Vita3K: la storia arriva al filmato finale e ai titoli di coda. Un capitolo alla volta, con aiuti di prova; niente provato sulla Vita."
+    ],
     [
       "2026-12-25",
       "Capitoli 12, 13 e 14 completati su Vita3K, ognuno in una sola partita, fino all'arrivo in c15s01. Usati aiuti di prova; niente provato sulla Vita."

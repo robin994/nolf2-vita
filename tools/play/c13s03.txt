@@ -1,0 +1,46 @@
+# c13s03, the other way out of c13s01, to c13s04. The aids are god, poltergeist, SetPos and ammo
+0 900 state
+@level c13s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+20 0 con SetPos 5375 1030 -1352
+20.2 4.8 look=5382,975,-1328
+20.3 4.8 circle
+22.9 0.3 square
+23.9 0.3 square
+26 0 con SetPos 6104 1030 -1140
+26.2 4.8 look=6112,997,-1184
+26.3 4.8 circle
+28.9 0.3 square
+29.9 0.3 square
+32 0 con SetPos 5038 1030 -2018
+32.2 4.8 look=4988,975,-2012
+32.3 4.8 circle
+34.9 0.3 square
+35.9 0.3 square
+38 0 con SetPos 5578 1370 -2692
+38.2 4.8 look=5550,1318,-2666
+38.3 4.8 circle
+40.9 0.3 square
+41.9 0.3 square
+44 0 con SetPos 5775 1370 -2820
+44.2 4.6 look=5775,1410,-2880
+46.6 0.3 square
+50 0 con SetPos 5736 1370 -2800
+50.2 4.6 look=5775,1410,-2880
+52.6 0.3 square
+56 0 con SetPos 5250 620 -2680
+56.2 5.6 look=5321,573,-2746
+58.6 3 square
+75 0 con SetPos 6470 1900 -1968
+76 5 go=6330,-1968
