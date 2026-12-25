@@ -3,7 +3,8 @@
 Port per PS Vita di *No One Lives Forever 2* 1.3 dal sorgente di
 [nolf2src](https://github.com/nolffan/nolf2src) (variante modern), su vitaGL,
 ATTRIBUTE2=12, quattro core con CapUnlocker, 960×544. Decisioni, fasi,
-rischi e stato sono in [docs/PORT_PLAN.md](docs/PORT_PLAN.md). Il punto di
+rischi e stato sono in [docs/PORT_PLAN.md](docs/PORT_PLAN.md); le istruzioni per chi
+prova il gioco sono in [docs/TESTER.md](docs/TESTER.md). Il punto di
 compilazione attuale è in [docs/census.md](docs/census.md).
 
 **Nessun dato di gioco nel repository.** `src/` contiene il codice importato da
@@ -28,6 +29,7 @@ binario viene distribuito finché i termini non sono chiari.
 | `tools/vitablock.py` | avvolge righe di `src/` in un blocco `NOLF2SRC_VITA`, con l'originale nel `#else` (`--first`, `--add`; rifiuta più di 300 righe senza `--big`) |
 | `tools/unvitablock.py` | annulla i blocchi `NOLF2SRC_VITA` di un file il cui commento contiene un testo (per un blocco messo alle righe sbagliate) |
 | `tools/fix_for_scope.py` | dal log del census, porta prima del `for` le variabili usate dopo il ciclo (scope del `for` di VC6) |
+| `tools/play_all.py` | mette in fila le prove di `tools/play/` in un solo script: la storia intera, da `c01s01` ai titoli o da un livello scelto (`python3 -I tools/play_all.py USCITA.txt [LIVELLO]`), per `tools/vita3k_run.py --input` |
 | `tools/check_vita_blocks.py` | verifica che ogni modifica a `src/` sia in un blocco `NOLF2SRC_VITA` (da lanciare prima di ogni commit) |
 | `tools/probe/` | diagnostico vitaGL / core / tempi di frame (NOLF20001) |
 
