@@ -1,0 +1,434 @@
+# Chapter 6 in one game: c06s01 (a battery, the garage, two files), c06s02 (three letters), c06s03 (the ninjas for
+# three minutes, then Isako), c06s04 (the duel, katana only), then c07 (640 s). The aid is god, SetPos and ammo
+0 900 state
+@level c06s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -2376 560 6830
+11.2 2.7 look=-2376,534,6759
+13.5 .3 square
+14.4 3.4 look=-2376,534,6768
+16.4 0.3 square
+18 0 con SetPos -1758 560 6975
+18.2 2.7 look=-1758,540,7034
+20.5 .3 square
+21.4 3.4 look=-1757,540,7040
+23.4 0.3 square
+25 0 con SetPos -2036 560 6865
+25.2 4.6 look=-2036,563,6913
+27.6 0.3 square
+30 0 con SetPos -2467 560 6970
+30.2 2.7 look=-2467,533,7041
+32.5 .3 square
+33.4 3.4 look=-2467,533,7035
+35.4 0.3 square
+37 0 con SetPos -1834 560 6735
+37.2 2.7 look=-1834,541,6791
+39.5 .3 square
+40.4 3.4 look=-1830,540,6796
+42.4 0.3 square
+44 0 con SetPos -2101 200 6190
+44.2 4.6 look=-2101,191,6144
+46.6 0.3 square
+48.7 2 look=-2101,191,6144
+49 .3 square
+51 0 con SetPos -2208 200 6780
+51.2 3.6 look=-2208,180,6832
+53.6 0.3 square
+54.4 .2 cross
+55.2 .2 cross
+56 0 con SetPos -1776 200 6835
+56.2 5.1 look=-1776,173,6888
+58.6 0.3 square
+59.6 .2 cross
+60.4 .2 cross
+61.2 .2 cross
+85 0 con SetPos -1740 590 6364
+86 5 go=-1650,6364
+@level c06s02
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -1450 340 2592
+11.2 4.6 look=-1450,293,2623
+13.6 0.3 square
+14.4 .2 cross
+15.2 .2 cross
+16 0 con SetPos -1868 330 2070
+16.2 4.6 look=-1868,277,2107
+18.6 0.3 square
+19.4 .2 cross
+20.2 .2 cross
+21 0 con SetPos -2592 400 870
+21.2 4.6 look=-2592,325,841
+23.6 0.3 square
+24.4 .2 cross
+25.2 .2 cross
+26 0 con SetPos -1060 350 104
+27 6 go=-960,104
+@level c06s03
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+9.4 0 con cheat gimmegun ak-47
+9.6 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+24 178 defend=3000,Cate
+30 0 con cheat ammo
+42 0 con cheat ammo
+54 0 con cheat ammo
+66 0 con cheat ammo
+78 0 con cheat ammo
+90 0 con cheat ammo
+102 0 con cheat ammo
+114 0 con cheat ammo
+126 0 con cheat ammo
+138 0 con cheat ammo
+150 0 con cheat ammo
+162 0 con cheat ammo
+174 0 con cheat ammo
+186 0 con cheat ammo
+190 100 enemy=3000,IsakoBoss
+200 .35 r
+200.8 .35 r
+201.6 .35 r
+202.4 .35 r
+203.2 .35 r
+204 .35 r
+204.8 .35 r
+205.6 .35 r
+206.4 .35 r
+207.2 .35 r
+208 .35 r
+208.8 .35 r
+209.6 .35 r
+210.4 .35 r
+211.2 .35 r
+212 .35 r
+212.8 .35 r
+213.6 .35 r
+214.4 .35 r
+215.2 .35 r
+216 .35 r
+216.8 .35 r
+217.6 .35 r
+218.4 .35 r
+219.2 .35 r
+220 .35 r
+220.8 .35 r
+221.6 .35 r
+222.4 .35 r
+223.2 .35 r
+224 .35 r
+224.8 .35 r
+225.6 .35 r
+226.4 .35 r
+227.2 .35 r
+228 .35 r
+228.8 .35 r
+229.6 .35 r
+230.4 .35 r
+231.2 .35 r
+232 .35 r
+232.8 .35 r
+233.6 .35 r
+234.4 .35 r
+235.2 .35 r
+236 .35 r
+236.8 .35 r
+237.6 .35 r
+238.4 .35 r
+239.2 .35 r
+240 .35 r
+240.8 .35 r
+241.6 .35 r
+242.4 .35 r
+243.2 .35 r
+244 .35 r
+244.8 .35 r
+245.6 .35 r
+246.4 .35 r
+247.2 .35 r
+248 .35 r
+248.8 .35 r
+249.6 .35 r
+250.4 .35 r
+251.2 .35 r
+252 .35 r
+252.8 .35 r
+253.6 .35 r
+254.4 .35 r
+255.2 .35 r
+256 .35 r
+256.8 .35 r
+257.6 .35 r
+258.4 .35 r
+259.2 .35 r
+260 .35 r
+260.8 .35 r
+261.6 .35 r
+262.4 .35 r
+263.2 .35 r
+264 .35 r
+264.8 .35 r
+265.6 .35 r
+266.4 .35 r
+267.2 .35 r
+268 .35 r
+268.8 .35 r
+269.6 .35 r
+270.4 .35 r
+271.2 .35 r
+272 .35 r
+272.8 .35 r
+273.6 .35 r
+274.4 .35 r
+275.2 .35 r
+276 .35 r
+276.8 .35 r
+277.6 .35 r
+278.4 .35 r
+279.2 .35 r
+280 .35 r
+280.8 .35 r
+281.6 .35 r
+282.4 .35 r
+283.2 .35 r
+284 .35 r
+284.8 .35 r
+285.6 .35 r
+286.4 .35 r
+287.2 .35 r
+200 0 con cheat ammo
+208 0 con cheat ammo
+216 0 con cheat ammo
+224 0 con cheat ammo
+232 0 con cheat ammo
+240 0 con cheat ammo
+248 0 con cheat ammo
+256 0 con cheat ammo
+264 0 con cheat ammo
+272 0 con cheat ammo
+280 0 con cheat ammo
+288 0 con cheat ammo
+@who IsakoBoss -1580 -384 120
+1 0 con SetPos -1530 1100 -180
+1.3 14 enemy=600,IsakoBoss
+3 .35 r
+3.8 .35 r
+4.6 .35 r
+5.4 .35 r
+6.2 .35 r
+7 .35 r
+7.8 .35 r
+8.6 .35 r
+9.4 .35 r
+10.2 .35 r
+11 .35 r
+11.8 .35 r
+16 4 look=-1468,1112,-356
+18.5 .3 square
+20.5 6 go=-1485,-388
+30 6 go=-1485,-420
+@level c06s04
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+8.7 0 con cheat god
+10 0 con ApplyWorldOffset 0
+11 .2 cross
+13 .2 cross
+15 .2 cross
+17 .2 cross
+12 120 follow=3000,IsakoBoss
+18 .35 r
+18.7 .35 r
+19.4 .35 r
+20.1 .35 r
+20.8 .35 r
+21.5 .35 r
+22.2 .35 r
+22.9 .35 r
+23.6 .35 r
+24.3 .35 r
+25 .35 r
+25.7 .35 r
+26.4 .35 r
+27.1 .35 r
+27.8 .35 r
+28.5 .35 r
+29.2 .35 r
+29.9 .35 r
+30.6 .35 r
+31.3 .35 r
+32 .35 r
+32.7 .35 r
+33.4 .35 r
+34.1 .35 r
+34.8 .35 r
+35.5 .35 r
+36.2 .35 r
+36.9 .35 r
+37.6 .35 r
+38.3 .35 r
+39 .35 r
+39.7 .35 r
+40.4 .35 r
+41.1 .35 r
+41.8 .35 r
+42.5 .35 r
+43.2 .35 r
+43.9 .35 r
+44.6 .35 r
+45.3 .35 r
+46 .35 r
+46.7 .35 r
+47.4 .35 r
+48.1 .35 r
+48.8 .35 r
+49.5 .35 r
+50.2 .35 r
+50.9 .35 r
+51.6 .35 r
+52.3 .35 r
+53 .35 r
+53.7 .35 r
+54.4 .35 r
+55.1 .35 r
+55.8 .35 r
+56.5 .35 r
+57.2 .35 r
+57.9 .35 r
+58.6 .35 r
+59.3 .35 r
+60 .35 r
+60.7 .35 r
+61.4 .35 r
+62.1 .35 r
+62.8 .35 r
+63.5 .35 r
+64.2 .35 r
+64.9 .35 r
+65.6 .35 r
+66.3 .35 r
+67 .35 r
+67.7 .35 r
+68.4 .35 r
+69.1 .35 r
+69.8 .35 r
+70.5 .35 r
+71.2 .35 r
+71.9 .35 r
+72.6 .35 r
+73.3 .35 r
+74 .35 r
+74.7 .35 r
+75.4 .35 r
+76.1 .35 r
+76.8 .35 r
+77.5 .35 r
+78.2 .35 r
+78.9 .35 r
+79.6 .35 r
+80.3 .35 r
+81 .35 r
+81.7 .35 r
+82.4 .35 r
+83.1 .35 r
+83.8 .35 r
+84.5 .35 r
+85.2 .35 r
+85.9 .35 r
+86.6 .35 r
+87.3 .35 r
+88 .35 r
+88.7 .35 r
+89.4 .35 r
+90.1 .35 r
+90.8 .35 r
+91.5 .35 r
+92.2 .35 r
+92.9 .35 r
+93.6 .35 r
+94.3 .35 r
+95 .35 r
+95.7 .35 r
+96.4 .35 r
+97.1 .35 r
+97.8 .35 r
+98.5 .35 r
+99.2 .35 r
+99.9 .35 r
+100.6 .35 r
+101.3 .35 r
+102 .35 r
+102.7 .35 r
+103.4 .35 r
+104.1 .35 r
+104.8 .35 r
+105.5 .35 r
+106.2 .35 r
+106.9 .35 r
+107.6 .35 r
+108.3 .35 r
+109 .35 r
+109.7 .35 r
+110.4 .35 r
+111.1 .35 r
+111.8 .35 r
+112.5 .35 r
+113.2 .35 r
+113.9 .35 r
+114.6 .35 r
+115.3 .35 r
+116 .35 r
+116.7 .35 r
+117.4 .35 r
+118.1 .35 r
+118.8 .35 r
+119.5 .35 r
+120.2 .35 r
+120.9 .35 r
+121.6 .35 r
+122.3 .35 r
+150 .2 cross
+154 .2 cross
+158 .2 cross
+162 .2 cross
+166 .2 cross
+170 .2 cross
+174 .2 cross
+178 .2 cross
+182 .2 cross
+186 .2 cross
+190 .2 cross
+194 .2 cross
+198 .2 cross
+202 .2 cross
+206 .2 cross
+210 .2 cross
+214 .2 cross
+218 .2 cross
+222 .2 cross
+226 .2 cross
+230 .2 cross
+234 .2 cross
+238 .2 cross
+242 .2 cross
+246 .2 cross
+250 .2 cross
+254 .2 cross
+258 .2 cross

@@ -1796,6 +1796,15 @@ Limiti: il margine resta minimo, e vitaGL si compila a parte, senza profilo.
   al massimo il pacco non si raccoglie: è la regola del gioco, lo script dà le munizioni dopo.
   Non provati: guidare le motoslitte (lo script salta il tragitto), la tessera e i lettori di
   `c05s01`; la scena del decollo parte ma non è stata guardata.
+- **Capitolo 6 completo in una sola partita** (`tools/play/c06.txt`, 640 s, un giro intero; ogni
+  livello era già riuscito da solo), fino al filmato di `c07` e a `c07s01`: in `c06s01` la pila
+  nel cassetto (una a caso di cinque: nelle prove è capitata sempre la stessa, le altre quattro
+  non sono provate), il garage, i due fascicoli (5061) e l'uscita (5062); `c06s02`; in `c06s03`
+  i tre minuti di ninja (5064), Isako colpita finché scappa, il portone; in `c06s04` il duello
+  con la sola katana (5063). Facoltativi di `c06s01` (`c06s01_extra.txt`, 125 s): sei nastri
+  (5065) e sei lettere (5066). Di `c06s02` lo script raccoglie una lettera delle otto e salta
+  il tragitto. Aiuti: invulnerabilità, munizioni, SetPos. Le scene filmate partono e finiscono
+  ma non sono state guardate; niente provato sulla Vita.
 - `tools/play/c01s02_named.txt`: dal menu di pausa, solo con i tasti della Vita, salvataggio
   con nome (la casella propone quello del livello: basta confermare) e suo caricamento;
   tornano la posizione del giocatore e quella del ninja di ronda. «Ricomincia livello»

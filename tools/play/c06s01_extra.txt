@@ -1,0 +1,71 @@
+# c06s01's optional objectives: the six tapes (5065) and the six letters in drawers and stacks of paper (5066) (125 s)
+0 900 state
+@level c06s01
+2 0.2 cross
+4 0.2 cross
+6 0.2 cross
+8 0.2 cross
+8.5 0 con cheat god
+9 0 con cheat poltergeist
+9.2 0 con cheat ammo
+10 0 con ApplyWorldOffset 0
+11 0 con SetPos -2190 200 6371
+11.2 2.7 look=-2240,152,6371
+13.5 .3 square
+14.4 3.4 look=-2245,148,6371
+16.4 0.3 square
+18 0 con SetPos -1745 560 6600
+18.2 4.6 look=-1698,512,6610
+20.6 0.3 square
+23 0 con SetPos -1980 345 6640
+23.2 2.7 look=-2030,327,6644
+25.5 .3 square
+26.4 3.4 look=-2038,325,6632
+28.4 0.3 square
+30 0 con SetPos -2346 560 6830
+30.2 2.7 look=-2346,534,6759
+32.5 .3 square
+33.4 3.4 look=-2346,532,6766
+35.4 0.3 square
+37 0 con SetPos -2048 560 6560
+37.2 4.6 look=-2048,546,6512
+39.6 0.3 square
+42 0 con SetPos -2316 360 6985
+42.2 4.6 look=-2316,374,7030
+44.6 0.3 square
+47 0 con SetPos -1708 345 6965
+47.2 2.7 look=-1708,333,7025
+49.5 .3 square
+50.4 8.2 look=-1721,342,7055
+52.6 5.6 square
+58.8 .2 cross
+59.4 .2 cross
+60 0 con SetPos -2045 560 6165
+60.2 8.2 look=-2045,533,6115
+62.4 5.6 square
+68.6 .2 cross
+69.2 .2 cross
+70 0 con SetPos -1926 345 6570
+70.2 2.7 look=-1926,329,6508
+72.5 .3 square
+73.4 8.2 look=-1926,327,6508
+75.6 5.6 square
+81.8 .2 cross
+82.4 .2 cross
+83 0 con SetPos -2200 200 6462
+83.2 2.7 look=-2261,195,6450
+85.5 .3 square
+86.4 8.2 look=-2276,188,6445
+88.6 5.6 square
+94.8 .2 cross
+95.4 .2 cross
+96 0 con SetPos -1974 190 6840
+96.2 8.2 look=-1974,158,6880
+98.4 5.6 square
+104.6 .2 cross
+105.2 .2 cross
+106 0 con SetPos -1700 560 6880
+106.2 8.2 look=-1647,550,6925
+108.4 5.6 square
+114.6 .2 cross
+115.2 .2 cross
