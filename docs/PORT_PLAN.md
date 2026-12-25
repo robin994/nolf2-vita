@@ -1967,3 +1967,27 @@ LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` c
 - `build/release` provata su Vita3K: menu, partita nuova, `c01s01`. Mai sulla Vita.
 - `c08s03` passa nella partita unica dal capitolo 8, con la caccia ai mimi allungata.
 - Sei riprove di fila in `c01s02`: memoria in uso ferma a 87,3-87,5 MB (quattro lette).
+
+### La build per i tester sulla Vita (2026-12-25)
+
+Dal menu, partita nuova e storia con `tools/play_all.py` (con aiuti di prova):
+in una sola sessione da c01 a c05s05, con le uscite vere. Memoria a c05s03: 187 MB
+presi su 256, 114 in uso. Prove a parte, tutte riuscite: cinque missioni fallite
+con «Ricarica» in c01s02, salvataggio con nome e suo caricamento dopo aver
+riavviato il gioco, motoslitta in c05s03.
+
+**Il gioco che si fermava.** Tre prove si sono fermate senza core dump, in punti
+diversi (c03s03, uscita da c05s05, c05s05), tutte 30 minuti dopo l'accensione dello
+schermo. Nell'ultima ha smesso di rispondere anche il thread di rete della
+diagnostica: era fermo l'intero processo. La spiegazione è il risparmio energetico:
+la console sospende un programma che nessuno tocca, e i tasti degli script non
+contano. `PadRead_Awake` (vita_padread.h) chiama `sceKernelPowerTick` mentre uno
+script gioca e nelle scene con la camera esterna, `bink_vita.cpp` durante i
+filmati; in pausa la console può ancora andare a riposo. **Da confermare** con una
+prova che superi i 30 minuti.
+
+Diagnostica nata da questa ricerca: `watchdog.txt` con `N hang` lascia un core dump
+se il gioco non chiede messaggi per 90 s; `-DNOLF2_REMOTE=ON` (platform/remote.cpp,
+`tools/vita_remote.py`) manda registro e stato dei thread via rete, senza la scheda.
+
+Mai provati: riposo con il tasto di accensione a gioco aperto, e ripresa.

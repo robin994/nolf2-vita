@@ -68,6 +68,26 @@ namespace
 		return true;
 	}
 
+	// The console stops a game nobody touches: after the user's few minutes the
+	// screen goes dark and the game stands still, in the middle of a loading
+	// too. That is right in a pause; not in a scene, which has no use for the
+	// controls, nor while a script plays (vita_padscript.h)
+	void PadRead_Awake()
+	{
+		static uint64_t s_nLast;
+		const uint64_t nNow = sceKernelGetProcessTimeWide();
+		if (nNow - s_nLast < 1000000)
+			return;
+		bool bAwake = g_nPadScript > 0;
+#ifdef __PLAYER_MGR_H__	// the client shell's reader (clientpad.cpp)
+		bAwake |= g_pPlayerMgr && g_pPlayerMgr->IsUsingExternalCamera() && g_pInterfaceMgr
+			&& g_pInterfaceMgr->GetGameState() == GS_PLAYING;
+#endif
+		if (bAwake)
+			sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DEFAULT);
+		s_nLast = nNow;
+	}
+
 	// This frame's state of the controls.
 	bool PadRead_State(PadState* pPad)
 	{
@@ -98,6 +118,7 @@ namespace
 		if (sceCtrlPeekBufferPositiveExt2(0, &ctrl, 1) < 0)
 			return false;
 		const unsigned int nRear = PadScript_Apply(&ctrl);
+		PadRead_Awake();
 		if (nRear & 1)
 			pPad->wButtons |= PAD_LEFT_SHOULDER;
 		if (nRear & 2)

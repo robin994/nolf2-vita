@@ -33,7 +33,7 @@
     [
       "Salvataggi e cambio di livello",
       "parziale",
-      "Sulla Vita, in c01s02: salvataggio rapido (ferma il gioco 0,8 s) e caricamento rapido, anche dopo aver riavviato il gioco (21-23 s), con posizione, documento raccolto e nemici ritrovati. Su Vita3K anche salvataggi con nome dal menu e uscite vere da c01 a c02s02. Da provare sulla console: salvataggi con nome e cambi di livello."
+      "Sulla Vita, in c01s02: salvataggio rapido (ferma il gioco 0,8 s) e caricamento rapido, anche dopo aver riavviato il gioco (21-23 s), con posizione, documento raccolto e nemici ritrovati. Su Vita3K anche salvataggi con nome dal menu e uscite vere da c01 a c02s02. Sulla console provati anche un salvataggio con nome, ricaricato dopo aver riavviato il gioco, e le uscite vere da c01 a c05s05."
     ],
     [
       "Ombre, bagliori, acqua increspata, gamma",
@@ -59,7 +59,7 @@
   "livelli": {
     "c01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Il filmato iniziale passa da solo a c01s01."
     },
     "c01s01": {
@@ -79,17 +79,17 @@
     },
     "c02s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Filmato dei titoli e riepilogo di missione: si prosegue verso c03."
     },
     "c03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Filmato di circa 5 minuti, che si può saltare: porta a c03s01."
     },
     "c03s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Bomba ai generatori e uscita vera, con giocatore invulnerabile e spostato con comandi."
     },
     "c03s01": {
@@ -99,22 +99,22 @@
     },
     "c03s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Bomba, scorta del pilota, torre e uscita vera. Il pilota sopravvive in circa metà delle prove."
     },
     "c03s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Snodo del capitolo: la radio della baita si sblocca dopo gli altri livelli e porta a c04s01."
     },
     "c04s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Pacco, due bombe e uscita vera verso c04s02."
     },
     "c04s02": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Attraversato fino all'uscita vera; cassaforte aperta e documento preso."
     },
     "c04s03": {
@@ -124,7 +124,7 @@
     },
     "c04s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Obiettivo d'ingresso e uscita vera verso c04s05."
     },
     "c04s05": {
@@ -134,7 +134,7 @@
     },
     "c05s03": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Pacco, due bombe e uscita vera verso c05s04. Motoslitte non provate."
     },
     "c05s02": {
@@ -144,12 +144,12 @@
     },
     "c05s01": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Uscita vera verso c05s02; tessera e lettori non provati."
     },
     "c05s04": {
       "vita3k": "ok",
-      "vita": "",
+      "vita": "ok",
       "nota": "Uscita vera verso c05s05; il tragitto in motoslitta non è provato."
     },
     "c06s01": {
@@ -386,7 +386,7 @@
     ]
   ],
   "aperti": [
-    "Partita unica dall'inizio alla fine: fatta su Vita3K in una sola sessione, con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Mancano quella senza aiuti e quella sulla Vita.",
+    "Partita unica dall'inizio alla fine: fatta su Vita3K con aiuti di prova (invulnerabilità, invisibilità, spostamenti, munizioni). Sulla Vita, in una sola sessione dal menu, è arrivata da c01 a c05s05 con gli stessi aiuti; restano i capitoli dal 6 in poi e una partita senza aiuti.",
     "60 fps non ancora fissi alla qualità massima. Su 10 livelli misurati il 25/12 tre stanno a 53-56 fps (c05s02, c04s03, c02s01) e c15s01 a 57; gli altri sei tra 58,6 e 59,8. Il limite è il thread che disegna il mondo, che va in ritardo oltre circa 1200 oggetti per fotogramma, non la GPU.",
     "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio: cade sul fotogramma dopo una scrittura del registro di misura, assente nella build per i tester. Probabile, non provato.",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
@@ -397,24 +397,30 @@
     "Texture in formato 15 non convertite (alcune mancano, per esempio in c02s01).",
     "Il modello fx/waterfall2.ltb viene rifiutato (Invalid Header).",
     "Avviso «Suspiciously large object save» all'ingresso di un livello: da capire.",
-    "Memoria: su Vita3K la storia intera prende al massimo 218 MB su 256. Rifare tutti i livelli una seconda volta senza chiudere il gioco la esaurisce (al secondo giro, in c11s01). Da misurare sulla Vita.",
+    "Memoria: su Vita3K la storia intera prende al massimo 218 MB su 256; sulla Vita, fino a c05s03, 187 MB. Rifare tutti i livelli una seconda volta senza chiudere il gioco la esaurisce su Vita3K (al secondo giro, in c11s01).",
     "Primo uso di un effetto grafico: gli shader noti di ogni livello ora si preparano al caricamento; uno mai visto può ancora causare uno scatto, una volta sola.",
     "Scheda della Vita: assegna ai file nuovi blocchi già occupati (24/12: pezzi di GAME.REZ trovati dentro un file di un altro gioco). Prove sulla console sospese: ogni scrittura può rovinare altri file. La scheda non va formattata, per scelta dell'utente.",
     "Schermata di morte: il testo originale dice di premere F9, che sulla Vita non esiste. Qualunque tasto porta comunque ai caricamenti.",
     "c08s03: con Armstrong vulnerabile il livello è passato solo due volte, dopo molte prove fallite. Da capire se è la difficoltà dell'originale, lo script di prova o un difetto del port.",
     "c06s03: su Vita3K si è fermato una volta su 11 pochi secondi dopo il caricamento; causa sconosciuta, mai provato sulla Vita.",
     "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita.",
-    "Build per i tester: compilata e provata su Vita3K (menu, partita nuova, c01s01). Mai provata sulla Vita."
+    "Build per i tester: sulla Vita provati menu, partita nuova, cinque capitoli, «Ricarica», salvataggi con nome e motoslitta. Prima di consegnarla: conferma oltre i 30 minuti e capitoli dal 6 in poi.",
+    "Riposo della Vita a gioco aperto (tasto di accensione) e ripresa: mai provati."
   ],
   "problemi": [
     [
+      "La Vita ferma il gioco dopo 30 minuti senza tasti veri",
+      "causa individuata, correzione da confermare con una prova oltre i 30 minuti",
+      "La console sospende un programma che nessuno tocca, e i tasti degli script non contano. Tre prove su tre ferme a 30 minuti dall'accensione dello schermo. Ora lo script, i filmati e le scene senza comandi segnalano attività."
+    ],
+    [
       "Missione fallita e «Ricarica»: il gioco si chiudeva",
-      "corretto; provato su Vita3K, non ancora sulla Vita",
+      "corretto; provato sulla Vita: cinque «Ricarica» di fila",
       "Il modulo degli oggetti non rinasceva con ogni nuovo server, come fa la DLL su Windows."
     ],
     [
       "Motoslitta non guidabile",
-      "corretto; provato su Vita3K, non ancora sulla Vita",
+      "corretto; provato sulla Vita (salita, guida, frenata, discesa)",
       "Una direzione nulla diventava un numero non valido."
     ],
     [
@@ -469,6 +475,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Build per i tester sulla Vita: dal menu a c05s05 in una sola sessione, poi missione fallita e «Ricarica», salvataggi con nome e motoslitta, con aiuti di prova. I fermi durante le prove venivano dalla console, che sospende il gioco dopo 30 minuti senza tasti veri; correzione da confermare."
+    ],
     [
       "2026-12-25",
       "Tutta la storia in una sola sessione su Vita3K: dal primo livello ai titoli di coda, 53 caricamenti in circa 100 minuti, nessuna missione fallita. Usati aiuti di prova; niente provato sulla Vita."

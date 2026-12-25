@@ -348,6 +348,9 @@ namespace
 						m->nLate = nLate;
 					bPending = false;
 					nLast = Now();
+					// Nobody touches the controls during a film: the screen stays on
+					if (m->nPictures % 30 == 0)
+						sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DEFAULT);
 					if (!TakePicture(m, Frame))
 						break;
 					continue;
