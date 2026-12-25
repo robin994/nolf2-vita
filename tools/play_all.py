@@ -13,7 +13,7 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "play")
 ORDER = "c01s01_exit c01s02 c02s01 c02s02 c03 c04 c05 c06 c07 c08 c09 c12 c13 c14 c15".split()
 CHEAT = re.compile(r"([\d.]+)\s+\S+\s+con cheat (god|poltergeist)\s*$")
 
-AGAIN = [6, 14] + list(range(20, 600, 20))
+AGAIN = [6, 14] + list(range(20, 600, 30))
 
 
 def sections(name):
@@ -29,7 +29,7 @@ def sections(name):
 
 def aids(part):
     """A chapter's switches, off at its start, as the script's own "con god" and "con ghost 1 or 0":
-    that state, whatever it was, again every 20 s. A scene takes god away, and a switch lost or
+    that state, whatever it was, again every 30 s. A scene takes god away, and a switch lost or
     doubled stays on the wrong side for the whole story. God stays on from its first use."""
     god = ghost = False
     for head, lines in part:
@@ -48,6 +48,14 @@ def aids(part):
             for t in [t for t, _ in turns[1:]] + AGAIN]
 
 
+def patient(part):
+    """A section that ends pressing cross waits for a scene or a loading, longer on the Vita: it goes on."""
+    for head, lines in part:
+        last = max(lines, key=lambda l: float(l.split()[0]), default="")
+        if last.endswith(" cross"):
+            lines += ["%.1f .2 cross" % t for t in range(int(float(last.split()[0])) + 10, 900, 10)]
+
+
 def main():
     first = sys.argv[2] if len(sys.argv) > 2 else ORDER[0]
     level = None
@@ -57,6 +65,7 @@ def main():
     result = []
     for name in ORDER[ORDER.index(first):]:
         part = sections(name)
+        patient(part)
         aids(part)
         if result and result[-1][0].startswith("@level") and result[-1][0] == part[0][0]:
             result.pop()
