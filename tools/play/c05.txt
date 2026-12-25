@@ -119,37 +119,65 @@
 36.1 .35 r
 36.8 .35 r
 37.5 .35 r
-39 0 con SetPos -2590 2260 712
-# the pilot's ropes: a press can be lost
-39.3 13 look=-2517,2255,712
-41.5 .3 square
-44 .3 square
-46.5 .3 square
-49 .3 square
-51.5 .3 square
-54 0 con SetPos -2168 2260 660
-54.2 3.5 look=-2168,2274,603
-56.7 .3 square
-59 0 con SetPos -2099 2255 335
-59.2 6 look=-2099,2244,391
-61.5 .3 square
-63.5 .3 square
-86 0 con SetPos -2638 2150 -2350
-87 4 go=-2638,-2500
-93 0 con SetPos -440 1770 -3250
-93.3 0 con cheat ammo
-93.5 7 defend=1200,Pilot
-101 0 con SetPos -250 1790 -3365
-101.3 24 look=-303,1761,-3365
-103.5 17.5 square
-134 .2 cross
-138 .2 cross
-142 .2 cross
-146 .2 cross
-150 .2 cross
-154 .2 cross
-158 .2 cross
-162 .2 cross
-166 .2 cross
-170 .2 cross
-174 .2 cross
+# the pilot's door opens at the fourth guard's death, and one may be anywhere about the dacha
+39 0 con cheat ammo
+45 0 con cheat ammo
+51 0 con cheat ammo
+57 0 con cheat ammo
+39.2 22 hunt=1700,HARMGuardPurple
+39.6 .35 r
+40.4 .35 r
+41.2 .35 r
+42.0 .35 r
+42.8 .35 r
+43.6 .35 r
+44.4 .35 r
+45.2 .35 r
+46.0 .35 r
+46.8 .35 r
+47.6 .35 r
+48.4 .35 r
+49.2 .35 r
+50.0 .35 r
+50.8 .35 r
+51.6 .35 r
+52.4 .35 r
+53.2 .35 r
+54.0 .35 r
+54.8 .35 r
+55.6 .35 r
+56.4 .35 r
+57.2 .35 r
+58.0 .35 r
+58.8 .35 r
+59.6 .35 r
+60.4 .35 r
+62 0 con SetPos -2590 2260 712
+62.3 5 look=-2517,2255,712
+64.5 .3 square
+77 0 con SetPos -2168 2260 660
+77.2 3.5 look=-2168,2274,603
+79.7 .3 square
+82 0 con SetPos -2099 2255 335
+82.2 6 look=-2099,2244,391
+84.5 .3 square
+86.5 .3 square
+109 0 con SetPos -2638 2150 -2350
+110 4 go=-2638,-2500
+116 0 con SetPos -440 1770 -3250
+116.3 0 con cheat ammo
+116.5 7 defend=1200,Pilot
+124 0 con SetPos -250 1790 -3365
+124.3 24 look=-303,1761,-3365
+126.5 17.5 square
+157 .2 cross
+161 .2 cross
+165 .2 cross
+169 .2 cross
+173 .2 cross
+177 .2 cross
+181 .2 cross
+185 .2 cross
+189 .2 cross
+193 .2 cross
+197 .2 cross
