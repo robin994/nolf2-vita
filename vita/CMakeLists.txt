@@ -203,6 +203,10 @@ if(EXISTS ${NOLF2_VITAGL}/libvitaGL.a)
     ${NOLF2_VITA}/platform/render/d3d8/d3d8_gl.cpp)
   target_include_directories(nolf2_d3d8_gl PRIVATE ${NOLF2_VITAGL}/source)
   target_link_libraries(nolf2_d3d8_gl PRIVATE nolf2_flags)
+  # The shaders compiled beforehand go into the program (.incbin)
+  set(ready ${NOLF2_VITA}/platform/render/d3d8/d3d8_ready.bin)
+  set_property(SOURCE ${NOLF2_VITA}/platform/render/d3d8/d3d8_gl.cpp APPEND PROPERTY OBJECT_DEPENDS ${ready})
+  set_property(SOURCE ${NOLF2_VITA}/platform/render/d3d8/d3d8_gl.cpp APPEND PROPERTY COMPILE_DEFINITIONS "NOLF2_READY_FILE=\"${ready}\"")
 endif()
 target_include_directories(nolf2_d3d8 PRIVATE ${NOLF2_VITA}/platform/d3d8)
 if(NOLF2_RENDERER STREQUAL "null")
@@ -428,7 +432,15 @@ add_custom_command(OUTPUT ${NOLF2_VPK_DIR}/param.sfo
   COMMAND ${VITA_MKSFOEX} -s APP_VER=01.00 -s TITLE_ID=${NOLF2_TITLEID} -d ATTRIBUTE2=12
     "No One Lives Forever 2" ${NOLF2_VPK_DIR}/param.sfo
   VERBATIM)
+# The bubble's icon, the start picture and the LiveArea. All the PNGs have to be
+# 8-bit with a palette, or the console may refuse to install the package
+set(pack)
+set(pictures)
+foreach(f icon0.png pic0.png livearea/contents/bg0.png livearea/contents/frame1.png livearea/contents/template.xml)
+  list(APPEND pack -a ${NOLF2_VITA}/sce_sys/${f}=sce_sys/${f})
+  list(APPEND pictures ${NOLF2_VITA}/sce_sys/${f})
+endforeach()
 add_custom_command(OUTPUT ${NOLF2_VPK_DIR}/nolf2.vpk
-  COMMAND ${VITA_PACK_VPK} -s ${NOLF2_VPK_DIR}/param.sfo -b ${NOLF2_VPK_DIR}/eboot.bin ${NOLF2_VPK_DIR}/nolf2.vpk
-  DEPENDS ${NOLF2_VPK_DIR}/param.sfo ${NOLF2_VPK_DIR}/eboot.bin VERBATIM)
+  COMMAND ${VITA_PACK_VPK} -s ${NOLF2_VPK_DIR}/param.sfo -b ${NOLF2_VPK_DIR}/eboot.bin ${pack} ${NOLF2_VPK_DIR}/nolf2.vpk
+  DEPENDS ${NOLF2_VPK_DIR}/param.sfo ${NOLF2_VPK_DIR}/eboot.bin ${pictures} VERBATIM)
 add_custom_target(nolf2_vpk DEPENDS ${NOLF2_VPK_DIR}/nolf2.vpk)

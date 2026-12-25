@@ -43,6 +43,9 @@
 #include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/threadmgr.h>
 #include <vitaGL.h>
+#define XXH_INLINE_ALL
+#include "utils/xxhash_utils.h"	// vitaGL's, to know its files
+#undef XXH_INLINE_ALL
 extern "C" SceGxmContext* gxm_context;	// vitaGL's
 
 #include <atomic>
@@ -53,10 +56,12 @@ extern "C" SceGxmContext* gxm_context;	// vitaGL's
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unordered_map>
 #include <vector>
 
 extern bool g_bNolf2FourthCore;	// vita_main.cpp
 extern "C" bool nolf2_movies_planned(void);	// bink_vita.cpp
+extern "C" const uint32_t nolf2_ready[];	// d3d8_ready.bin, see Compile
 
 extern "C" int g_nNolf2Shot;	// win32_misc.cpp
 
@@ -762,16 +767,55 @@ namespace
 
 	// --- Programs ----------------------------------------------------------
 
+	// Compiled beforehand (d3d8_ready.bin, made by tools/shaders.py from the
+	// files of vitaGL's cache): their number, then a Ready each by nHash, then
+	// the files. Compiling one on the Vita takes 0.1 s and more
+	struct Ready { uint32_t nHash[2], nAt, nBytes; };	// nHash: vitaGL's, of the text, low part first
+	__asm__(".section .rodata.nolf2_ready, \"a\", %progbits\n.balign 16\n.global nolf2_ready\nnolf2_ready:\n.incbin \"" NOLF2_READY_FILE "\"\n.balign 4\n.previous\n");
+	UINT g_nReady, g_nCompiled;	// shaders taken from there, and not
+
+	const Ready* FindReady(uint64_t nHash)
+	{
+		const Ready* a = (const Ready*)(nolf2_ready + 4);
+		UINT nLow = 0, nHigh = nolf2_ready[0];
+		while (nLow < nHigh)
+		{
+			const UINT n = (nLow + nHigh) / 2;
+			const uint64_t nThis = (uint64_t)a[n].nHash[1] << 32 | a[n].nHash[0];
+			if (nThis == nHash)
+				return &a[n];
+			if (nThis < nHash)
+				nLow = n + 1;
+			else
+				nHigh = n;
+		}
+		return NULL;
+	}
+
+	// One GL shader for each text: many states share theirs, and vitaGL holds
+	// no more than 2048
 	GLuint Compile(GLenum Type, const std::string& sText)
 	{
+		static std::unordered_map<uint64_t, GLuint> s_Made;
+		const uint64_t nHash = XXH3_64bits(sText.data(), sText.size());
+		const auto it = s_Made.find(nHash);
+		if (it != s_Made.end())
+			return it->second;
 		GLuint n = glCreateShader(Type);
+		if (const Ready* pReady = FindReady(nHash))
+		{
+			++g_nReady;
+			glShaderBinary(1, &n, 0, (const BYTE*)nolf2_ready + pReady->nAt, pReady->nBytes);
+			return s_Made[nHash] = n;
+		}
+		++g_nCompiled;
 		const char* p = sText.c_str();
 		glShaderSource(n, 1, &p, NULL);
 		glCompileShader(n);
 		GLint bOK = GL_FALSE;
 		glGetShaderiv(n, GL_COMPILE_STATUS, &bOK);
 		if (bOK)
-			return n;
+			return s_Made[nHash] = n;
 		char a[2048] = "";
 		glGetShaderInfoLog(n, sizeof(a) - 1, NULL, a);
 		fprintf(g_pLog, "%u did not compile:\n%s\n%s\n", g_nFrame, sText.c_str(), a);
@@ -818,8 +862,8 @@ namespace
 	// is saved (shaders.txt, a line each after the level's name), and all those
 	// known for a level are made as it loads, those of the menus at the start:
 	// the file's, and those that came with the game (d3d8_known.inc, which
-	// tools/shaders.py makes from such files). All 923 at once would near
-	// vitaGL's limits, and take some ten seconds.
+	// tools/shaders.py makes from such files). All at once would be more than
+	// vitaGL holds.
 
 	const D3DRENDERSTATETYPE k_aShaderRS[] = { D3DRS_LIGHTING, D3DRS_DIFFUSEMATERIALSOURCE, D3DRS_AMBIENTMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE,
 		D3DRS_EMISSIVEMATERIALSOURCE, D3DRS_COLORVERTEX, D3DRS_NORMALIZENORMALS, D3DRS_VERTEXBLEND, D3DRS_INDEXEDVERTEXBLENDENABLE,
@@ -833,6 +877,7 @@ namespace
 	const char* const k_pKnownFile = "shaders.txt";
 	bool g_bKnowing;	// while those are read
 	const UINT k_nMenus = 1;
+	const UINT k_nMaxPrograms = 800;	// the rest for those not known beforehand
 	UINT g_nLevel = k_nMenus;	// counts levels loaded; changed with the other threads idle
 	std::string g_sLevel = "-";
 	std::string g_sNewStates;	// the drawing thread's: not yet in the file
@@ -1643,10 +1688,28 @@ namespace
 		memcpy(p->m_aLights, aLights, sizeof(aLights));
 		for (UINT i = 0; i < NOLF2_D3D_LIGHTS; ++i)
 			p->m_aLightOn[i] = aLightOn[i];
-		static UINT s_nMade;
-		s_nMade = 0;
+		static UINT s_nMade, s_nFreed;
+		s_nMade = s_nFreed = 0;
 		Run([](void*)
 		{
+			// vitaGL holds no more than 1024 programs. Those of the levels before
+			// go when there would be few left; asked for again, one is made again
+			// from its shaders, which stay
+			UINT nAll = 0;
+			for (auto& it : g_Programs)
+				nAll += it.second->nName || it.second->nLevel == g_nLevel;
+			if (nAll > k_nMaxPrograms)
+				for (auto& it : g_Programs)
+				{
+					Program* p = it.second;
+					if (!p->nName || p->nLevel == g_nLevel)
+						continue;
+					glDeleteProgram(p->nName);
+					p->nName = 0;
+					p->bMade = p->bSet = false;
+					p->nVCAge = p->nFCAge = 0;
+					++s_nFreed;
+				}
 			for (auto& it : g_Programs)
 				if (!it.second->bMade)
 				{
@@ -1655,8 +1718,8 @@ namespace
 				}
 			ForgetState();
 		}, NULL);
-		nolf2_log("d3d8: level %s: %u programs known, %u of them made now, %u lines not understood, in %.0f ms; %u in all", g_sLevel.c_str(),
-			(unsigned)aLines.size(), s_nMade, nBad, (Now() - nStart) / 1000.0, (unsigned)g_Programs.size());
+		nolf2_log("d3d8: level %s: %u programs known, %u of them made now, %u lines not understood, in %.0f ms; %u in all, %u freed; shaders: %u ready, %u compiled", g_sLevel.c_str(),
+			(unsigned)aLines.size(), s_nMade, nBad, (Now() - nStart) / 1000.0, (unsigned)g_Programs.size(), s_nFreed, g_nReady, g_nCompiled);
 	}
 
 	// For NOLF2_D3D_CHECK_STATE: whether vitaGL has the pointers not set again
