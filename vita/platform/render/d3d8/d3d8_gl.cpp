@@ -1711,7 +1711,8 @@ namespace
 					++s_nFreed;
 				}
 			for (auto& it : g_Programs)
-				if (!it.second->bMade)
+				// (not those just freed: all of them again would pass the 1024)
+				if (!it.second->bMade && it.second->nLevel == g_nLevel)
 				{
 					MakeProgram(it.second);
 					++s_nMade;

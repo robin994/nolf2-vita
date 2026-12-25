@@ -63,7 +63,7 @@ Si cambiano dal menu dei comandi. Per fotografare o usare un oggetto tenere prem
 - Alcune zone affollate scendono sotto i 60 fps: nei livelli misurati la media più bassa è
   53, con momenti attorno a 45.
 - La schermata di morte dice di premere F9, che sulla Vita non esiste: qualunque tasto porta
-  ai caricamenti.
+  ai caricamenti. Lì la voce già scelta è «Indietro»: premere Giù e poi Croce per ricaricare.
 - L'antialiasing si può scegliere dal menu ma non è ancora provato sulla console.
 - Conviene salvare spesso, su più caselle.
 

@@ -388,7 +388,7 @@
   "aperti": [
     "Partita unica dall'inizio alla fine: su Vita3K tutti i 15 capitoli arrivano alle loro uscite vere e la storia arriva ai titoli di coda, ma un capitolo alla volta e con aiuti di prova (invulnerabilità, spostamenti, munizioni). Mancano la partita continua, quella senza aiuti e quella sulla Vita.",
     "60 fps non ancora fissi alla qualità massima. Su 10 livelli misurati il 25/12 tre stanno a 53-56 fps (c05s02, c04s03, c02s01) e c15s01 a 57; gli altri sei tra 58,6 e 59,8. Il limite è il thread che disegna il mondo, che va in ritardo oltre circa 1200 oggetti per fotogramma, non la GPU.",
-    "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio, non dovuto agli shader; causa da cercare.",
+    "c10s01: uno scatto di 0,4 s sulla Vita poco dopo l'inizio: cade sul fotogramma dopo una scrittura del registro di misura, assente nella build per i tester. Probabile, non provato.",
     "c03s01: uno scatto di circa 0,11 s sulla Vita quando finisce la scena introduttiva (113 e 116 ms in due giri; prima 0,14 s, in origine circa 0,6 s). Le luci si ricalcolano ora in anticipo; restano circa 80 ms in cui il disegno aspetta la preparazione della scena e 18 ms di invio alla GPU.",
     "c12s01: trovata una causa del tratto lento (2-3 MB di particelle ricaricate a ogni fotogramma, ora quasi zero). Resta il costo di circa 860 oggetti da disegnare.",
     "Bagliori: non ancora trovato un livello con parti di mondo che brillano, quel percorso non è mai stato eseguito.",
@@ -406,6 +406,21 @@
     "LiveArea: icona, schermata di avvio e sfondo sono nel VPK, non ancora visti sulla Vita."
   ],
   "problemi": [
+    [
+      "Missione fallita e «Ricarica»: il gioco si chiudeva",
+      "corretto; provato su Vita3K, non ancora sulla Vita",
+      "Il modulo degli oggetti non rinasceva con ogni nuovo server, come fa la DLL su Windows."
+    ],
+    [
+      "Motoslitta non guidabile",
+      "corretto; provato su Vita3K, non ancora sulla Vita",
+      "Una direzione nulla diventava un numero non valido."
+    ],
+    [
+      "Partita continua chiusa al 29º livello (c06s04)",
+      "corretto, da verificare",
+      "I programmi grafici dei livelli passati venivano ricreati tutti, oltre il limite di 1024."
+    ],
     [
       "Blocchi fino a 3,5 s alla prima comparsa di un effetto grafico",
       "corretto; misurato sulla Vita in 10 livelli",
@@ -448,6 +463,10 @@
     "Eliminare gli scatti da lettura file"
   ],
   "diario": [
+    [
+      "2026-12-25",
+      "Partita continua su Vita3K: da c01 a c06s03 in una sola sessione (29 tappe), con aiuti di prova. Trovati e corretti tre difetti che un capitolo alla volta non mostrava; la partita è ripartita dall'inizio."
+    ],
     [
       "2026-12-25",
       "Shader precompilati nel programma: spariti i blocchi nei livelli misurati sulla Vita. Aggiunti gli asset della LiveArea."

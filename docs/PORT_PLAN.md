@@ -1939,3 +1939,20 @@ LiveArea in `vita/sce_sys`, nel VPK. I PNG a 8 bit con tavolozza (`frame1.png` c
 - `NOLF2_MEASURE` (spenta di suo): `d3d8.log` si scrive solo nelle build di misura. Lo scatto
   di 0,4 s in `c10s01` cade sul fotogramma dopo una sua scrittura: probabile, non provato.
 - `docs/TESTER.md`: guida per chi prova il gioco. `build/release` è la build senza strumenti.
+- **Una missione fallita chiudeva il gioco** ("Couldn't initialize DebrisMgr", poi "Out of
+  memory"): è il rischio R17. Il motore scarica `object.lto` con ogni server e su Windows le sue
+  variabili rinascono; qui restavano quelle vecchie. Ora il modulo ha sezioni sue nell'eboot
+  (`link_module.py --reload`): `LoadLibrary` rimette i dati iniziali e chiama i costruttori,
+  `FreeLibrary` i distruttori (`__cxa_finalize` sul suo `__dso_handle`). Provato: missione
+  fallita in `c01s02`, "Ricarica", di nuovo in `c01s02`.
+- La schermata dei caricamenti, alla prima apertura, sceglie "Indietro": è l'originale.
+- **Programmi grafici oltre il limite di vitaGL (1024):** la partita continua cadeva al 29º
+  livello (`c06s04`). `MakeKnown` liberava i programmi dei livelli vecchi e poi li ricreava
+  tutti. Ora ricrea solo quelli del livello. **Da verificare** oltre il 29º livello.
+- **Aperto:** in `c06s03`, uscendo con il trucco `maphole` a giocatore morto, il livello dopo
+  cade in `FindContainingVolume` (da `MID_ALLOBJECTSCREATED`, volume non più valido, lista
+  vuota). `BuildKeepAlives` ora azzera anche `m_pLastInformationVolume`, ma non basta: nel
+  salvataggio dei keepalive il puntatore del giocatore è già nullo, quindi viene da altrove.
+  Visto solo con il trucco.
+- `c08s03` passa nella partita unica dal capitolo 8, con la caccia ai mimi allungata.
+- Sei riprove di fila in `c01s02`: memoria in uso ferma a 87,3-87,5 MB (quattro lette).

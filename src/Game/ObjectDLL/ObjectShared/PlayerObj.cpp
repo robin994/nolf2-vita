@@ -5977,6 +5977,11 @@ void CPlayerObj::BuildKeepAlives(ObjectList* pList)
 		m_pLastVolume				= LTNULL;
 		m_pCurrentVolume			= LTNULL;
 		m_vLastVolumePos            = LTVector(0,0,0);
+#ifdef NOLF2SRC_VITA
+		// Vita: retail kept these two, and the next level looked for the player from a volume already freed (CAISpatialRepresentationMgr::FindContainingVolume)
+		m_pLastInformationVolume	= LTNULL;
+		m_pCurrentInformationVolume	= LTNULL;
+#endif
 
 		for ( uint32 iSpear = 0 ; iSpear < m_cSpears ; iSpear++ )
 		{
