@@ -493,6 +493,10 @@
   ],
   "diario": [
     [
+      "2026-12-26",
+      "Prima beta pubblica, v0.1.0-beta.1: VPK e relink kit, repository chiuso. Il VPK pubblico è provato su Vita3K dal menu alla prima missione, con mira, sparo e cambio arma; non ancora installato su una Vita."
+    ],
+    [
       "2026-12-25",
       "Build per i tester sulla Vita: dal menu a c05s05 in una sola sessione, poi missione fallita e «Ricarica», salvataggi con nome e motoslitta, con aiuti di prova. I fermi durante le prove venivano dalla console, che sospende il gioco dopo 30 minuti senza tasti veri; correzione da confermare."
     ],

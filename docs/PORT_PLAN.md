@@ -2033,3 +2033,13 @@ fuoco per confermare e si chiudeva dopo 15 s, ora l'arma entra in mano dopo 0,5 
 ripetizione parte dopo 0,4 s invece di 0,175. La precisione dei colpi non cambia. I profili
 salvati passano al nuovo schema una volta (`VitaPadLayout` 2); la schermata Controlli mostra i
 nomi dei tasti della console. Prove: `c01s02_weapons.txt`, `c01s02_body.txt`.
+
+## Release pubbliche (2026-12-26)
+
+`cmake -DNOLF2_REMOTE=OFF build/release`, build, poi `python3 tools/release.py VERSIONE`: scrive in
+`build/public/VERSIONE` VPK, relink kit, strumento per i loghi, guida, note e somme. Il programma
+pubblico si collega dagli oggetti del kit, senza sezioni di debug: con quelle il linker ordina
+diversamente 31 raccordi thumb e `--verify-stock` non torna. Stessi indirizzi e simboli della build
+di `build/release`. Il controllo rifiuta percorsi e nomi di questo computer. Si pubblica su
+PSVita-Releases con il tag `ports/no-one-lives-forever-2/VERSIONE`, prima come bozza
+(`PUBLISHING.md` di quel repository).

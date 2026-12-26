@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Converts the game's movies for the PS Vita, from your own copy of the game.
 
-    python3 -I tools/movies.py MOVIES_DIR OUT_DIR [--ffmpeg PATH]
+    python3 movies.py MOVIES_DIR OUT_DIR [--ffmpeg PATH]
 
 MOVIES_DIR is the PC game's Movies folder: sierralogo.bik, foxlogo.bik,
 lithLogo.bik and ltLogo.bik, the four opening logos and the only movies the
 game names. Each becomes NAME.mp4 in OUT_DIR: H.264 (Main, level 3.1, 4:2:0,
-BT.601) and AAC at 48 kHz, which the Vita's own decoder plays
-(vita/platform/video/bink_vita.cpp). Pictures keep their size, shape and
-rate; black is added up to the next multiple of 16 when a side is not one,
-and pictures above 1280 x 720 are made smaller.
+BT.601) and AAC at 48 kHz, which the Vita's own decoder plays.
+Pictures keep their size, shape and rate; black is added up to the next
+multiple of 16 when a side is not one, and pictures above 1280 x 720 are made
+smaller.
 
-Then: python3 -I tools/vita_deploy.py movies OUT_DIR
+Then copy the .mp4 files to ux0:data/nolf2/Movies on the Vita.
 
 A movie that is not there is skipped, as the PC game skips it. Needs FFmpeg
-with libx264. The movies stay out of the repository.
+with libx264.
 """
 
 import argparse

@@ -9,8 +9,11 @@ compilazione attuale è in [docs/census.md](docs/census.md).
 
 **Nessun dato di gioco nel repository.** `src/` contiene il codice importato da
 nolf2src (`src/UPSTREAM`, `src/LICENSE_NOTES.md`): codice Monolith senza una
-licenza dichiarata per il motore. Il repository resta privato e nessun
-binario viene distribuito finché i termini non sono chiari.
+licenza dichiarata per il motore. Il repository resta privato. Per decisione
+dell'utente (2026-12-26) le beta escono su
+[PSVita-Releases](https://github.com/robin994/PSVita-Releases) come VPK e relink kit,
+senza dati di gioco: `tools/release.py`, testi in `docs/release/`. I termini del
+motore restano non dichiarati.
 
 ## Struttura
 

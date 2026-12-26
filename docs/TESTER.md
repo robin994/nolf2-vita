@@ -46,14 +46,13 @@ chiudere il gioco all'avvio.
 | Tasto | Azione |
 |---|---|
 | Stick sinistro / destro | muoversi / guardare |
-| R / L | sparare / zoom |
+| R / L tenuto | sparare / mirare (o mirino, se l'arma lo ha) |
 | Croce | saltare; nei menu conferma; salta una scena |
-| Cerchio | abbassarsi; nei menu indietro |
+| Cerchio | tocco: resta abbassato; tenuto: finché si tiene; nei menu indietro |
 | Quadrato | azione: aprire, parlare, perquisire, raccogliere |
-| Triangolo | ricaricare |
-| Freccia su / giù | munizione successiva / rinfoderare |
-| Freccia sinistra / destra | torcia / sollevare un corpo |
-| Touch posteriore, metà sinistra / destra | arma precedente / successiva |
+| Triangolo | sollevare o posare un corpo; altrimenti rinfoderare |
+| Freccia su / giù | munizione successiva / torcia |
+| Freccia sinistra / destra | arma precedente / successiva |
 | SELECT / START | missione / menu di pausa, con salvataggio e caricamento |
 
 Si cambiano dal menu dei comandi. Per fotografare o usare un oggetto tenere premuto Quadrato.

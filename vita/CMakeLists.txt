@@ -103,6 +103,9 @@ nolf2_library(lt_mfcstub libs/MFCStub SOURCES
 # modules (CShell, Object, ClientFx) are put together from them below.
 # ---------------------------------------------------------------------------
 include(${NOLF2_VITA}/projects.cmake)
+# Its __FILE__ is in a message of the game: without this computer's path
+set_source_files_properties(${NOLF2_VITA}/../src/Game/ObjectDLL/ObjectShared/Attachments.cpp
+  PROPERTIES COMPILE_OPTIONS "-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 
 find_program(NOLF2_FLEX flex REQUIRED)
 find_program(NOLF2_BISON bison REQUIRED)
