@@ -493,6 +493,10 @@
   ],
   "diario": [
     [
+      "2026-12-30",
+      "Preparata la seconda beta, v0.1.0-beta.2, non ancora pubblicata: le opzioni della schermata Controller si salvano appena la si lascia. Il VPK è provato su Vita3K: chiusura brusca e riavvio, nuova partita fino alla prima missione, mira, sparo e cambio arma; non installato su una Vita."
+    ],
+    [
       "2026-12-26",
       "Prima beta pubblica, v0.1.0-beta.1: VPK e relink kit, repository chiuso. Il VPK pubblico è provato su Vita3K dal menu alla prima missione, con mira, sparo e cambio arma; non ancora installato su una Vita."
     ],

@@ -60,7 +60,7 @@ On Windows use `py` in place of `python3`. The script was tested on macOS only. 
 | L3 / R3 (PlayStation TV) | Run / centre the view |
 | Select / Start | Mission / pause menu, with save and load |
 
-You can change the buttons in the game's options. The rear touchpad is not used.
+You can change the buttons in the game's options. Options > Controls > Controller has the look speed, invert look (up and down) and the dead zones. The rear touchpad is not used.
 
 ## Known limits
 
