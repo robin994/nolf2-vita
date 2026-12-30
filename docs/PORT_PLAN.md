@@ -2034,6 +2034,11 @@ ripetizione parte dopo 0,4 s invece di 0,175. La precisione dei colpi non cambia
 salvati passano al nuovo schema una volta (`VitaPadLayout` 2); la schermata Controlli mostra i
 nomi dei tasti della console. Prove: `c01s02_weapons.txt`, `c01s02_body.txt`.
 
+Le opzioni della schermata Controller (velocità, inversione su e giù, zone morte) stanno solo in
+`autoexec.cfg`, che il motore scrive all'uscita con Exit: chi chiudeva il gioco in altro modo le
+perdeva. Dal 2026-12-30 il file si scrive anche quando si lascia la schermata. Provato su Vita3K
+dal menu principale e in partita: chiusura brusca, riavvio, inversione ancora attiva.
+
 ## Release pubbliche (2026-12-26)
 
 `cmake -DNOLF2_REMOTE=OFF build/release`, build, poi `python3 tools/release.py VERSIONE`: scrive in

@@ -233,6 +233,11 @@ void CScreenJoystick::OnFocus(LTBOOL bFocus)
 		WriteConsoleInt("PadInvertY", m_bPadInvert ? 1 : 0);
 		WriteConsoleFloat("PadLookDeadZone", (LTFLOAT)m_nPadLookDeadZone / 100.0f);
 		WriteConsoleFloat("PadMoveDeadZone", (LTFLOAT)m_nPadMoveDeadZone / 100.0f);
+#ifdef NOLF2SRC_VITA
+		// Vita: these are kept in autoexec.cfg alone, which the engine writes when
+		// it ends; a game closed with the PS button never does
+		g_pLTClient->WriteConfigFile("autoexec.cfg");
+#endif
 	}
 	CBaseScreen::OnFocus(bFocus);
 	return;
