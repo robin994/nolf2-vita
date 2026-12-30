@@ -9,11 +9,31 @@ compilazione attuale è in [docs/census.md](docs/census.md).
 
 **Nessun dato di gioco nel repository.** `src/` contiene il codice importato da
 nolf2src (`src/UPSTREAM`, `src/LICENSE_NOTES.md`): codice Monolith senza una
-licenza dichiarata per il motore. Il repository resta privato. Per decisione
-dell'utente (2026-12-26) le beta escono su
-[PSVita-Releases](https://github.com/robin994/PSVita-Releases) come VPK e relink kit,
-senza dati di gioco: `tools/release.py`, testi in `docs/release/`. I termini del
-motore restano non dichiarati.
+licenza dichiarata per il motore. Le beta escono nelle
+[release](https://github.com/robin994/nolf2-vita/releases) di questo repository, elencate
+su [PSVita-Releases](https://github.com/robin994/PSVita-Releases), come VPK e relink kit,
+senza dati di gioco: `tools/release.py`, testi in `docs/release/`.
+
+## Licenza / License
+
+The code written for this port is free software under the **GNU General Public License,
+version 3** ([LICENSE](LICENSE)), without any warranty. This covers `vita/`, `tools/`, `docs/`, the
+root build files, and the port's own changes in `src/` (the `NOLF2SRC_VITA` blocks), as far as
+their author holds the rights.
+
+The GPL does **not** cover, and this project cannot license:
+
+- the rest of `src/`: code by Monolith Productions / LithTech, Inc. and others, and nolf2src's
+  own work, imported from [nolf2src](https://github.com/nolffan/nolf2src). It keeps its owners'
+  terms, and no licence is declared for the engine: see [src/LICENSE_NOTES.md](src/LICENSE_NOTES.md);
+- `vita/platform/third_party/` and `docs/release/LICENSES/`: each has its own licence;
+- the game's names, trademarks and artwork, including what the images in `vita/sce_sys/` show of them.
+
+Additional permission under GNU GPL version 3 section 7: you may link or combine the code covered
+above with the code in `src/` that it does not cover, and convey the resulting work. This
+permission grants no rights to that other code.
+
+This project is not made by or supported by the developers or publishers of the game.
 
 ## Struttura
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The files of a public release (robin994/PSVita-Releases), in build/public/VERSION: VPK, movie tool, relink kit, guide, notes.
+"""The files of a public release (robin994/nolf2-vita), in build/public/VERSION: VPK, movie tool, relink kit, guide, notes.
 
     python3 tools/release.py v0.1.0-beta.3
 
@@ -29,6 +29,7 @@ os.environ["VITASDK"] = str(SDK)
 os.environ["PATH"] = f"{SDK / 'bin'}:{os.environ['PATH']}"
 VGL, BUILD, TEXTS = TOP / "build/vitagl", TOP / "build/release", TOP / "docs/release"
 HUB = "https://github.com/robin994/PSVita-Releases"
+REPO = "https://github.com/robin994/nolf2-vita"
 SLUG = "no-one-lives-forever-2"
 LGPL = ("-lvitashark", "-lSceShaccCgExt", "-lpthread")
 PRIVATE = re.compile(rb"/Users/(?!runner/)[^\0]*|/private/tmp[^\0]*|192\.168\.\d+\.\d+|" + re.escape(pathlib.Path.home().name.encode()))
@@ -50,7 +51,7 @@ def zipped(folder, out):
 
 
 def private(name, data):
-    if m := PRIVATE.search(data.replace(b"robin994/PSVita-Releases", b"")):
+    if m := PRIVATE.search(data.replace(b"robin994/PSVita-Releases", b"").replace(b"robin994/nolf2-vita", b"")):
         sys.exit(f"private data in {name}: {m[0][:120]}")
 
 
@@ -142,9 +143,8 @@ def main():
     base = f"{SLUG}-{version}"
     vpk, tools, relink, setup = (out / n for n in (f"{base}.vpk", f"{SLUG}-movie-tool-{version}.zip", f"{base}-relink.zip", "SETUP.md"))
     commit = subprocess.run(["git", "-C", VGL, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-    tag = f"ports/{SLUG}/{version}"
     fill = {"VERSION": version, "VPK": vpk.name, "TOOLS": tools.name, "KIT": relink.name, "VGL": commit, "VGL7": commit[:7],
-            "REL": f"{HUB}/releases/tag/{tag}", "DL": f"{HUB}/releases/download/{tag}", "HUB": f"{HUB}#game-ports"}
+            "REL": f"{REPO}/releases/tag/{version}", "DL": f"{REPO}/releases/download/{version}", "HUB": f"{HUB}#game-ports"}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         t = tmp / tools.stem

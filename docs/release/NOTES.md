@@ -35,9 +35,9 @@ The title ID is `NOLF20000`.
 - Sound plays on a real Vita, but nobody has checked its quality by ear there yet.
 - Sleep and resume, antialiasing and PlayStation TV are untested. Multiplayer is not included.
 
-## LGPL libraries and relink kit
+## Licences and relink kit
 
-The source code of the port is closed. This release statically links vitaGL (LGPL-3.0), vitaShaRK (LGPL-3.0), SceShaccCgExt (LGPL-2.1) and pthread-embedded (LGPL-2.1). `@KIT@` lets you relink the program with your own versions; it includes the vitaGL sources and the licence texts, and says where the other sources are. You do not need it to play.
+The source code is at [robin994/nolf2-vita](https://github.com/robin994/nolf2-vita). The port's own code is under GPL-3.0; the game and engine code by Monolith keeps its owners' terms. It contains no game data. This release statically links vitaGL (LGPL-3.0), vitaShaRK (LGPL-3.0), SceShaccCgExt (LGPL-2.1) and pthread-embedded (LGPL-2.1). `@KIT@` lets you relink the program with your own versions; it includes the vitaGL sources and the licence texts, and says where the other sources are. You do not need it to play.
 
 ## Credits and checksums
 

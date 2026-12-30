@@ -189,7 +189,7 @@ docs/           questo piano, census.md
 | R5 | **ODR tra moduli** linkati nello stesso eboot | Link parziale + localizzazione dei simboli; verifica con `nm` |
 | R6 | **Ordine di iterazione di `hash_map`:** STLport contro libstdc++. E `std::hash<const char*>`: stringa in STLport, puntatore in C++11 | Elencare il codice che itera e dipende dall'ordine (ButeMgr); se serve, portare l'hashtable di STLport 4.0. Ogni `std::hash` esplicito va su `__gnu_cxx::hash` (fatto in `butemgr.h`, l'unico) |
 | R7 | **Virgola mobile:** x87 a 80 bit contro VFP a 32/64 bit | Niente fast-math; per i casi di divergenza (NaN) seguire la lista di MatzeLoCal (`af0d11f`) e verificarli qui |
-| R8 | **Termini d'uso:** codice Monolith, nessuna licenza dichiarata per il motore (`src/LICENSE_NOTES.md`) | Repository privato, nessun binario distribuito finché i termini non sono chiari |
+| R8 | **Termini d'uso:** codice Monolith, nessuna licenza dichiarata per il motore (`src/LICENSE_NOTES.md`) | Dal 2026-12-30 il repository è pubblico per decisione dell'utente: GPL-3.0 solo per il codice del port (`README.md`), il codice Monolith resta ai suoi termini, non dichiarati per il motore |
 | R9 | **Scatti** dalla compilazione degli shader ffp di vitaGL | Shader GXM precompilati per le combinazioni di stati di `render_a` |
 | R10 | **Enum di 4 byte contro le librerie VitaSDK**, compilate con enum piccoli | Il port usa `-fno-short-enums` ovunque. Al confine con l'SDK si passano interi, mai struct con campi enum dell'SDK; il linker avverte delle dimensioni diverse (`--no-enum-size-warning` solo dopo averle controllate) |
 | R11 | **I rami `__LINUX` sono del server dedicato Linux**, non di un client: alcuni tolgono suono o rendering, altri sono stub | Ogni sito `__LINUX` è classificato (note F1). Mai fidarsi di uno stub Linux: si confronta con il ramo Windows |
@@ -2052,6 +2052,7 @@ background", che sulla Vita non hanno senso. Una stringa nuova nel `.rc` va aggi
 `build/public/VERSIONE` VPK, relink kit, strumento per i loghi, guida, note e somme. Il programma
 pubblico si collega dagli oggetti del kit, senza sezioni di debug: con quelle il linker ordina
 diversamente 31 raccordi thumb e `--verify-stock` non torna. Stessi indirizzi e simboli della build
-di `build/release`. Il controllo rifiuta percorsi e nomi di questo computer. Si pubblica su
-PSVita-Releases con il tag `ports/no-one-lives-forever-2/VERSIONE`, prima come bozza
-(`PUBLISHING.md` di quel repository).
+di `build/release`. Il controllo rifiuta percorsi e nomi di questo computer. Dal 2026-12-30 si
+pubblica nelle release di questo repository con il tag `VERSIONE`, prima come bozza; poi su
+PSVita-Releases si aggiornano la guida e l'indice (`python3 update.py`). Le beta 1-3 restano anche là,
+con il tag `ports/no-one-lives-forever-2/VERSIONE`.
