@@ -2039,6 +2039,13 @@ Le opzioni della schermata Controller (velocità, inversione su e giù, zone mor
 perdeva. Dal 2026-12-30 il file si scrive anche quando si lascia la schermata. Provato su Vita3K
 dal menu principale e in partita: chiusura brusca, riavvio, inversione ancora attiva.
 
+Un tester della beta 2 non vedeva la voce Controller: c'era, ma senza scritta. I testi vengono dal
+`CRes.dll` originale del giocatore, che non ha le stringhe aggiunte dalla variante moderna (31000 e
+oltre). Dal 2026-12-30 `LoadStringA` le prende da una tabella nel programma quando nel file mancano,
+e il log le elenca (`LoadString: ... is not in the game's files`). Le prove di prima contavano le
+pressioni dei tasti e non potevano accorgersene. In Display sono nascoste "Window mode" e "Run in
+background", che sulla Vita non hanno senso. Una stringa nuova nel `.rc` va aggiunta anche lì.
+
 ## Release pubbliche (2026-12-26)
 
 `cmake -DNOLF2_REMOTE=OFF build/release`, build, poi `python3 tools/release.py VERSIONE`: scrive in

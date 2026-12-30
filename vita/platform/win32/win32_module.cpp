@@ -326,6 +326,59 @@ static void EnsureMain()
 	}
 }
 
+// The strings the modern variant adds to the game (ClientResShared.rc, 31000
+// and up). On the PC they are in the CRes.dll built with it; here the texts
+// come from the user's retail CRes.dll, which has none of them, so its menu
+// lines would be there with nothing written on them. A CRes.dll that has them
+// wins. Left out: 31114 ("Controller" before a button's name: the names are
+// already the console's) and the window modes, whose lines are hidden.
+struct ModernString
+{
+	UINT id;
+	const char* text;
+	bool logged;
+};
+
+static ModernString s_ModernStrings[] = {
+	{ 31004, "Field of view" },
+	{ 31005, "The view's height in degrees. A wide screen shows more at the sides." },
+	{ 31006, "Frame rate limit" },
+	{ 31007, "The most frames drawn each second." },
+	{ 31008, "None" },
+	{ 31009, "Smooth the edges of 3D objects. More samples make the game slower." },
+	{ 31010, "4:3 cinematics" },
+	{ 31011, "Show the cutscenes in 4:3, as they were framed, with black bars at the sides." },
+	{ 31100, "Controller" },
+	{ 31101, "Set up the sticks: how fast they look around, which way, and their dead zones." },
+	{ 31102, "CONTROLLER" },
+	{ 31103, "Look speed" },
+	{ 31104, "How fast the right stick turns the view, in percent." },
+	{ 31105, "Invert look" },
+	{ 31106, "Push the right stick up to look down." },
+	{ 31107, "Look dead zone" },
+	{ 31108, "How far, in percent, the right stick moves before the view turns." },
+	{ 31109, "Move dead zone" },
+	{ 31110, "How far, in percent, the left stick moves before you move." },
+	{ 31111, "Restore controller defaults" },
+	{ 31112, "Put the buttons back as they were." },
+	{ 31113, "Restore the controller's default buttons?" },
+};
+
+static int LoadModernString(UINT id, char* out, int size)
+{
+	for (ModernString& s : s_ModernStrings)
+	{
+		if (s.id != id)
+			continue;
+		int n = snprintf(out, size, "%s", s.text);
+		if (!s.logged)
+			nolf2_log("LoadString: %u is not in the game's files, using \"%s\"", id, out);
+		s.logged = true;
+		return n < size ? n : size - 1;
+	}
+	return 0;
+}
+
 extern "C" {
 
 const char* nolf2_module_file_name(HMODULE h)
@@ -600,11 +653,8 @@ DWORD WINAPI SizeofResource(HMODULE h, HRSRC res)
 	return res ? Rd32((const uint8_t*)res + 4) : 0;
 }
 
-int WINAPI LoadStringA(HINSTANCE h, UINT id, LPSTR out, int size)
+static int LoadPEString(HINSTANCE h, UINT id, LPSTR out, int size)
 {
-	if (!out || size <= 0)
-		return 0;
-	out[0] = 0;
 	Module* m = ResourceModule(h);
 	// A string table block holds 16 strings: block id/16 + 1, RT_STRING (6)
 	const uint8_t* e = FindData(m, MAKEINTRESOURCE((id >> 4) + 1), MAKEINTRESOURCE(6));
@@ -633,6 +683,15 @@ int WINAPI LoadStringA(HINSTANCE h, UINT id, LPSTR out, int size)
 		out[i] = ToCp1252(Rd16(p + i * 2));
 	out[copy] = 0;
 	return copy;
+}
+
+int WINAPI LoadStringA(HINSTANCE h, UINT id, LPSTR out, int size)
+{
+	if (!out || size <= 0)
+		return 0;
+	out[0] = 0;
+	int n = LoadPEString(h, id, out, size);
+	return n ? n : LoadModernString(id, out, size);
 }
 
 bool nolf2_find_message(HMODULE h, DWORD id, char* out, size_t size)

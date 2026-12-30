@@ -279,6 +279,12 @@ LTBOOL CScreenDisplay::Build()
 	m_pModernWindowMode->NotifyOnChange(CMD_UPDATE,this);
 	CLTGUICycleCtrl *pWindowed = m_pModernWindowMode;
 	CLTGUIToggle *pBackground = AddToggle(IDS_MODERN_BACKGROUND,IDS_HELP_MODERN_BACKGROUND,kGap,&m_bModernRunInBackground);
+#ifdef NOLF2SRC_VITA
+	// Vita: there are no windows, always full screen: both lines hidden (they
+	// can't be selected then) and left out of the layout below
+	pWindowed->Show(LTFALSE);
+	pBackground->Show(LTFALSE);
+#endif
 
 	CLTGUISlider *pFov = AddSlider(IDS_MODERN_FOV,IDS_HELP_MODERN_FOV,kGap,kWidth,-1,&m_nModernFovY);
 	pFov->SetSliderRange(kModernFovYMin,kModernFovYMax);
@@ -326,6 +332,10 @@ LTBOOL CScreenDisplay::Build()
 			pFov->SetFont(LTNULL,nModernFontSize);
 			pModernCtrl = pFov;
 		}
+#ifdef NOLF2SRC_VITA
+		if (!pModernCtrl->IsVisible())
+			continue;
+#endif
 		pModernCtrl->SetBasePos(modernPos);
 		modernPos.y += pModernCtrl->GetBaseHeight();
 	}
