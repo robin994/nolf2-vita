@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The files of a public release (robin994/PSVita-Releases), in build/public/VERSION: VPK, movie tool, relink kit, guide, notes.
 
-    python3 tools/release.py v0.1.0-beta.2
+    python3 tools/release.py v0.1.0-beta.3
 
 Links the program from the objects of build/release, without compiling and without their debug sections: the linker puts
 its thumb veneers in another order without them, so the public program is the kit's, not build/release's own (same code,

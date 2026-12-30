@@ -1,12 +1,15 @@
-**Second open beta of No One Lives Forever 2: A Spy in H.A.R.M.'s Way for PS Vita.** It runs natively at 960 × 544 and targets 60 FPS. The VPK contains no game data: you need your own copy of **No One Lives Forever 2** for PC, English, updated to **1.3**.
+**Third open beta of No One Lives Forever 2: A Spy in H.A.R.M.'s Way for PS Vita.** It runs natively at 960 × 544 and targets 60 FPS. The VPK contains no game data: you need your own copy of **No One Lives Forever 2** for PC, English, updated to **1.3**.
 
 This is a public test. An automatic run with test aids played the whole story to the credits in an emulator; on a real Vita the same kind of run went from the first level to chapter 13, over several sessions. This exact package was tested in an emulator only, and nobody has finished the campaign by playing yet. Please report anything that blocks your progress.
 
 This port is not made by or supported by the developers or publishers of the game.
 
-## What's new since beta 1
+## What's new since beta 2
 
-- The settings in Options > Controls > Controller (look speed, invert look and dead zones) are saved as soon as you leave that screen. Before, they were lost unless you left the game with Exit.
+- The Controller entry in Options > Controls was there, but its line was blank. It now has its name, and so do all the options inside: look speed, invert look, the two dead zones and restore defaults.
+- Options > Display had blank lines too: field of view, frame rate limit and 4:3 cinematics now have their names. Two lines that only make sense on a PC are gone.
+
+Beta 2 made the settings of the Controller screen save as soon as you leave it. Before, they were lost unless you left the game with Exit.
 
 To update, install the new VPK over the old one with VitaShell. The game files, saves and settings in `ux0:data/nolf2/` stay as they are.
 
