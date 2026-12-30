@@ -494,7 +494,7 @@
   "diario": [
     [
       "2026-12-30",
-      "Preparata la terza beta, v0.1.0-beta.3, non ancora pubblicata: un tester non vedeva la voce Controller perché la riga era senza scritta; ora hanno il testo la voce, la sua schermata e le opzioni aggiunte in Display. Il VPK è provato su Vita3K guardando le schermate dal menu di pausa: salvataggio dopo chiusura brusca, nuova partita fino alla prima missione, mira, sparo e cambio arma; non installato su una Vita. Su Vita3K il menu principale resta nero, causa non cercata."
+      "Terza beta pubblica, v0.1.0-beta.3, pubblicata su PSVita-Releases: un tester non vedeva la voce Controller perché la riga era senza scritta; ora hanno il testo la voce, la sua schermata e le opzioni aggiunte in Display. Il VPK è provato su Vita3K guardando le schermate dal menu di pausa: salvataggio dopo chiusura brusca, nuova partita fino alla prima missione, mira, sparo e cambio arma; non installato su una Vita. Su Vita3K il menu principale resta nero, causa non cercata."
     ],
     [
       "2026-12-30",
